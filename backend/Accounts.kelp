@@ -13,7 +13,6 @@ import Refusals
 import Registration (Registration)
 import Rows (Account)
 import Signed
-import Std.Array
 import Std.Bytes (Bytes)
 import Std.Time (Duration)
 import Told (Told)

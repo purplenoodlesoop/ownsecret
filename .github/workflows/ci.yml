@@ -1,0 +1,30 @@
+# Written by `nix run .#generate` from the parts of the flake.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push ends the run of a branch. Each commit of main has a run of its own, and waits for none.
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    uses: purplenoodlesoop/core-flake/.github/workflows/check.yml@ce59eeba8e4d0372269296ed71a2afa79440f788
+    with:
+      parts: '["app","app-apk","app-linux","app-web","browser","checks","nixos","webkit"]'
+      minutes: 45
+
+  apple:
+    uses: purplenoodlesoop/core-flake/.github/workflows/elsewhere.yml@ce59eeba8e4d0372269296ed71a2afa79440f788
+    with:
+      name: apple
+      machine: macos-26
+      runs: '["apple-lattice"]'

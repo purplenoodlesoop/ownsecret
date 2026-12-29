@@ -7,8 +7,6 @@ import Lib.Sqlite (Stored)
 import Ownsecret.V1.Common (SealedContacts)
 import Refusals
 import Rows
-import Std.Array
-import Std.Bytes
 import Std.Int
 import Std.Set
 import Std.UInt64

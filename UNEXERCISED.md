@@ -11,7 +11,7 @@ hand.
 The platforms here are the ones nothing in this repository runs: an
 Android, an iPhone or iPad, a Mac, and a web browser with a passkey. The
 Linux desktop is not among them, being the one platform the repository can
-put the app on for itself, with `nix run .#app`.
+put the app on for itself, with `nix run .#desktop`.
 
 An entry somebody has run by hand says so as well -- when it was run, on
 what device, and that it held. An entry with no such line has never been
@@ -220,12 +220,12 @@ application bundle with one command, and that Mac opens it.
 **What the code asks macOS for.** Linking and signing a bundle is Xcode's
 work, so the `macos-app` task hands it there: a release build of the
 project under `mobile/macos/`, driven through Flutter, and the one `.app`
-left among its products is what the task prints (`nix/macos.nix`). The one
+left among its products is what the task prints (`nix/apple.nix`). The one
 thing that task expects to find on the machine rather than in the store is
 Xcode itself, at `/usr/bin/xcodebuild`, which Apple licenses to a person
 and a machine rather than to a store path; where that does not answer, the
 task stops saying so, and on anything that is not a Mac it stops at once
-and builds nothing, being declared there all the same (`nix/macos.nix`).
+and builds nothing, being declared there all the same (`nix/apple.nix`).
 The signature asks for nothing anybody has to hold: the release build signs
 ad hoc, `CODE_SIGN_IDENTITY = "-"` with no development team and an empty
 provisioning profile, which is the signature a Mac makes out of itself and
@@ -242,7 +242,7 @@ is not a bundle that was linked, signed and opened.
 
 ## The published APK installs over the app already on a phone
 
-**The claim.** The APK that `publish-apk` puts into the `latest` release,
+**The claim.** The APK that `nix run .#latest` puts into the `latest` release,
 opened on an Android phone that already has OwnSecret installed from an
 earlier one, installs as an update of that app: over it, keeping what it
 keeps, rather than beside it or only after the old one is removed.
@@ -250,11 +250,11 @@ keeps, rather than beside it or only after the old one is removed.
 **What the code asks Android for.** Android lets an APK replace an installed
 app only when both carry the same package name and the same signing
 certificate, so the APK is signed with the one key its publisher holds,
-read at run time from the directory `OWNSECRET_SIGNING` names, and
-never with a key the build makes for itself (`sign-apk` and `publish-apk`,
-`nix/android.nix`). The `apk-signing` check proves the signed APK verifies
-and carries the certificate of the keystore it was signed with and no
-other.
+read at run time from the directory `SIGNING` names, and never with a key
+the build makes for itself: Nix builds the APK without a signature
+(`nix/android.nix`). That an APK without the key is refused, and that a signed one
+carries the certificate of its keystore, is a check of core-flake, whose
+`release` this is.
 
 **What cannot be run here.** The key is its publisher's and no check here
 holds it. Only a phone with the app already on it, asked to install the
@@ -426,7 +426,7 @@ than read.
 
 **What the code asks the browser for.** The bundle is built with `--wasm`,
 whose loader picks which of the two a browser gets
-(`ownsecret-web`, `nix/dart.nix`). The KeePass reader needs whole 64-bit
+(`ownsecret-web`, `nix/app.nix`). The KeePass reader needs whole 64-bit
 integers, which JavaScript does not have, so the build compiled to
 JavaScript carries a reader that refuses
 (`mobile/lib/transfer/model/keepass_reader.dart`).
@@ -465,7 +465,7 @@ is the one that changes most.
 team that `OWNSECRET_APPLE_TEAM` names, for iOS 15 and later.
 
 **What the code asks Apple's tools for.** An archive and its export with
-automatic signing (`nix/ios.nix`).
+automatic signing (`nix/apple.nix`).
 
 **What cannot be run here.** Only a Mac with Xcode archives, and only an Apple
 account signs. `nix flake check` builds neither.

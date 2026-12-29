@@ -14,9 +14,7 @@ import Ownsecret.V1.Share as Share
 import Ownsecret.V1.Sync as Sync (Change)
 import Rows
 import Signed
-import Std.Array
 import Std.Bytes (Bytes)
-import Std.String
 import TestServer (Server, SignedUp, Trying, Who)
 
 String ann = Earlier.annsMail

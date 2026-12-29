@@ -6,6 +6,7 @@ import "package:ownsecret/client/model/prover.dart";
 import "package:ownsecret/client/store/call.dart";
 import "package:ownsecret/devices/model/devices.dart";
 import "package:ownsecret/gen/ownsecret/v1/device.pb.dart";
+import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/sync/store/watch.dart";
@@ -15,7 +16,7 @@ final devicesRead = Event<void>();
 final devices = Store<Devices>.accum((ctx) {
   ctx.on(devicesRead).restart((_) => ctx._read());
   ctx.on(syncChanged).run((change) {
-    if (change.hasDevicesWritten()) {
+    if (change.change is WatchResponseChangeDevicesWritten) {
       devicesRead(ctx);
     }
   });

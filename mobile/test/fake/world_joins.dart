@@ -23,7 +23,7 @@ extension WorldJoins on World {
     account.joins[join.id] = join;
     tell(
       account,
-      WatchResponse(joinWaiting: JoinWaiting(joinRequest: join.asked)),
+      WatchResponse(change: .joinWaiting(JoinWaiting(joinRequest: join.asked))),
     );
     return join;
   }
@@ -68,7 +68,7 @@ extension WorldJoins on World {
     account.joins[join.id] = taken;
     taken.controller.add(
       WatchJoinResponse(
-        pending: JoinPending(accountOffer: await offered(taken)),
+        event: .pending(JoinPending(accountOffer: await offered(taken))),
       ),
     );
   }
@@ -82,17 +82,22 @@ extension WorldJoins on World {
       vouch: request.vouch,
     );
     final said = letIn[join.id] = WatchJoinResponse(
-      approved: JoinApproved(
-        accountId: account.id,
-        deviceId: device.id,
-        sealedKeyMaterial:
-            insteadOfSealedMaterial.value ?? request.sealedKeyMaterial,
+      event: .approved(
+        JoinApproved(
+          accountId: account.id,
+          deviceId: device.id,
+          sealedKeyMaterial:
+              insteadOfSealedMaterial.value ?? request.sealedKeyMaterial,
+        ),
       ),
     );
     join.controller.add(said);
     unawaited(join.close());
     this
-      ..tell(account, WatchResponse(joinOver: JoinOver(joinRequestId: join.id)))
+      ..tell(
+        account,
+        WatchResponse(change: .joinOver(JoinOver(joinRequestId: join.id))),
+      )
       ..tellDevices(account);
   }
 }

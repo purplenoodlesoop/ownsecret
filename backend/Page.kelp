@@ -8,7 +8,6 @@ import Lib.Hash
 import Lib.Hex
 import Lib.Http (Header, Method, Request, Status)
 import Lib.Http.Server as Web (Route, Streamed)
-import Std.Array
 import Std.Bytes (Bytes)
 import Std.File (FileError)
 import Std.String

@@ -6,9 +6,6 @@ import Lib.Key
 import Lib.Rpc (RpcError)
 import Lib.Sqlite (LikeItsText)
 import Refusals
-import Std.Array
-import Std.Char
-import Std.String
 
 type AccountId(String)
 

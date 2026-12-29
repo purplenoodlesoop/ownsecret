@@ -1,46 +1,161 @@
+# What only a Mac with Xcode builds and tests: the app for macOS and iOS, and its parts in Swift.
 {
+  flutter,
+  task,
+  job,
+  parts,
   pkgs,
   lib,
-  config,
+  ...
 }:
 let
-  xcodebuild = "/usr/bin/xcodebuild";
-
-  copySdk = "${pkgs.rsync}/bin/rsync --archive --copy-unsafe-links --chmod=Du+rwx,Fu+rw";
-in
-{
-  needsAMac = task: ''
-    set -euo pipefail
-    printf '%s\n' '${task} needs a Mac: Xcode links and signs the bundle, and Xcode runs on macOS only.' >&2
-    exit 1
-  '';
+  tools = [
+    flutter.sdk
+    parts.app.lay
+  ];
 
   ready = task: ''
-    if ! ${xcodebuild} -version >/dev/null 2>&1; then
-      printf '%s\n' '${task} needs Xcode, and ${xcodebuild} does not answer: install Xcode and point xcode-select at it.' >&2
+    if ! /usr/bin/xcodebuild -version >/dev/null 2>&1; then
+      printf '%s\n' '${task} needs Xcode, and /usr/bin/xcodebuild does not answer: install Xcode and point xcode-select at it.' >&2
       exit 1
     fi
-
-    FLUTTER_ROOT="''${XDG_CACHE_HOME:-$HOME/.cache}/ownsecret/flutter/${baseNameOf pkgs.flutter.outPath}"
-    export FLUTTER_ROOT
-    if [ ! -d "$FLUTTER_ROOT" ]; then
-      printf '%s\n' "${task}: copying the Flutter SDK into $FLUTTER_ROOT" >&2
-      staging="$FLUTTER_ROOT.staging.$$"
-      trap 'rm -rf "$staging"' EXIT
-      rm -rf "$staging"
-      mkdir -p "$staging"
-      ${copySdk} '${pkgs.flutter}/' "$staging/"
-
-      rm -f "$staging/bin/dart"
-      ln -s cache/dart-sdk/bin/dart "$staging/bin/dart"
-
-      if [ -d "$FLUTTER_ROOT" ]; then
-        rm -rf "$staging"
-      else
-        mv "$staging" "$FLUTTER_ROOT"
-      fi
-    fi
-
-    ${lib.getExe config.flake.apps.codegen}
+    lay-app
+    cd mobile
   '';
+
+  exporting = pkgs.writeText "ownsecret-export-options.plist" (
+    lib.generators.toPlist { escape = true; } {
+      method = "app-store-connect";
+      destination = "export";
+      signingStyle = "automatic";
+      teamID = "@team@";
+      uploadSymbols = true;
+    }
+  );
+in
+{
+  macos-app = task {
+    about = "Build the macOS application bundle, to open on a Mac by hand; with --signed, for the Apple team OWNSECRET_APPLE_TEAM names, which filling in passwords needs";
+    on = "darwin";
+    inherit tools;
+    run = ''
+      signed=no
+      for asked in "$@"; do
+        case "$asked" in
+          --signed) signed=yes ;;
+          *)
+            printf '%s\n' "macos-app takes --signed and nothing else, not $asked" >&2
+            exit 1
+            ;;
+        esac
+      done
+
+      team="''${OWNSECRET_APPLE_TEAM:-}"
+      if [ "$signed" = yes ] && [ -z "$team" ]; then
+        printf '%s\n' 'macos-app --signed signs for the Apple team OWNSECRET_APPLE_TEAM names.' >&2
+        exit 1
+      fi
+
+      ${ready "macos-app"}
+      signing=macos/Runner/Configs/Team.xcconfig
+      rm -f "$signing"
+      products="$PWD/build/macos/Build/Products/Release"
+      if [ "$signed" = yes ]; then
+        {
+          printf 'DEVELOPMENT_TEAM = %s\n' "$team"
+          printf '%s\n' \
+            'CODE_SIGN_IDENTITY = Apple Development' \
+            'OWNSECRET_BUNDLE = codes.yakov.ownsecret' \
+            'OWNSECRET_ENTITLEMENTS = Signed' \
+            'EXCLUDED_SOURCE_FILE_NAMES ='
+        } > "$signing"
+        flutter build macos --release --config-only >&2
+        FLUTTER_ROOT="$(flutter-root)" /usr/bin/xcodebuild \
+          -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
+          -derivedDataPath build/macos -allowProvisioningUpdates OBJROOT="$PWD/build/macos/Build/Intermediates.noindex" \
+          SYMROOT="$PWD/build/macos/Build/Products" build >&2
+      else
+        flutter build macos --release >&2
+      fi
+
+      shopt -s nullglob
+      apps=("$products"/*.app)
+      shopt -u nullglob
+      if [ "''${#apps[@]}" -ne 1 ]; then
+        printf '%s\n' "expected one .app under $products, found ''${#apps[@]}" >&2
+        exit 1
+      fi
+      printf '%s\n' "''${apps[0]}"
+    '';
+  };
+
+  ios-archive = task {
+    about = "Archive the iOS app and export it signed for TestFlight, or only archive it with --unsigned";
+    on = "darwin";
+    inherit tools;
+    run = ''
+      # App Store Connect takes a build only under a number higher than the last.
+      number="$(date -u +%Y%m%d%H%M)"
+      signed=yes
+      for asked in "$@"; do
+        case "$asked" in
+          --unsigned) signed=no ;;
+          *)
+            printf '%s\n' "ios-archive takes --unsigned and nothing else, not $asked" >&2
+            exit 1
+            ;;
+        esac
+      done
+
+      team="''${OWNSECRET_APPLE_TEAM:-}"
+      if [ "$signed" = yes ] && [ -z "$team" ]; then
+        printf '%s\n' 'ios-archive signs for the Apple team OWNSECRET_APPLE_TEAM names; --unsigned archives without one.' >&2
+        exit 1
+      fi
+
+      ${ready "ios-archive"}
+      signing=(--no-codesign)
+      if [ "$signed" = yes ]; then
+        printf 'DEVELOPMENT_TEAM = %s\n' "$team" > ios/Flutter/Team.xcconfig
+        options="$(mktemp -d)/ExportOptions.plist"
+        sed "s/@team@/$team/" ${exporting} > "$options"
+        signing=(--export-options-plist "$options")
+      fi
+      flutter build ipa --release --build-number="$number" "''${signing[@]}" >&2
+
+      printf '%s\n' "$PWD/build/ios/archive/Runner.xcarchive"
+      shopt -s nullglob
+      printf '%s\n' "$PWD"/build/ios/ipa/*.ipa
+    '';
+  };
+
+  fill-apple = task {
+    about = "Test the Swift part of filling in passwords, on a Mac";
+    on = "darwin";
+    tools = [ parts.app.lay ];
+    run = ''
+      lay-app
+      /usr/bin/xcrun swift test --package-path mobile/apple
+    '';
+  };
+
+  apple-lattice = task {
+    about = "On a Mac with macOS 26 or later: hold the ML-KEM and ML-DSA of the system to vectors/";
+    on = "darwin";
+    run = ''
+      work="$(mktemp -d)"
+      trap 'rm -rf "$work"' EXIT
+      # The Xcode of the machine, and not what Nix sets.
+      env -u SDKROOT -u DEVELOPER_DIR /usr/bin/xcrun swiftc -parse-as-library -O -o "$work/check" \
+        mobile/lattice/apple/Lattice.swift mobile/lattice/apple/check.swift
+      "$work/check" vectors
+    '';
+  };
+
+  # What Apple's systems bring of their own is on no other machine.
+  apple = job {
+    system = "aarch64-darwin";
+    machine = "macos-26";
+    runs = [ "apple-lattice" ];
+  };
 }

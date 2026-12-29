@@ -16,6 +16,7 @@ import "package:ownsecret/entries/store/holders.dart";
 import "package:ownsecret/entries/store/resealing.dart";
 import "package:ownsecret/entries/store/rewriting.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart" as pb;
+import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
@@ -78,8 +79,10 @@ final write = Store<Write>.accum((ctx) {
       .run((entryId) => ctx._working(() => ctx._accepting(entryId)));
 
   ctx.on(syncChanged).run((change) {
-    if (change.hasSharesWritten()) {
-      _writeQueued(ctx, () => ctx.resealing(change.sharesWritten));
+    if (change.change case WatchResponseChangeSharesWritten(
+      :final sharesWritten,
+    )) {
+      _writeQueued(ctx, () => ctx.resealing(sharesWritten));
     }
   });
 

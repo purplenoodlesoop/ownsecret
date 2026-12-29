@@ -13,7 +13,7 @@ void main(List<String> arguments) => build(arguments, (input, output) async {
   if (!File.fromUri(input.packageRoot.resolve("$mlkem/mlkem_native.c"))
       .existsSync()) {
     throw StateError(
-      "native/lattice is missing: run `nix run .#codegen`, which puts "
+      "native/lattice is missing: run `nix run .#generate`, which puts "
       "mlkem-native and mldsa-native there.",
     );
   }

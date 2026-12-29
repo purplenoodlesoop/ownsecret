@@ -11,8 +11,6 @@ import Lib.Sqlite
 import Moment
 import Ownsecret.V1.Account as Contract
 import Ownsecret.V1.Common (AddressAvailability)
-import Std.Bytes
-import Std.String
 
 Array<Route<[Serving, r]>> routes(Settings settings) {
   [

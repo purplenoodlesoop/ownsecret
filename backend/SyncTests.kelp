@@ -10,11 +10,8 @@ import Ownsecret.V1.Entry as Entry
 import Ownsecret.V1.Share as Share
 import Ownsecret.V1.Sync as Contract (Change, WatchResponse)
 import Registration (Registration)
-import Signed
 import Std.Array
 import Std.Bytes (Bytes)
-import Std.Chan
-import Std.Map
 import Std.Task
 import TestServer (Heard, Server, SignedUp, Trying, Who)
 

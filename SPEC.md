@@ -177,7 +177,7 @@ The macOS app builds into an application bundle a Mac runs. Building it needs no
 
 Every push to main and every pull request is checked on GitHub's own machines, and on none of the owner's: the repository is public, and what runs there may be anybody's code. The checks are those of `nix flake check`, in parts side by side, the Android APK among them, and on a Mac those of what Apple's systems bring of their own. No workflow holds a key or publishes anything.
 
-The signed APK is made and published by its owner, with one command on their own machine, `publish-apk`: it builds the APK of the commit that is checked out, signs it with the key in the directory that `OWNSECRET_SIGNING` names, and puts it in the repository's one standing release in place of the one before. The key is the same each time, so a published APK installs over an earlier one as an update, and it is read at that moment and is nowhere in the repository.
+The signed APK is made and published by its owner, with one command on their own machine, `nix run .#latest`: it builds the APK of the commit that is checked out, signs it with the key in the directory that `SIGNING` names, and puts it in the repository's one standing release in place of the one before, unless that one was made of the same. The key is the same each time, so a published APK installs over an earlier one as an update, and it is read at that moment and is nowhere in the repository.
 
 ## What the checks cannot reach
 
@@ -197,7 +197,7 @@ A criterion whose claim that file carries is checked on the record rather than o
 - A checkout of this repository, given no key and no account of its own, builds a single Android APK that a phone installs by hand.
 - A checkout of this repository, on a Mac and given no Apple account and no key of its own, builds a macOS application bundle that Mac opens.
 - The repository's workflow runs every check, building the Android APK among them, on GitHub's own machines and on no self-hosted runner, with no secret.
-- `publish-apk` leaves the repository's releases holding one release carrying an APK: the one built from the commit checked out, with the certificate of the keystore that `OWNSECRET_SIGNING` names. Nothing of that keystore or its password is in the repository or a workflow.
+- `nix run .#latest` leaves the repository's releases holding one release carrying an APK: the one built from the commit checked out, with the certificate of the keystore that `SIGNING` names. Nothing of that keystore or its password is in the repository or a workflow.
 - In the web version a text with emoji or with Chinese, Japanese or Korean signs shows them, and nothing the page loads comes from anywhere but the server.
 - No screen in any app asks for a master password, and no mail is sent by any part of the product.
 - The sign-in screen takes a server address and the app talks to that server; the address can be changed later, which changes nothing when the new one does not know the account; the web version asks for none; an address that is not an https URL is refused, and so is a sign-up address that is not shaped like an email.

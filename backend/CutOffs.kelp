@@ -22,7 +22,6 @@ import Ownsecret.V1.Device (CutOffDeviceRequest, StageCutOffRequest)
 import Refusals
 import Rows (Account, Device, JoinAnswer, Share, StagedEntry)
 import Signed
-import Std.Array
 import Std.Int
 import Std.Map
 import Std.Set

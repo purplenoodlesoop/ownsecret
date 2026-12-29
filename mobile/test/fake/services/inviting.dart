@@ -55,8 +55,8 @@ extension Inviting on World {
       ..tellAt(
         at,
         WatchResponse(
-          invitationWaiting: InvitationWaiting(
-            invitation: asInvitation(held, share, at),
+          change: .invitationWaiting(
+            InvitationWaiting(invitation: asInvitation(held, share, at)),
           ),
         ),
       )

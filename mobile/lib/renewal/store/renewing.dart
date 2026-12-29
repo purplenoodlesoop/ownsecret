@@ -4,6 +4,7 @@ import "package:ownsecret/client/store/connection.dart";
 import "package:ownsecret/devices/model/own_device.dart";
 import "package:ownsecret/entries/model/vault.dart";
 import "package:ownsecret/entries/store/entries.dart";
+import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
 import "package:ownsecret/renewal/model/standing.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/model/session.dart";
@@ -24,7 +25,7 @@ final renewing = Store<Standing>.accum((ctx) {
     ..on(session).run((_) => deviceRenewalAsked(ctx))
     ..on(syncOpened).run((_) => deviceRenewalAsked(ctx))
     ..on(syncChanged).run((change) {
-      if (change.hasDevicesWritten()) {
+      if (change.change is WatchResponseChangeDevicesWritten) {
         deviceRenewalAsked(ctx);
       }
     })

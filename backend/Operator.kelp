@@ -5,9 +5,7 @@ import Address (Address)
 import Deletion
 import Lib.Sqlite (Stored)
 import Moment (Moment)
-import Std.Array
 import Std.Log (Log)
-import Std.String
 
 /// Where the answers go and the question is asked.
 effect Terminal {

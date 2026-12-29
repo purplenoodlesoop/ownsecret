@@ -6,7 +6,6 @@ import Ownsecret.V1.Common as Wire
 import Ownsecret.V1.Share (ListSharesResponse)
 import Ownsecret.V1.Sync (Change)
 import Rows (Link)
-import Std.Array
 import Told (Told)
 
 /// Who has the entry or is invited to it, and the links to it. For its owner alone.

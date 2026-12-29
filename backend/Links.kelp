@@ -12,8 +12,6 @@ import Ownsecret.V1.Common as Wire
 import Ownsecret.V1.Link (MakeLinkRequest, OpenLinkResponse, RevokeLinkRequest)
 import Refusals
 import Rows (Link)
-import Std.Array
-import Std.Bytes
 import Std.Set
 import Std.UInt64
 import Told (Told)

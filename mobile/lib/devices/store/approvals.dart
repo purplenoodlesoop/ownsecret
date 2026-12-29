@@ -9,6 +9,7 @@ import "package:ownsecret/client/store/call.dart";
 import "package:ownsecret/devices/model/approvals.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart";
 import "package:ownsecret/gen/ownsecret/v1/device.pb.dart";
+import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/sync/store/watch.dart";
@@ -17,11 +18,11 @@ final joinAnswered = Event<JoinAnswer>();
 
 final approvals = Store<Approvals>.accum((ctx) {
   ctx.on(syncChanged).queue((change) async* {
-    if (change.hasJoinWaiting()) {
-      yield* ctx._waiting(change.joinWaiting.joinRequest);
+    if (change.change case WatchResponseChangeJoinWaiting(:final joinWaiting)) {
+      yield* ctx._waiting(joinWaiting.joinRequest);
     }
-    if (change.hasJoinOver()) {
-      yield (now) => now.without(change.joinOver.joinRequestId);
+    if (change.change case WatchResponseChangeJoinOver(:final joinOver)) {
+      yield (now) => now.without(joinOver.joinRequestId);
     }
   });
   ctx.on(session).parallel((held) async* {

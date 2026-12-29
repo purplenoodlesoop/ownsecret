@@ -1,5 +1,5 @@
 # The fonts of the web version for letters that the app's own font lacks: emoji, Chinese, Japanese,
-# Korean and many more, in the 724 small files that Flutter knows by name. A browser fetches one only
+# Korean and many more, in the 728 small files that Flutter knows by name. A browser fetches one only
 # when a text needs it, and from the server, never from Google.
 { pkgs, ... }:
 let
@@ -22,7 +22,7 @@ let
         ];
         outputHashMode = "recursive";
         outputHashAlgo = "sha256";
-        outputHash = "sha256-iaXlVfi5Qrv1iBbC6j/YOQ9U71044dqONCnfKSdtF9c=";
+        outputHash = "sha256-8FFc0YBNsAQwCV9hiC1wzvWyKoCCws/+tSAM9ni/tik=";
       }
       ''
         ${names}
@@ -32,7 +32,8 @@ let
         curl --silent --show-error --fail --retry 5 --retry-all-errors \
           --create-dirs --parallel --parallel-max 20 --config "$NIX_BUILD_TOP/wanted"
       '';
-
+in
+{
   fallback-fonts = pkgs.runCommandLocal "ownsecret-fallback-fonts" { } ''
     ${names}
     while read -r name; do
@@ -47,7 +48,4 @@ let
     cp ${pkgs.spdx-license-list-data.text}/text/OFL-1.1.txt "$out/OFL-1.1.txt"
     cp ${pkgs.spdx-license-list-data.text}/text/Apache-2.0.txt "$out/Apache-2.0.txt"
   '';
-in
-{
-  flake.packages = { inherit fallback-fonts; };
 }

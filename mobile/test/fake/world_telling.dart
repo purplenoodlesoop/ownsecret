@@ -28,8 +28,10 @@ extension WorldTelling on World {
   void tellDevices(FakeAccount account) => tell(
     account,
     WatchResponse(
-      devicesWritten: DevicesWritten(
-        devices: account.devices.values.map((device) => device.told),
+      change: .devicesWritten(
+        DevicesWritten(
+          devices: account.devices.values.map((device) => device.told),
+        ),
       ),
     ),
   );
@@ -40,9 +42,14 @@ extension WorldTelling on World {
       return;
     }
     account.joins[held.id] = held.ended();
-    held.controller.add(WatchJoinResponse(ended: JoinEnded(outcome: outcome)));
+    held.controller.add(
+      WatchJoinResponse(event: .ended(JoinEnded(outcome: outcome))),
+    );
     unawaited(held.close());
-    tell(account, WatchResponse(joinOver: JoinOver(joinRequestId: held.id)));
+    tell(
+      account,
+      WatchResponse(change: .joinOver(JoinOver(joinRequestId: held.id))),
+    );
   }
 
   void expireJoins() {
@@ -62,7 +69,9 @@ extension WorldTelling on World {
     }
     tellAt(
       held.$1,
-      WatchResponse(entryWritten: EntryWritten(entry: asOwned(held, row))),
+      WatchResponse(
+        change: .entryWritten(EntryWritten(entry: asOwned(held, row))),
+      ),
     );
     for (final share in sharedOf(held).entries) {
       if (share.value.accepted) {
@@ -73,23 +82,27 @@ extension WorldTelling on World {
 
   void tellShared(Owned held, String email, FakeShare share) => tellAt(
     email,
-    WatchResponse(entryWritten: EntryWritten(entry: asShared(held, share))),
+    WatchResponse(
+      change: .entryWritten(EntryWritten(entry: asShared(held, share))),
+    ),
   );
 
   void tellGone(String email, String entryId, {required bool shared}) => tellAt(
     email,
     WatchResponse(
-      entryGone: EntryGone(entryId: entryId, shared: shared),
+      change: .entryGone(EntryGone(entryId: entryId, shared: shared)),
     ),
   );
 
   void tellShares(Owned held) => tellAt(
     held.$1,
     WatchResponse(
-      sharesWritten: SharesWritten(
-        entryId: held.$2,
-        recipients: recipientsOf(held),
-        links: linksOf(held),
+      change: .sharesWritten(
+        SharesWritten(
+          entryId: held.$2,
+          recipients: recipientsOf(held),
+          links: linksOf(held),
+        ),
       ),
     ),
   );

@@ -8,6 +8,7 @@ import "package:ownsecret/entries/store/entries.dart";
 import "package:ownsecret/entries/store/holders.dart";
 import "package:ownsecret/entries/store/open.dart";
 import "package:ownsecret/gen/ownsecret/v1/share.pb.dart" as share;
+import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
 import "package:ownsecret/share/model/share.dart";
 import "package:ownsecret/share/store/inviting.dart";
 import "package:ownsecret/share/store/revoking.dart";
@@ -46,11 +47,11 @@ final recipients = Store<Recipients>.accum((ctx) {
   });
 
   ctx.on(syncChanged).parallel((change) async* {
-    if (!change.hasSharesWritten()) {
-      return;
-    }
-    final seen = change.sharesWritten;
-    if (ctx.current case RecipientsKnown(:final entryId)
+    if ((change.change, ctx.current)
+        case (
+          WatchResponseChangeSharesWritten(sharesWritten: final seen),
+          RecipientsKnown(:final entryId),
+        )
         when entryId == seen.entryId) {
       yield (_) => Recipients.known(
         entryId: entryId,

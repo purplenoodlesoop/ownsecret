@@ -109,8 +109,8 @@ extension CutOff on World {
       ..tell(
         rekeyed,
         WatchResponse(
-          keyMaterialWritten: KeyMaterialWritten(
-            keyMaterial: request.keyMaterial,
+          change: .keyMaterialWritten(
+            KeyMaterialWritten(keyMaterial: request.keyMaterial),
           ),
         ),
       )

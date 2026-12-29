@@ -1,6 +1,5 @@
 import Ids
 import Lib.Rpc (RpcError, Status)
-import Std.String
 
 aPlainNameIsTaken[Test]() {
   Test.assertEqual(None, refusal("one"))

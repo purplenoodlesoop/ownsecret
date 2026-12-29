@@ -1,10 +1,7 @@
-import Address (Address)
 import Lib.Flags (Stopped)
 import Options (Database, Request, Serving)
 import Registration (Registration)
-import Std.Array
 import Std.Set
-import Std.String
 
 theUsualServerIsReachedFromItsOwnMachineAlone[Test]() {
   match read("serve --database /a.db --open-registration") {

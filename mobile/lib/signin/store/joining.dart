@@ -175,15 +175,19 @@ extension on StoreAcc<Joining> {
       yield* _watch(pair, waiting, until: until, wait: Sync.longer(wait));
       return;
     }
-    if (answer.hasApproved()) {
-      yield* _letIn(pair, waiting, answer.approved);
-      return;
+    final Bytes offer;
+    switch (answer.event) {
+      case WatchJoinResponseEventApproved(:final approved):
+        yield* _letIn(pair, waiting, approved);
+        return;
+      case WatchJoinResponseEventEnded(:final ended):
+        yield* _back(ended.outcome._why);
+        return;
+      case WatchJoinResponseEventPending(:final pending):
+        offer = Bytes.of(pending.accountOffer);
+      case WatchJoinResponseEventNotSet():
+        offer = Bytes.of(const []);
     }
-    if (answer.hasEnded()) {
-      yield* _back(answer.ended.outcome._why);
-      return;
-    }
-    final offer = Bytes.of(answer.pending.accountOffer);
     if (waiting.reached != null || offer.length == 0) {
       yield* _following(pair, waiting, answers, until: until, wait: wait);
       return;

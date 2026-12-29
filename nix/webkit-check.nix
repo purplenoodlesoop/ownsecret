@@ -1,10 +1,10 @@
 {
+  parts,
   pkgs,
-  lib,
-  config,
+  ...
 }:
 let
-  inherit (config.flake.packages) ownsecret-server ownsecret-web;
+  inherit (parts) ownsecret-server ownsecret-web;
 
   python = pkgs.python3.withPackages (ps: [
     ps.playwright
@@ -47,22 +47,19 @@ let
     }
   '';
 in
-pkgs.runCommand "ownsecret-webkit"
-  {
-    nativeBuildInputs = [
-      pkgs.curl
-      pkgs.nginx
-      pkgs.openssl
-      python
-    ];
-    PLAYWRIGHT_BROWSERS_PATH = webkit;
-    PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
-    LIBGL_DRIVERS_PATH = "${pkgs.mesa}/lib/dri";
-    __EGL_VENDOR_LIBRARY_FILENAMES = "${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json";
-    LIBGL_ALWAYS_SOFTWARE = "1";
-    FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
-  }
-  ''
+{
+  job = "webkit";
+  tools = [
+    pkgs.curl
+    pkgs.nginx
+    pkgs.openssl
+    python
+  ];
+  run = ''
+    export PLAYWRIGHT_BROWSERS_PATH=${webkit} PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true
+    export LIBGL_DRIVERS_PATH=${pkgs.mesa}/lib/dri LIBGL_ALWAYS_SOFTWARE=1
+    export __EGL_VENDOR_LIBRARY_FILENAMES=${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json
+    export FONTCONFIG_FILE=${pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; }}
     export HOME="$PWD/home" XDG_RUNTIME_DIR="$PWD/runtime"
     mkdir -p "$HOME" run
     install -d -m700 "$XDG_RUNTIME_DIR"
@@ -93,5 +90,5 @@ pkgs.runCommand "ownsecret-webkit"
     drives returns "$https" returned@example.org
     drives writes "$https" written@example.org
     drives renews http://localhost:8450 bash ${./browser}/deploy.sh "$PWD/page"
-    touch "$out"
-  ''
+  '';
+}

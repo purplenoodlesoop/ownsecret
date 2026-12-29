@@ -12,7 +12,6 @@ import Signed
 import Std.Array
 import Std.Bytes (Bytes)
 import Std.Set
-import Std.String
 import Std.Time
 import TestServer (Server, SignedUp, Trying, Who)
 

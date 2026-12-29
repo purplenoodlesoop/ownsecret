@@ -1,14 +1,12 @@
+# The app's mark in every icon slot that Android, iOS, macOS and the web page hold.
 {
+  committed,
   pkgs,
   lib,
   ...
 }:
 let
-  mark = "mobile/icon/mark.svg";
-
-  resvg = "${pkgs.resvg}/bin/resvg";
-
-  oxipng = "${pkgs.oxipng}/bin/oxipng";
+  mark = ../mobile/icon/mark.svg;
 
   android =
     lib.mapAttrsToList
@@ -82,20 +80,26 @@ let
 
   slots = android ++ ios ++ macos ++ web;
 
-  draw = lib.concatMapStringsSep "\n" (
-    slot: "${resvg} --width ${toString slot.size} --height ${toString slot.size} ${mark} ${slot.path}"
-  ) slots;
-
-  paths = lib.concatMapStringsSep " " (slot: slot.path) slots;
+  drawn =
+    pkgs.runCommandLocal "ownsecret-icons"
+      {
+        nativeBuildInputs = [
+          pkgs.resvg
+          pkgs.oxipng
+        ];
+      }
+      (
+        lib.concatMapStrings (slot: ''
+          mkdir -p "$out/${dirOf slot.path}"
+          resvg --width ${toString slot.size} --height ${toString slot.size} ${mark} "$out/${slot.path}"
+        '') slots
+        + ''
+          find "$out" -name '*.png' -exec oxipng --quiet --opt max --strip safe {} +
+        ''
+      );
 in
 {
-  tasks.icons = {
-    description = "Draw the app's mark into every icon slot Android, iOS, macOS and the web page hold";
-    body = ''
-      set -euo pipefail
-      cd "$(${pkgs.git}/bin/git rev-parse --show-toplevel)"
-      ${draw}
-      ${oxipng} --quiet --opt max --strip safe ${paths}
-    '';
-  };
+  icons = committed (
+    lib.listToAttrs (map (slot: lib.nameValuePair slot.path "${drawn}/${slot.path}") slots)
+  );
 }

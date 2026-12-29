@@ -6,7 +6,6 @@ import Ids (AccountId)
 import Lib.Sqlite (Condition, Stored)
 import Moment (Moment)
 import Rows
-import Std.Array
 import Told (Told)
 
 /// Deletes the account with all that it holds, and takes its entries from whom they were shared with.

@@ -2,7 +2,6 @@ import Moment (Moment)
 import Nonces (Memory, Nonces, Whose)
 import Std.Array
 import Std.Bytes (Bytes)
-import Std.Set
 import Std.Time (Duration)
 
 aProofCountsOnce[Test]() {

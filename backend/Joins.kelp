@@ -10,7 +10,6 @@ import Moment (Moment)
 import Ownsecret.V1.Common as Wire (JoinOutcome)
 import Refusals
 import Rows (JoinAnswer, JoinRequest)
-import Std.Array
 import Std.Bytes (Bytes)
 import Std.Time (Duration)
 import Told (Told)

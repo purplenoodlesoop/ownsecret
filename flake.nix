@@ -9,54 +9,26 @@
     ];
   };
 
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    core-flake = {
-      url = "github:purplenoodlesoop/core-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    kelp.url = "github:purplenoodlesoop/kelp/4aabba301049";
-  };
+  inputs.core-flake.url = "github:purplenoodlesoop/core-flake";
 
   outputs =
-    {
-      self,
-      core-flake,
-      kelp,
-      ...
-    }:
-    with core-flake;
-    lib.evalFlake {
-      specialArgs = {
-        inherit kelp;
-      };
-      perSystem.imports = with nixosModules; [
-        tasks
-        ci
-        ./nix/proto.nix
-        ./nix/backend.nix
+    inputs:
+    inputs.core-flake.lib.project {
+      inherit inputs;
+      parts = [
+        ./nix/server.nix
+        ./nix/app.nix
         ./nix/lattice.nix
         ./nix/fonts.nix
-        ./nix/dart.nix
         ./nix/fill.nix
-        ./nix/android.nix
-        ./nix/macos.nix
         ./nix/icons.nix
-        ./nix/checks.nix
-        ./nix/tasks.nix
-        ./nix/fixtures.nix
+        ./nix/android.nix
+        ./nix/apple.nix
+        ./nix/machines.nix
       ];
-      topLevel = {
-        nixosModules = rec {
-          ownsecret = import ./nixos/module.nix self.packages;
-          default = ownsecret;
-        };
-        overlays = rec {
-          ownsecret = final: _prev: {
-            inherit (self.packages.${final.stdenv.hostPlatform.system}) ownsecret-server;
-          };
-          default = ownsecret;
-        };
+      nixos = ./nixos/module.nix;
+      flake.overlays.default = final: _: {
+        inherit (inputs.self.packages.${final.stdenv.hostPlatform.system}) ownsecret-server;
       };
     };
 }

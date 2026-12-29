@@ -20,7 +20,6 @@ import Ownsecret.V1.Share (InviteShareRequest, RevokeShareRequest)
 import Refusals
 import Rows (Share)
 import Signed
-import Std.Array
 import Std.Bytes (Bytes)
 import Told (Told)
 

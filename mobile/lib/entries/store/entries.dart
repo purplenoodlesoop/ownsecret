@@ -11,6 +11,7 @@ import "package:ownsecret/entries/model/vault.dart";
 import "package:ownsecret/entries/store/entry_cache.dart";
 import "package:ownsecret/entries/store/holders.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart" as pb;
+import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/material.dart";
@@ -88,20 +89,21 @@ final entries = Store<Entries>.accum((ctx) {
   ctx.on(syncOpened).run((_) => entriesReread(ctx));
 
   ctx.on(syncChanged).queue((change) async* {
-    if (change.hasKeyMaterialWritten()) {
-      await ctx.mintedMaterialArrived(change.keyMaterialWritten.keyMaterial);
-    }
-    if (change.hasEntryWritten()) {
-      entryListed(ctx, change.entryWritten.entry);
-    }
-    if (change.hasEntryGone()) {
-      entryDelisted(ctx, (
-        entryId: change.entryGone.entryId,
-        shared: change.entryGone.shared,
-      ));
-    }
-    if (change.hasInvitationWaiting()) {
-      invitationWaiting(ctx, change.invitationWaiting.invitation);
+    switch (change.change) {
+      case WatchResponseChangeKeyMaterialWritten(:final keyMaterialWritten):
+        await ctx.mintedMaterialArrived(keyMaterialWritten.keyMaterial);
+      case WatchResponseChangeEntryWritten(:final entryWritten):
+        entryListed(ctx, entryWritten.entry);
+      case WatchResponseChangeEntryGone(:final entryGone):
+        entryDelisted(ctx, (
+          entryId: entryGone.entryId,
+          shared: entryGone.shared,
+        ));
+      case WatchResponseChangeInvitationWaiting(
+        invitationWaiting: final waiting,
+      ):
+        invitationWaiting(ctx, waiting.invitation);
+      case _:
     }
   });
 

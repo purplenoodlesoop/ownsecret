@@ -2,6 +2,7 @@ import "package:caffeine/caffeine.dart";
 import "package:ownsecret/contacts/model/exchanging.dart";
 import "package:ownsecret/contacts/store/exchange_steps.dart";
 import "package:ownsecret/entries/store/entries.dart";
+import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/sync/store/watch.dart";
@@ -16,11 +17,10 @@ final exchange = Store<Exchanging>.accum((ctx) {
   });
   ctx.on(entries).run((_) => exchangeLooked(ctx));
   ctx.on(syncChanged).queue((change) async* {
-    if (change.hasSharesWritten()) {
-      yield* ctx.revealing(
-        change.sharesWritten.entryId,
-        change.sharesWritten.recipients,
-      );
+    if (change.change case WatchResponseChangeSharesWritten(
+      :final sharesWritten,
+    )) {
+      yield* ctx.revealing(sharesWritten.entryId, sharesWritten.recipients);
     }
   });
   ctx.on(syncOpened).queue((_) async* {

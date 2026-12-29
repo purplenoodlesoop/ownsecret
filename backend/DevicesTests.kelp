@@ -8,7 +8,6 @@ import Ownsecret.V1.Common as Wire (JoinOutcome)
 import Ownsecret.V1.Device as Contract (Event, WatchJoinResponse)
 import Ownsecret.V1.Entry as Entry
 import Ownsecret.V1.Link as Link
-import Ownsecret.V1.Share as Share
 import Ownsecret.V1.Sync (Change)
 import Registration (Registration)
 import Rows

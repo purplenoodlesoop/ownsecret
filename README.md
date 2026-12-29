@@ -27,7 +27,6 @@ The server is one program with one SQLite file. On NixOS:
 
   # In the configuration of the host:
   imports = [ ownsecret.nixosModules.default ];
-  nixpkgs.overlays = [ ownsecret.overlays.default ];
 
   services.ownsecret = {
     enable = true;
@@ -78,7 +77,7 @@ to install by hand. The others are built from here:
 - `nix run .#ios-archive` on a Mac archives the app for iOS 15 and later and
   exports it for TestFlight, signed for the team in `OWNSECRET_APPLE_TEAM`; with
   `--unsigned` it only archives.
-- `nix run .#app` runs it on a Linux desktop.
+- `nix run .#desktop` runs it on a Linux desktop.
 
 The web version loads nothing from anywhere but the server. That has the Noto
 fonts too, in small files of which a browser fetches one when a text needs it,
@@ -230,33 +229,36 @@ been opened and read it.
 | `proto/` | the contract, single source of truth for every language |
 | `backend/` | the server, in [Kelp](https://github.com/purplenoodlesoop/kelp) |
 | `mobile/` | the Flutter app |
-| `nix/` | one file per concern |
+| `nix/` | the parts it consists of, which [core-flake](https://github.com/purplenoodlesoop/core-flake) makes the packages, checks and tasks of |
 | `mobile/apple/` | the provider of passwords iOS and macOS share, in Swift |
 | `vectors/` | what every language is held to alike, one file per kind, and NIST's cases |
 | `mobile/lattice/` | how the app reaches ML-KEM and ML-DSA on each platform |
 | `UNEXERCISED.md` | the claims no check here reaches, left to a device |
 
-`nix run .#codegen` writes the contract's bindings into the tree. The app's go
-into a gitignored `gen/` directory, so that editors can see them. The server's,
-`backend/Ownsecret/`, are committed, and a check fails when they are not what
-the contract gives.
+`nix run .#generate` writes everything that is generated into the tree. The
+app's side of the contract goes into a gitignored `gen/` directory, so that
+editors can see it. The server's, `backend/Ownsecret/`, is committed like the
+icons, the workflow and what the Dart generators write (freezed,
+json_serializable, auto_route). A check fails when the server's, the icons or the
+workflow are not as they are made.
 
-Every operation is a task. `nix run .#tasks-help` lists them; a few of the
-ones reached for most:
+Every operation is a task. `nix flake show` lists them; a few of the ones
+reached for most:
 
 ```sh
-nix run .#check          # everything the gate runs
-nix run .#fmt            # format Nix, Kelp, the contract and Dart
-nix run .#codegen        # write the generated bindings into the tree
-nix run .#server -- serve --database /tmp/ownsecret.db --open-registration
-nix run .#app
+nix flake check          # everything the gate runs
+nix fmt                  # format Nix, Kelp and the contract
+nix run .#generate       # write the generated files into the tree
+nix run .#ownsecret-server -- serve --database /tmp/ownsecret.db --open-registration
+nix run .#desktop        # on Linux: the app
 nix run .#apk            # prints the path of the Android APK to install by hand
 nix run .#macos-app      # on a Mac: prints the path of the .app bundle to open
 nix run .#fill-apple     # on a Mac: tests the Swift part of filling in
 nix run .#ios-archive    # on a Mac: archives the iOS app
 ```
 
-`nix flake check` is the gate, and CI runs the same checks, in parts.
+`nix flake check` is the gate, and CI runs the same checks, in parts. The APK is
+built on x86_64 Linux, so elsewhere Nix needs such a machine as a builder.
 
 GitHub's own machines run the same on every push to main and every pull
 request, and hold no key of anybody's. So no workflow makes the APK that is
@@ -264,9 +266,11 @@ published: whoever holds the signing key does, on x86_64 Linux, from the commit
 that is checked out and pushed:
 
 ```sh
-OWNSECRET_SIGNING=/directory/with/keystore.jks/and/password \
-  GH_TOKEN="$(gh auth token)" nix run .#publish-apk
+SIGNING=/directory/with/keystore.jks/and/password \
+  GH_TOKEN="$(gh auth token)" nix run .#latest
 ```
+
+With `-- files FOLDER` it only signs the APK and puts it there.
 
 Nothing here needs an account: `nix run .#builds-without-account` evaluates the
 server, the APK and the macOS bundle in an empty store with no credentials.
@@ -288,8 +292,8 @@ others each time, so a new version is there from the next visit on.
 `proto/ownsecret/v1/` is the contract. After editing it:
 
 ```sh
-nix run .#fmt
-nix run .#codegen
+nix fmt
+nix run .#generate
 nix run .#proto-baseline   # only when the break is meant
 ```
 
@@ -299,18 +303,12 @@ compare against. Rewriting that image is how a break is declared deliberate.
 
 ### Changing the Dart dependencies
 
-`mobile/pubspec.lock.json` is what the build reads, since reading the lockfile
-itself would be import-from-derivation. After editing `pubspec.yaml`:
+`mobile/pubspec.lock.json` and `mobile/android/deps.json`, which has what Gradle
+fetches, are what the build reads, since it has no network. After editing
+`pubspec.yaml` or the Gradle files, on x86_64 Linux:
 
 ```sh
-nix run .#pubspec-lock
-```
-
-The Dart generators' output — freezed, json_serializable, auto_route — is
-committed, because the build has no network access to pub:
-
-```sh
-nix run .#dart-codegen
+nix run .#deps -- app
 ```
 
 ### The KeePass databases the import tests read

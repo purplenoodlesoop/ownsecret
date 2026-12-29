@@ -3,8 +3,6 @@
 
 import Lib.Rpc (RpcError)
 import Refusals
-import Std.Array
-import Std.String
 
 /// In small letters.
 opaque type Address(String)

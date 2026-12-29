@@ -49,7 +49,7 @@ final class FakeDevices extends DevicesServiceBase {
       return;
     }
     yield WatchJoinResponse(
-      pending: JoinPending(accountOffer: await world.offered(join)),
+      event: .pending(JoinPending(accountOffer: await world.offered(join))),
     );
     yield* join.controller.stream;
   }
@@ -92,7 +92,9 @@ final class FakeDevices extends DevicesServiceBase {
     account.joins[join.id] = opened;
     world.tell(
       account,
-      WatchResponse(joinWaiting: JoinWaiting(joinRequest: opened.asked)),
+      WatchResponse(
+        change: .joinWaiting(JoinWaiting(joinRequest: opened.asked)),
+      ),
     );
     return RevealJoinResponse();
   }
@@ -242,8 +244,8 @@ final class FakeDevices extends DevicesServiceBase {
         ..tell(
           account,
           WatchResponse(
-            keyMaterialWritten: KeyMaterialWritten(
-              keyMaterial: [request.keyMaterial],
+            change: .keyMaterialWritten(
+              KeyMaterialWritten(keyMaterial: [request.keyMaterial]),
             ),
           ),
         )

@@ -1,4 +1,4 @@
-packages:
+own:
 {
   config,
   lib,
@@ -28,12 +28,9 @@ in
 
     package = mkOption {
       type = types.package;
-      default = pkgs.ownsecret-server;
-      defaultText = lib.literalExpression "pkgs.ownsecret-server";
-      description = ''
-        The server to run. The flake's `overlays.default` puts it in `pkgs`;
-        a host that does not take that overlay names the package itself.
-      '';
+      default = (own pkgs).ownsecret-server;
+      defaultText = lib.literalMD "the `ownsecret-server` package of this flake";
+      description = "The server to run.";
     };
 
     host = mkOption {
@@ -90,7 +87,7 @@ in
 
     page = mkOption {
       type = types.nullOr types.path;
-      default = packages.${pkgs.stdenv.hostPlatform.system}.ownsecret-web;
+      default = (own pkgs).ownsecret-web;
       defaultText = lib.literalMD "the `ownsecret-web` package of this flake";
       description = ''
         The app built for a web browser, which the server serves at its own

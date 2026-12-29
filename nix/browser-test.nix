@@ -1,6 +1,9 @@
 {
+  parts,
   pkgs,
-  config,
+  lib,
+  inputs,
+  ...
 }:
 let
   python = pkgs.python3.withPackages (ps: [ ps.websocket-client ]);
@@ -29,22 +32,17 @@ let
     "--enable-unsafe-swiftshader --ignore-certificate-errors"
     "--window-size=480,900"
   ];
-
-  inherit (pkgs) lib;
 in
-pkgs.testers.runNixOSTest {
+{
   name = "ownsecret-browser";
 
   nodes.machine =
     { ... }:
     {
-      imports = [
-        (import ../nixos/module.nix { ${pkgs.stdenv.hostPlatform.system} = config.flake.packages; })
-      ];
+      imports = [ inputs.self.nixosModules.default ];
 
       services.ownsecret = {
         enable = true;
-        package = config.flake.packages.ownsecret-server;
         registration.mode = "open";
         page = "/var/lib/ownsecret-page";
       };
@@ -54,7 +52,7 @@ pkgs.testers.runNixOSTest {
         before = [ "ownsecret.service" ];
         serviceConfig.Type = "oneshot";
         script = ''
-          cp -r --no-preserve=mode --preserve=timestamps ${config.flake.packages.ownsecret-web} /var/lib/ownsecret-page
+          cp -r --no-preserve=mode --preserve=timestamps ${parts.ownsecret-web} /var/lib/ownsecret-page
         '';
       };
 

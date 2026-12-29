@@ -12,7 +12,6 @@ import Ownsecret.V1.Common as Wire (ResealedEntry)
 import Ownsecret.V1.Entry (CreateEntryRequest, ListEntriesResponse)
 import Refusals
 import Rows (Account, Entry, Share)
-import Std.Array
 import Std.Bytes (Bytes)
 import Std.Int
 import Std.Map (Map)

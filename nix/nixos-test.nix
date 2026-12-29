@@ -1,7 +1,8 @@
 {
+  parts,
   pkgs,
-  config,
-  ownsecret,
+  inputs,
+  ...
 }:
 let
   request = name: body: pkgs.writeText "ownsecret-${name}.json" (builtins.toJSON body);
@@ -84,7 +85,7 @@ let
         said = subprocess.run(
             [
                 "${pkgs.grpcurl}/bin/grpcurl", "-plaintext",
-                "-import-path", "${ownsecret.protoSrc}",
+                "-import-path", "${parts.contract}",
                 "-proto", "ownsecret/v1/server.proto",
                 "-d", "{}", where, "ownsecret.v1.Server/ServerName",
             ],
@@ -238,7 +239,7 @@ let
     email="$2"
     shift 2
     exec ${pkgs.grpcurl}/bin/grpcurl -plaintext "$@" \
-      -import-path ${ownsecret.protoSrc} -proto ownsecret/v1/account.proto \
+      -import-path ${parts.contract} -proto ownsecret/v1/account.proto \
       -d "{\"email\":\"$email\"}" "$where" ownsecret.v1.Accounts/CheckAddress
   '';
 
@@ -247,7 +248,7 @@ let
     pkgs.writeShellScript "ownsecret-watch" ''
       ${pkgs.grpcurl}/bin/grpcurl -plaintext \
         -H "ownsecret-device-proof-bin: $(${signer}/bin/ownsecret-sign proof /ownsecret.v1.Sync/Watch ${where})" \
-        -import-path ${ownsecret.protoSrc} -proto ownsecret/v1/sync.proto \
+        -import-path ${parts.contract} -proto ownsecret/v1/sync.proto \
         -d '{}' ${where} ownsecret.v1.Sync/Watch
     '';
 
@@ -265,7 +266,7 @@ let
     wait
   '';
 
-  server = "${config.flake.packages.ownsecret-server}/bin/ownsecret-server";
+  server = "${parts.ownsecret-server}/bin/ownsecret-server";
 
   serving = unit: port: told: ''
     systemd-run --unit=${unit} ${server} serve \
@@ -275,22 +276,20 @@ let
   callAt = where: method: body: ''
     ${pkgs.grpcurl}/bin/grpcurl -plaintext \
       -H "ownsecret-device-proof-bin: $(${signer}/bin/ownsecret-sign proof /ownsecret.v1.Accounts/${method} ${where})" \
-      -import-path ${ownsecret.protoSrc} -proto ownsecret/v1/account.proto \
+      -import-path ${parts.contract} -proto ownsecret/v1/account.proto \
       -d @ ${where} ownsecret.v1.Accounts/${method} < ${body}
   '';
 
   call = callAt "127.0.0.1:8443";
 
 in
-pkgs.testers.runNixOSTest {
+{
   name = "ownsecret-server";
 
   nodes.machine =
     { ... }:
     {
-      imports = [
-        (import ../nixos/module.nix { ${pkgs.stdenv.hostPlatform.system} = config.flake.packages; })
-      ];
+      imports = [ inputs.self.nixosModules.default ];
 
       environment.systemPackages = [
         signer
@@ -301,7 +300,6 @@ pkgs.testers.runNixOSTest {
 
       services.ownsecret = {
         enable = true;
-        package = config.flake.packages.ownsecret-server;
         registration.mode = "open";
       };
 

@@ -4,7 +4,6 @@ import Ownsecret.V1.Common as Wire (SealedEntryKey)
 import Ownsecret.V1.Entry as Contract
 import Registration (Registration)
 import Std.Array
-import Std.Bytes (Bytes)
 import Std.String
 import Std.Task
 import Std.Time

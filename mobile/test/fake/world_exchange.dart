@@ -132,8 +132,8 @@ extension WorldExchange on World {
       ..tellAt(
         at,
         WatchResponse(
-          invitationWaiting: InvitationWaiting(
-            invitation: asInvitation(held, opened, at),
+          change: .invitationWaiting(
+            InvitationWaiting(invitation: asInvitation(held, opened, at)),
           ),
         ),
       )

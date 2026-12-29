@@ -3,6 +3,9 @@ include: package:ai_dart_linter/ai_dart_linter.yaml
 analyzer:
   errors:
     included_file_warning: ignore
+    # Flutter calls its own Material library deprecated since material_ui is a package. Goes with the move to
+    # that package.
+    deprecated_member_use: ignore
 
   exclude:
     - build/**

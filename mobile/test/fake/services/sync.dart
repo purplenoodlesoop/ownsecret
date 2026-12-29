@@ -24,9 +24,11 @@ final class FakeSync extends SyncServiceBase {
     final changes = StreamController<WatchResponse>();
     device.watchers.add(changes);
     try {
-      yield WatchResponse(heartbeat: Heartbeat());
+      yield WatchResponse(change: .heartbeat(Heartbeat()));
       for (final join in account.joins.values.where((one) => !one.over)) {
-        yield WatchResponse(joinWaiting: JoinWaiting(joinRequest: join.asked));
+        yield WatchResponse(
+          change: .joinWaiting(JoinWaiting(joinRequest: join.asked)),
+        );
       }
       yield* changes.stream;
     } finally {
