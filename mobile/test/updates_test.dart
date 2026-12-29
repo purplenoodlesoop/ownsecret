@@ -1,12 +1,15 @@
+import "dart:async";
 import "dart:io";
 
 import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
+import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:molt/molt.dart";
 import "package:ownsecret/cipher/model/entry_content.dart";
+import "package:ownsecret/client/model/client.dart";
 import "package:ownsecret/devices/store/cut_off.dart";
 import "package:ownsecret/entries/store/writes.dart";
 import "package:ownsecret/fill/model/login_fields.dart";
@@ -33,10 +36,12 @@ import "package:ownsecret/update/store/updates_device.dart";
 
 import "fake/entries.dart";
 import "fake/harness.dart";
+import "fake/holder_steps.dart";
 import "fake/screens.dart";
 import "fake/steps.dart";
 import "support_flows_harness.dart";
 import "support_move.dart";
+import "support_screens_app.dart";
 import "support_screens_entry.dart";
 
 final class Machine {
@@ -106,6 +111,13 @@ final class OneRelease extends Feed {
     await to.writeAsBytes(const [1]);
     yield 1;
   }
+}
+
+final class SilentFeed extends Feed {
+  SilentFeed() : super(push: Uri(), files: Uri());
+
+  @override
+  Stream<Uint8List?> listen() => Stream.multi((_) {});
 }
 
 void main() {
@@ -329,6 +341,52 @@ void main() {
       content: content.placedAt("https://example.org"),
     ));
     await scope.until<bool, bool>(calm, where: (now) => now);
+  });
+
+  testWidgets("an app that updates itself starts when neither the server, nor "
+      "the push service, nor the system's installer ever answers", (
+    tester,
+  ) async {
+    const channel = MethodChannel("molt");
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (_) => Completer<Object?>().future,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    final harness = (await tester.runAsync(Harness.start))!;
+    final hers = (await tester.runAsync(
+      () => harness.holderOn("ann@example.org"),
+    ))!.device;
+    final silent = {
+      ...updates,
+      updateFeed.overrideWith(Store<Feed>.accum((_) => SilentFeed())),
+    };
+    for (final (store, shown) in [
+      (null, "Make a new account"),
+      (hers.store, "Secrets"),
+    ]) {
+      final device = harness.device(
+        store: store,
+        reachable: false,
+        onScreen: true,
+        also: silent,
+      );
+      final Device(:scope) = device;
+      await tester.pumpWidget(KeyedSubtree(key: UniqueKey(), child: scope.app));
+      await tester.settleUntil(() => shown.drawn);
+      expect(find.text(shown), findsOne);
+      expect(scope.read(update), const Update.current());
+      for (final _ in Iterable<int>.generate(OwnSecretClient.callAttempts)) {
+        await tester.pump(Screens.callLadder);
+      }
+      await tester.letGo(device);
+    }
+    await tester.closeApp(harness);
   });
 
   testWidgets("the pages for sharing and for the server hold updates back "
