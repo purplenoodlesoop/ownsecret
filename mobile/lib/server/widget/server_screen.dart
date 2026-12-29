@@ -12,6 +12,7 @@ import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/app/widget/reason.dart";
 import "package:ownsecret/server/model/moving.dart";
 import "package:ownsecret/server/store/moving.dart";
+import "package:ownsecret/update/widget/keeps_from_updates.dart";
 
 @RoutePage()
 class ServerScreen extends StatelessWidget {
@@ -21,7 +22,7 @@ class ServerScreen extends StatelessWidget {
   Widget build(BuildContext context) => Caffeine(
     scopeFactory: (ctx) =>
         Caffeine.of(ctx).fork(overrides: <StoreOverride>{moving}),
-    child: const _Addresses(),
+    child: const KeepsFromUpdates(child: _Addresses()),
   );
 }
 

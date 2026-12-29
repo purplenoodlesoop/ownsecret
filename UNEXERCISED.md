@@ -524,17 +524,21 @@ and in poor light, is read too wants a phone.
 ## The app replaces itself with a newer version
 
 **The claim.** An open app says "Version ... is ready" as soon as one is
-published. On Android a touch on that installs it. A Mac with macOS 26 or later
-does it by itself once nobody has touched it for ten minutes, and opens the app
-again; never while an entry is being changed.
+published, and a touch on that installs it. Android 12 and later does it by
+itself once the app is no longer in front. A Mac with macOS 26 or later does it
+by itself once nobody has touched it for ten minutes, and opens the app again.
+Neither does while something would be lost, such as a change to an entry or the
+phrase of an account that is being made.
 
 **What the code asks the platform for.** On Android the system's package
-installer, which asks once whether the app may install apps, and may ask again
-for each version. On a Mac a small installer inside the bundle
-(`dart run molt:embed` in `mobile/macos/Runner.xcodeproj`), which checks the
-signatures again and puts the new bundle in the place of the old one. How long
-nobody has touched the machine is the system's answer. When not to is decided
-in `mobile/lib/update/store/calm.dart`.
+installer, which asks once whether the app may install apps, and from Android 12
+on is told that no question is needed for a version of the app itself. It may
+ask all the same; then nothing is shown until somebody touches the notice. On
+a Mac a small installer inside the bundle (`dart run molt:embed` in
+`mobile/macos/Runner.xcodeproj`), which checks the signatures again and puts the
+new bundle in the place of the old one. How long nobody has touched the machine
+is the system's answer. When not to is decided
+in `mobile/lib/update/store/calm.dart` and `begun.dart` beside it.
 
 **What cannot be run here.** The checks stand a machine in for the real one,
 and check the rules of when. An installation needs a phone or a Mac and two

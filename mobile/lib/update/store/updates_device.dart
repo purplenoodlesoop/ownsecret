@@ -31,7 +31,7 @@ final updateAsked = Store<bool>.accum((ctx) {
 
 final updates = <StoreOverride>{
   updateFeed.overrideWith(Store<Feed>.accum((_) => _feed)),
-  updateFree.overrideWith(calm),
+  updateFree.overrideWith(undisturbed),
   updateInstaller.overrideWith(
     Store<Installer>.accum(
       (ctx) => CalmInstaller(

@@ -21,6 +21,7 @@ import "package:ownsecret/share/store/shares.dart";
 import "package:ownsecret/share/widget/invite_field.dart";
 import "package:ownsecret/share/widget/key_changed_notice.dart";
 import "package:ownsecret/share/widget/recipient_row.dart";
+import "package:ownsecret/update/widget/keeps_from_updates.dart";
 
 @RoutePage()
 class SharesScreen extends StatelessWidget {
@@ -40,7 +41,7 @@ class SharesScreen extends StatelessWidget {
         openEntryId.overrideWith(Store<String>.accum((_) => entryId)),
       },
     ),
-    child: const _Shares(),
+    child: const KeepsFromUpdates(child: _Shares()),
   );
 }
 

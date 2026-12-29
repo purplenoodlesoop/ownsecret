@@ -4,6 +4,7 @@ import "package:ownsecret/entries/model/write.dart";
 import "package:ownsecret/entries/store/writes.dart";
 import "package:ownsecret/transfer/model/transfer.dart";
 import "package:ownsecret/transfer/store/transfer.dart";
+import "package:ownsecret/update/store/begun.dart";
 
 final changingBegun = Event<Object>();
 
@@ -18,9 +19,17 @@ final beingChanged = Store<ISet<Object>>.accum((ctx) {
 final calm = Store<bool>.derive(
   (source) =>
       source.read(beingChanged).isEmpty &&
+      !source.read(entering) &&
+      !source.read(phraseGiven) &&
+      !source.read(accountLeaving) &&
+      !source.read(websiteBegun) &&
       source.read(write) is! WriteWorking &&
       switch (source.read(transfer)) {
         TransferWorking() || TransferNeeding() => false,
         TransferIdle() || TransferDone() || TransferFailed() => true,
       },
+);
+
+final undisturbed = Store<bool>.derive(
+  (source) => source.read(calm) && !source.read(addressTyped),
 );
