@@ -107,8 +107,11 @@ class App:
             time.sleep(0.05)
         raise TimeoutError(what)
 
-    def until_asked(self, name):
-        return self.until_of_files(lambda url, _: url.endswith(name), f"{name} asked for")
+    # The browser asks once more by itself for a file whose answer had not begun.
+    def until_begun(self, name):
+        return self.until_of_files(
+            lambda url, state: url.endswith(name) and "not all of it" in state, f"{name} to begin"
+        )
 
     def until_cut(self, why):
         return self.until_of_files(lambda _, state: why in state, f"a file cut off by {why}")

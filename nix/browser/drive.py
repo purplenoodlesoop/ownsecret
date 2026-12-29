@@ -269,7 +269,7 @@ def outlives_another_network(port, server, *change):
     app = browser(port)
     app.slowly(200_000)
     app.goes(server + "/")
-    app.until_asked("/main.dart.wasm")
+    app.until_begun("/main.dart.wasm")
     subprocess.run(change, check=True)
     cut = app.until_cut("ERR_NETWORK_CHANGED")
     app.slowly(-1)
