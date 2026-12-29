@@ -21,7 +21,7 @@ import Told (Told)
 /// All that a device shows: the account's own entries, those shared with it and its invitations.
 ListEntriesResponse list[Stored](Session session) {
   me = session.account
-  own = Rows.entries.where((row) -> row.ownerId.is(me)).all().map(_own)
+  own = Rows.entries.where((row) -> row.ownerId.is(me)).all().map(owned)
   shared = Rows.shares
     .where((row) -> All([row.recipientId.is(me), row.accepted.is(True)]))
     .join(Rows.entries, (share, entry) ->
@@ -54,7 +54,7 @@ Entry ofOwner[Stored, Fail<RpcError>](AccountId owner, EntryId id) {
   Moment now
 ) {
   match Rows.entries.get((owner, request.entryId)) {
-    Some(there) -> (_own(there), []),
+    Some(there) -> (owned(there), []),
     None -> {
       Accounts.checkKeptBy(owner, [request.sealedEntryKey])
       entry = Entry(
@@ -67,7 +67,7 @@ Entry ofOwner[Stored, Fail<RpcError>](AccountId owner, EntryId id) {
         updatedAt = now
       )
       Rows.entries.insert(entry)
-      (_own(entry), written(entry))
+      (owned(entry), written(entry))
     }
   }
 }
@@ -82,11 +82,11 @@ Entry ofOwner[Stored, Fail<RpcError>](AccountId owner, EntryId id) {
   isRepeated =
     Int.fromUInt64(new.version) == Some(before.version) && new.sealedContent == before.sealedContent
   if isRepeated {
-    (_own(before), [])
+    (owned(before), [])
   } else {
     entry = rewrite(before, new, now)
     refreshed = if new.entryKeys.isEmpty() { [] } else { invitationsRefreshed(entry) }
-    (_own(entry), written(entry) ++ refreshed)
+    (owned(entry), written(entry) ++ refreshed)
   }
 }
 
@@ -151,7 +151,7 @@ Array<Told> delete[Stored, Fail<RpcError>](AccountId owner, EntryId id) {
 /// Tells of the entry as it is now: the owner, and those who have accepted it.
 Array<Told> written[Stored](Entry entry) {
   accepted = _shares(entry).filter((share) -> share.accepted)
-  [Told.entryWritten(entry.ownerId, _own(entry))] ++
+  [Told.entryWritten(entry.ownerId, owned(entry))] ++
     accepted.map((share) -> Told.entryWritten(share.recipientId, sharedView(share, entry)))
 }
 
@@ -168,7 +168,7 @@ Array<Told> invitationsRefreshed[Stored](Entry entry) {
 /// The entry as somebody sees it who has it from its owner.
 Wire.Entry sharedView(Share share, Entry entry) {
   Wire.Entry(
-    ..._own(entry),
+    ...owned(entry),
     sealedEntryKey = share.sealedEntryKey,
     listedAtMillis = share.listedAt.millis,
     shared = True
@@ -189,7 +189,8 @@ Wire.Invitation invitation(Share share, Account owner) {
   )
 }
 
-Wire.Entry _own(Entry entry) {
+/// The entry as its owner sees it.
+Wire.Entry owned(Entry entry) {
   Wire.Entry(
     entryId = entry.entryId.toText(),
     sealedContent = entry.sealedContent,

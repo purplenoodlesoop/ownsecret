@@ -12,6 +12,8 @@ password: an account is its devices and twelve words of a recovery phrase.
   it in a browser for somebody without one, until you take it back.
 - User names and passwords filled in by the system itself, in apps and on sites,
   on iOS, Android and macOS.
+- One-time codes, from a secret or a picture of a QR code.
+- Earlier versions of an entry, and deleted ones for 30 days, to bring back.
 - Import from KeePass (`.kdbx` and `.kdb`), and an encrypted export.
 
 It is young, and nobody but its authors has looked its security over. What it
@@ -69,11 +71,21 @@ start without the file, instead of making an empty one.
 
 ## The apps
 
-Open the server's own address in a browser for the web version, which needs a
-browser with passkeys. The Android app is an APK in this repository's releases,
-to install by hand. The others are built from here:
+Ready to download:
 
-- `nix run .#macos-app` on a Mac prints the path of the app.
+- [for a Mac](https://github.com/purplenoodlesoop/ownsecret/releases/latest/download/ownsecret-macos.zip),
+  notarized by Apple
+- [for Android](https://github.com/purplenoodlesoop/ownsecret/releases/latest/download/ownsecret.apk),
+  an APK to install by hand
+
+Both then bring newer versions by themselves, a Mac from macOS 26 on. For the
+web version open the server's own address in a browser with passkeys.
+
+The others are built from here, as those two can be:
+
+- `nix run .#macos-app` on a Mac prints the path of the app, which is not signed
+  for anybody. With `--signed`, for the team in `OWNSECRET_APPLE_TEAM`, it can
+  fill in passwords too.
 - `nix run .#ios-archive` on a Mac archives the app for iOS 15 and later and
   exports it for TestFlight, signed for the team in `OWNSECRET_APPLE_TEAM`; with
   `--unsigned` it only archives.
@@ -127,6 +139,11 @@ entry whose link is opened in one.
 The server sees how many entries an account has and when each of them changes,
 which accounts an entry is shared with, and the addresses of the accounts it
 holds. It can withhold anything it holds from anyone.
+
+It keeps the last ten earlier versions of an entry, and a deleted entry for 30
+days, so that their owner can bring them back. They are sealed as entries are,
+under keys that nobody an entry is shared with ever gets, and the server sees
+how many there are and when they were kept.
 
 ## What a device's own platform does for the keys it keeps
 
@@ -272,6 +289,26 @@ SIGNING=/directory/with/keystore.jks/and/password \
 
 With `-- files FOLDER` it only signs the APK and puts it there.
 
+On Android and on a Mac the app then updates itself, with
+[molt](https://github.com/purplenoodlesoop/molt), from what two keys sign that
+are on one Mac and nowhere else. An open app hears of a new version from a push
+service the moment that it is published. A build has the time of its commit as
+its number, so that a version of a newer commit is newer. After
+`nix run .#latest`, on that Mac and with the same commit checked out:
+
+```sh
+nix run .#macos-release    # lets Apple notarize the app; leave it out for Android alone
+nix run .#publish-update   # with the keys in MOLT_KEYS, or ~/.config/molt/keys
+```
+
+`publish-update` may be run again at any time, and with a folder that holds
+`ownsecret.apk` it only writes there and tells nobody. If you build the app for
+yourself, make keys with
+`nix run github:purplenoodlesoop/molt#molt -- keys DIRECTORY` and put the line it
+prints into `mobile/android/app/src/main/AndroidManifest.xml` and
+`mobile/macos/Runner/Info.plist`, and your addresses, or none, into
+`nix/update-feed.nix`; otherwise our versions replace yours.
+
 Nothing here needs an account: `nix run .#builds-without-account` evaluates the
 server, the APK and the macOS bundle in an empty store with no credentials.
 
@@ -324,4 +361,5 @@ nix run .#keepass-fixtures
 
 ## Licence
 
-MIT, see `LICENSE`.
+MIT, see `LICENSE`. The typeface in `mobile/fonts/`, Rubik, is under the SIL
+Open Font License, which lies beside it and goes with the app.

@@ -4,6 +4,7 @@ mobile/vectors/
 mobile/assets/
 mobile/web/*.wasm
 mobile/web/drift_worker-*.js
+mobile/packages/
 
 result
 result-*

@@ -9,6 +9,7 @@ import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/signin/widget/entrance_screen.dart";
 import "package:ownsecret/sync/store/watch.dart";
+import "package:ownsecret/undo/store/kept_days.dart";
 
 @RoutePage()
 class RootScreen extends StatelessWidget {
@@ -30,6 +31,7 @@ class _Account extends StatelessWidget {
     context
       ..state(watching)
       ..state(filling)
+      ..state(keptDays)
       ..state(renewing);
     return const EntriesScreen();
   }

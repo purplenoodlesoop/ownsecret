@@ -38,9 +38,7 @@ void main() {
       return (device, await device.saved("Mail".named("Pin", "1"), 3));
     }))!;
     await tester.pumpWidget(at(ann.scope, "/entries/$id"));
-    await tester.settleUntil(
-      () => find.byTooltip("Save").evaluate().isNotEmpty,
-    );
+    await tester.settleUntil(() => find.text("Change").evaluate().isNotEmpty);
     expect(ann.scope.read(router).canPop(), isTrue);
     expect(find.byTooltip("Shared with"), findsOne);
 
@@ -64,17 +62,16 @@ void main() {
     final given = (await tester.runAsync(Sharing.start))!;
     await tester.runAsync(given.accepted);
     final his = given.his;
-    expect(EntryRoute(entryId: "one", shared: true).rawQueryParams, {
-      "shared": true,
-    });
+    expect(
+      EntryRoute(entryId: "one", shared: true).rawQueryParams,
+      containsPair("shared", true),
+    );
     await tester.pumpWidget(
       at(his.scope, "/entries/${given.entryId}?shared=true"),
     );
-    await tester.settleUntil(
-      () => find.byTooltip("Drop").evaluate().isNotEmpty,
-    );
-    expect(find.byTooltip("Drop"), findsOne);
-    expect(find.byTooltip("Save"), findsNothing);
+    await tester.settleUntil(() => find.text("Drop").evaluate().isNotEmpty);
+    expect(find.text("Drop"), findsOne);
+    expect(find.text("Change"), findsNothing);
     await tester.letGo(his);
   });
 }

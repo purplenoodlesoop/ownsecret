@@ -6,7 +6,6 @@ import "package:ownsecret/entries/widget/image_field.dart";
 import "package:ownsecret/link/model/link_page.dart";
 
 import "fake/images.dart";
-import "support_screens_entry.dart";
 import "support_screens_link.dart";
 
 void main() {
@@ -29,18 +28,14 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text("Password"), findsOne);
-    expect(tester.shownAt(2), "•••••••••");
-    expect(find.byTooltip("Generate"), findsNothing);
-    expect(find.byTooltip("Delete field"), findsNothing);
+    expect(find.text("•••••••••"), findsOne);
+    expect(find.byTooltip("Show"), findsNothing);
     expect(find.text("Add field"), findsNothing);
-    for (final field in tester.widgetList<TextField>(find.byType(TextField))) {
-      expect(field.readOnly, isTrue);
-    }
-    await tester.tap(find.byType(EditableText).at(2));
+    expect(find.text("Change"), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.text("Password"));
     await tester.pumpAndSettle();
-    expect(tester.shownAt(2), "•••••••••");
-    await tester.tap(find.byTooltip("Copy"));
-    await tester.pumpAndSettle();
+    expect(find.text("•••••••••"), findsOne);
     expect(copied.single.arguments, "swordfish");
     expect(find.byType(Image), findsNothing);
     await tester.tap(find.byType(ImageField));

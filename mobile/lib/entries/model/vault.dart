@@ -78,7 +78,25 @@ abstract interface class Vault {
     IList<pb.SealedLinkKey> linkKeys = const IListConst([]),
   });
 
-  Future<void> erase(String entryId);
+  Future<void> erase(String entryId, {int keptVersion = 0});
+
+  Future<int> keptDays();
+
+  Future<void> keepVersion({
+    required String entryId,
+    required int version,
+    required Bytes sealedContent,
+    required Bytes sealedEntryKey,
+  });
+
+  Future<pb.ListVersionsResponse> versions({String entryId = ""});
+
+  Future<pb.ReadVersionResponse> readVersion({
+    required String entryId,
+    required int version,
+  });
+
+  Future<pb.Entry> restore(String entryId);
 
   Future<pb.LookupRecipientResponse> lookUp(String email);
 

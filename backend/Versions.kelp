@@ -1,0 +1,233 @@
+/// What is kept of an entry: how it was before it was saved over, and before it was deleted.
+///
+/// Its owner's device seals each version anew, under a key that nobody else ever gets, and sends it
+/// before it saves or deletes. So whoever an entry is shared with, whoever has a link to it and an app
+/// from before see no more of it than there was to see without this.
+
+import Accounts
+import Devices (Session)
+import Entries
+import Ids (AccountId, EntryId)
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (Condition, SomeRows, Stored, View)
+import Moment (Moment)
+import Ownsecret.V1.Common as Wire (ResealedEntry)
+import Ownsecret.V1.Entry as Contract
+import Refusals
+import Rows (DeletedEntry, Entry, KeptVersion)
+import Std.Int
+import Std.Map
+import Std.Time (Duration)
+import Std.UInt64
+import Told (Told)
+
+/// For how long a deleted entry comes back.
+UInt32 keptDays = 30
+
+Duration _kept = Time.hours(24 * Int.fromUInt32(keptDays))
+
+/// How many earlier versions of an entry are kept. The oldest goes first.
+Int most = 10
+
+/// Keeps the entry as it stands. The same request sent again does no harm.
+keep[Stored, Fail<RpcError>](Session session, Contract.KeepVersionRequest request) {
+  owner = session.account
+  if !Accounts.own(session).hasMoved() { fail(Refusals.keepsNothing) }
+  entry = Entries.ofOwner(owner, request.entryId)
+  if Int.fromUInt64(request.version) != Some(entry.version) { fail(Refusals.writtenMeanwhile) }
+  Accounts.checkKeptBy(owner, [request.sealedEntryKey])
+  Rows.keptVersions.put(KeptVersion(
+    ownerId = owner,
+    entryId = entry.entryId,
+    version = entry.version,
+    sealedContent = request.sealedContent,
+    sealedEntryKey = request.sealedEntryKey,
+    writtenAt = entry.updatedAt
+  ))
+  _of(owner, entry.entryId)
+    .sortedBy((row) -> [row.version.descending()])
+    .skip(most)
+    .pick((row) -> row.version)
+    .all()
+    .forEach((version) -> _drop(owner, entry.entryId, version))
+}
+
+/// Deletes the entry for everybody who has it. With the version that was kept of it, it can be brought
+/// back; without one, as an app from before asks, it goes for good.
+Array<Told> delete[Stored, Fail<RpcError>](
+  AccountId owner,
+  Contract.DeleteEntryRequest request,
+  Moment now
+) {
+  sweep(now)
+  entry = Entries.ofOwner(owner, request.entryId)
+  if request.keptVersion == 0 {
+    _forget(owner, entry.entryId)
+  } else {
+    isKept = _at(owner, entry.entryId, entry.version).first() != None
+    if !isKept || Int.fromUInt64(request.keptVersion) != Some(entry.version) {
+      fail(Refusals.writtenMeanwhile)
+    }
+    Rows.deletedEntries.put(DeletedEntry(
+      ownerId = owner,
+      entryId = entry.entryId,
+      version = entry.version,
+      listedAt = entry.listedAt,
+      deletedAt = now
+    ))
+  }
+  Entries.delete(owner, entry.entryId)
+}
+
+/// What is kept of this entry, or of all when it is empty. The newest stands first.
+Contract.ListVersionsResponse list[Stored](AccountId owner, String entry, Moment now) {
+  sweep(now)
+  isAsked = (id) -> entry == "" || id == EntryId(entry)
+  versions = Rows.keptVersions
+    .where((row) -> row.ownerId.is(owner))
+    .pick((row) -> Sqlite.both(
+      Sqlite.both(row.entryId, row.version),
+      Sqlite.both(row.writtenAt, row.sealedEntryKey)
+    ))
+    .all()
+    .filter((((id, _), _)) -> isAsked(id))
+    .sort((((_, version), _)) -> -version)
+    .map((((entryId, version), (writtenAt, sealedEntryKey))) -> Wire.KeptVersion(
+      entryId,
+      version = _number(version),
+      writtenAtMillis = writtenAt.millis,
+      sealedEntryKey
+    ))
+  deleted = Rows.deletedEntries
+    .where((row) -> row.ownerId.is(owner))
+    .sortedBy((row) -> [row.deletedAt.descending()])
+    .all()
+    .filter((one) -> isAsked(one.entryId))
+    .map((one) -> Wire.DeletedEntry(
+      entryId = one.entryId,
+      version = _number(one.version),
+      deletedAtMillis = one.deletedAt.millis,
+      goneAtMillis = one.deletedAt.after(_kept).millis
+    ))
+  Contract.ListVersionsResponse(versions, deleted)
+}
+
+Contract.ReadVersionResponse read[Stored, Fail<RpcError>](
+  AccountId owner,
+  EntryId entry,
+  UInt64 version,
+  Moment now
+) {
+  sweep(now)
+  kept = Int.fromUInt64(version)
+    .flatMap((number) -> _at(owner, entry, number).first())
+    .orFail(Refusals.noSuchVersion)
+  Contract.ReadVersionResponse(
+    version = Some(Wire.KeptVersion(
+      entryId = entry,
+      version,
+      writtenAtMillis = kept.writtenAt.millis,
+      sealedEntryKey = kept.sealedEntryKey
+    )),
+    sealedContent = kept.sealedContent
+  )
+}
+
+/// Brings a deleted entry back. One that is there already stays as it is, so that a second request
+/// does no harm.
+(Wire.Entry, Array<Told>) restore[Stored, Fail<RpcError>](AccountId owner, EntryId id, Moment now) {
+  sweep(now)
+  match Rows.entries.get((owner, id)) {
+    Some(there) -> (Entries.owned(there), []),
+    None -> {
+      deleted = Rows.deletedEntries.get((owner, id)).orFail(Refusals.notDeleted)
+      kept = _at(owner, id, deleted.version).first().orFail(Refusals.notDeleted)
+      entry = Entry(
+        ownerId = owner,
+        entryId = id,
+        sealedContent = kept.sealedContent,
+        sealedEntryKey = kept.sealedEntryKey,
+        version = kept.version,
+        listedAt = deleted.listedAt,
+        updatedAt = kept.writtenAt
+      )
+      Rows.entries.insert(entry)
+      _ = Rows.deletedEntries.at((owner, id)).delete()
+      _drop(owner, id, kept.version)
+      (Entries.owned(entry), Entries.written(entry))
+    }
+  }
+}
+
+/// Before an entry is made under this id: what was kept of a deleted one under the same id goes.
+makeRoom[Stored](AccountId owner, EntryId entry) {
+  if Rows.deletedEntries.get((owner, entry)) != None { _forget(owner, entry) }
+}
+
+/// Seals the keys of what is kept to the account's new keys. An app from before does not know of
+/// them, and what it leaves out goes, since nobody could open it any more.
+reseal[Stored, Fail<RpcError>](AccountId owner, Array<ResealedEntry> entries, Bool namesKept) {
+  given = Map.fromArray(entries.flatMap((entry) ->
+    entry.kept.map((one) -> ((entry.entryId, one.version), one.sealedEntryKey))
+  ))
+  Rows.keptVersions
+    .where((row) -> row.ownerId.is(owner))
+    .pick((row) -> Sqlite.both(row.entryId, row.version))
+    .all()
+    .forEach(((entry, version)) -> match given.get((entry, _number(version))) {
+      Some(key) if !key.isEmpty() -> {
+        Accounts.checkKeptBy(owner, [key])
+        _ = _at(owner, entry, version).change((row) -> [row.sealedEntryKey.set(key)])
+      },
+      Some(_) -> _drop(owner, entry, version),
+      None -> {
+        if namesKept { fail(Refusals.accountMeanwhile) }
+        _drop(owner, entry, version)
+      }
+    })
+  Rows.deletedEntries
+    .where((row) -> row.ownerId.is(owner))
+    .all()
+    .filter((one) -> _at(owner, one.entryId, one.version).first() == None)
+    .forEach((one) -> _forget(owner, one.entryId))
+}
+
+/// Takes away all that is kept for an account.
+deleteAll[Stored](AccountId owner) {
+  _ = Rows.keptVersions.where((row) -> row.ownerId.is(owner)).delete()
+  _ = Rows.deletedEntries.where((row) -> row.ownerId.is(owner)).delete()
+}
+
+/// Lets go of what was deleted long enough ago, whosever it was.
+sweep[Stored](Moment now) {
+  old = Moment(millis = now.millis - _kept.toMilliseconds())
+  Rows.deletedEntries
+    .where((row) -> row.deletedAt.isAtMost(old))
+    .all()
+    .forEach((one) -> _forget(one.ownerId, one.entryId))
+}
+
+_forget[Stored](AccountId owner, EntryId entry) {
+  _ = _of(owner, entry).delete()
+  _ = Rows.deletedEntries.at((owner, entry)).delete()
+}
+
+_drop[Stored](AccountId owner, EntryId entry, Int version) {
+  _ = _at(owner, entry, version).delete()
+}
+
+View<((AccountId, EntryId), Int), KeptVersion, KeptVersion> _of(AccountId owner, EntryId entry) {
+  Rows.keptVersions.where((row) -> All([row.ownerId.is(owner), row.entryId.is(entry)]))
+}
+
+View<((AccountId, EntryId), Int), KeptVersion, KeptVersion> _at(
+  AccountId owner,
+  EntryId entry,
+  Int version
+) {
+  Rows.keptVersions.at(((owner, entry), version))
+}
+
+UInt64 _number(Int version) {
+  UInt64.fromInt(version).getOr(0)
+}

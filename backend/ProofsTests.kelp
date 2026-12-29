@@ -188,7 +188,7 @@ anUnknownKeySpendsNothing[Test, Go, Async]() {
 
 theServerSaysWhatItIsCalled[Test, Go, Async]() {
   with server = TestServer.running(OpenToAll)
-  Naming.ServerNameResponse(name, form) =
+  Naming.ServerNameResponse(name, form, ...) =
     server.nobody().call(Naming.serverServerName, Naming.ServerNameRequest)
   Test.assertEqual((server.name, 2), (name, form))
 }

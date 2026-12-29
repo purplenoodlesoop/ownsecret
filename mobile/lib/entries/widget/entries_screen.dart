@@ -1,107 +1,63 @@
 import "dart:async";
-import "dart:math";
 
 import "package:auto_route/auto_route.dart";
 import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/app/router.dart";
+import "package:ownsecret/app/theme.dart";
+import "package:ownsecret/app/widget/card_page.dart";
+import "package:ownsecret/app/widget/dock.dart";
+import "package:ownsecret/app/widget/field.dart";
 import "package:ownsecret/app/widget/notice.dart";
 import "package:ownsecret/contacts/store/exchange.dart";
-import "package:ownsecret/entries/model/entry.dart";
 import "package:ownsecret/entries/store/search.dart";
 import "package:ownsecret/entries/widget/entry_rows.dart";
 import "package:ownsecret/entries/widget/notices.dart";
-import "package:ownsecret/fill/widget/filling_entrance.dart";
+import "package:ownsecret/fill/widget/waiting_notice.dart";
 import "package:ownsecret/renewal/model/standing.dart";
 import "package:ownsecret/renewal/store/renewing.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
-import "package:ownsecret/transfer/model/transfer.dart";
-import "package:ownsecret/transfer/store/transfer.dart";
-import "package:ownsecret/transfer/widget/transfer_menu.dart";
-import "package:ownsecret/unlock/store/unlock.dart";
+import "package:ownsecret/transfer/widget/transfer_notice.dart";
+import "package:ownsecret/update/widget/update_notice.dart";
 
 class EntriesScreen extends StatelessWidget {
   const EntriesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
-    appBar: _Bar(),
-    body: SafeArea(
-      child: Column(
-        children: [
-          _Search(),
-          _Notices(),
-          Expanded(child: EntryRows()),
-        ],
-      ),
-    ),
-    floatingActionButton: _AddEntry(),
-  );
-}
-
-class _Bar extends StatelessWidget implements PreferredSizeWidget {
-  const _Bar();
-
-  @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
-  Widget build(BuildContext context) => AppBar(
-    title: const Text("Entries"),
-    actions: const [
-      _Devices(),
-      _Server(),
-      _PhraseCheck(),
-      FillingButton(),
-      TransferMenu(),
-      _Lock(),
+  Widget build(BuildContext context) => const CardPage.slivers(
+    slivers: [
+      SliverToBoxAdapter(child: PageTitle("Secrets")),
+      SliverToBoxAdapter(child: _Notices()),
+      EntryRows(),
     ],
+    dock: [_Search(), _You(), _AddEntry()],
   );
 }
 
-class _Devices extends StatelessWidget {
-  const _Devices();
+class _You extends StatelessWidget {
+  const _You();
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    onPressed: () => unawaited(context.router.push(const DevicesRoute())),
-    icon: const Icon(Icons.devices),
-    tooltip: "Devices",
+  Widget build(BuildContext context) => RoundButton(
+    onPressed: () => unawaited(context.router.push(const YouRoute())),
+    icon: Icons.person_outline_rounded,
+    tooltip: "You",
   );
 }
 
-class _Server extends StatelessWidget {
-  const _Server();
+class _AddEntry extends StatelessWidget {
+  const _AddEntry();
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    onPressed: () => unawaited(context.router.push(const ServerRoute())),
-    icon: const Icon(Icons.dns_outlined),
-    tooltip: "Server address",
-  );
-}
-
-class _PhraseCheck extends StatelessWidget {
-  const _PhraseCheck();
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    onPressed: () => unawaited(context.router.push(const PhraseCheckRoute())),
-    icon: const Icon(Icons.key),
-    tooltip: "Check the recovery phrase",
-  );
-}
-
-class _Lock extends StatelessWidget {
-  const _Lock();
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    onPressed: () => lockAsked(Caffeine.of(context)),
-    icon: const Icon(Icons.lock_outline),
-    tooltip: "Lock",
+  Widget build(BuildContext context) => RoundButton(
+    onPressed: context.state(accountChanges) is ChangesAllowed
+        ? () => unawaited(context.router.push(const KindRoute()))
+        : null,
+    icon: Icons.add_rounded,
+    tooltip: "Add entry",
+    weight: Weight.leading,
   );
 }
 
@@ -112,16 +68,43 @@ class _Search extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = Caffeine.of(context);
     final asked = context.state(search);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: TextField(
-        controller: context.state(searchField, listen: false),
-        onChanged: (typed) => searchTyped(scope, typed),
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          labelText: "Search names and keys",
-          border: const OutlineInputBorder(),
-          suffixIcon: asked.isEmpty ? null : const _Empty(),
+    final look = Appearance.of(context);
+    final words = Theme.of(context).textTheme;
+    return Expanded(
+      child: Material(
+        color: look.card,
+        elevation: 6,
+        shadowColor: look.shadow,
+        borderRadius: Rounding.dock.all,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: Space.control.size),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 20, right: 6),
+            child: Row(
+              spacing: 11,
+              children: [
+                Icon(Icons.search_rounded, color: look.ink, size: 24),
+                Expanded(
+                  child: Named(
+                    "Search names and keys",
+                    child: TextField(
+                      controller: context.state(searchField, listen: false),
+                      onChanged: (typed) => searchTyped(scope, typed),
+                      textInputAction: TextInputAction.search,
+                      style: words.bodyLarge,
+                      decoration: InputDecoration(
+                        isCollapsed: true,
+                        border: InputBorder.none,
+                        hintText: "Find",
+                        hintStyle: words.bodyLarge?.copyWith(color: look.soft),
+                      ),
+                    ),
+                  ),
+                ),
+                if (asked.isNotEmpty) const _Empty(),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -139,7 +122,7 @@ class _Empty extends StatelessWidget {
         scope.read(searchField).clear();
         searchTyped(scope, "");
       },
-      icon: const Icon(Icons.close),
+      icon: const Icon(Icons.close_rounded),
       tooltip: "Clear search",
     );
   }
@@ -153,6 +136,7 @@ class _Notices extends StatelessWidget {
     final scope = Caffeine.of(context);
     return Column(
       children: [
+        const UpdateNotice(),
         const ChangeNotices(),
         const WaitingNotice(),
         if (context.state(renewing) == Standing.behind)
@@ -163,48 +147,8 @@ class _Notices extends StatelessWidget {
             tone: NoticeTone.wrong,
             onForgotten: () => exchangeForgotten(scope),
           ),
-        switch (context.state(transfer)) {
-          TransferDone(:final outcome) => Notice(
-            message: outcome,
-            onForgotten: () => transferForgotten(scope),
-          ),
-          TransferFailed(:final reason) => Notice(
-            message: reason,
-            tone: NoticeTone.wrong,
-            onForgotten: () => transferForgotten(scope),
-          ),
-          TransferIdle() ||
-          TransferWorking() ||
-          TransferNeeding() => const SizedBox.shrink(),
-        },
+        const TransferNotice(),
       ],
-    );
-  }
-}
-
-class _AddEntry extends StatelessWidget {
-  const _AddEntry();
-
-  @override
-  Widget build(BuildContext context) {
-    final allowed = context.state(accountChanges) is ChangesAllowed;
-    final colours = Theme.of(context).colorScheme;
-    return FloatingActionButton.extended(
-      backgroundColor: allowed
-          ? null
-          : colours.onSurface.withValues(alpha: 0.12),
-      foregroundColor: allowed
-          ? null
-          : colours.onSurface.withValues(alpha: 0.38),
-      onPressed: allowed
-          ? () => unawaited(
-              context.router.push(
-                EntryRoute(entryId: VaultEntry.mintId(Random.secure())),
-              ),
-            )
-          : null,
-      icon: const Icon(Icons.add),
-      label: const Text("Add entry"),
     );
   }
 }

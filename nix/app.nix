@@ -9,6 +9,8 @@
   ...
 }:
 let
+  updates = import ./update-feed.nix;
+
   # Named for the versions, since a browser keeps them for good.
   sqlite = "sqlite3-3.6.0.wasm";
   driftWorker = "drift_worker-2.35.0.js";
@@ -38,6 +40,7 @@ in
       vectors = ../vectors;
       "assets/public-suffixes.txt" = parts.public-suffixes;
       "native/lattice" = parts.lattice-sources;
+      "packages/molt" = parts.molt-package;
       # Android has no SQLite for apps to load, so the app brings one.
       "native/sqlite" = pkgs.fetchzip {
         url = "https://sqlite.org/2026/sqlite-amalgamation-3530300.zip";
@@ -56,6 +59,8 @@ in
     defines = {
       "ownsecret.sqlite" = sqlite;
       "ownsecret.driftWorker" = driftWorker;
+      "ownsecret.updates" = updates.push;
+      "ownsecret.updateFiles" = updates.files;
     };
     patches = {
       # Its ciphers over FFI are no code for a browser.

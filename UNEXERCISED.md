@@ -494,6 +494,53 @@ the menu, the refusal of an image too large and the tap that shows it; that
 a phone's camera opens, and that the picture it takes comes back as the
 field's image, wants the phone.
 
+## The downloaded Mac app opens without a warning
+
+**The claim.** The app from `ownsecret-macos.zip` opens on a Mac that has never
+seen it with no more than the question every download gets, and can be turned on
+in the system's settings to fill in passwords.
+
+**What the code asks Apple's tools for.** `macos-release` (`nix/apple.nix`)
+builds the app for the team, and Xcode signs it with a Developer ID, sends it to
+Apple and fetches Apple's ticket. `publish-update` refuses an app without it.
+
+**What cannot be run here.** Apple notarizes for an account and signs for one,
+and the checks have none.
+
+## A one-time code is read from a QR code before the camera
+
+**The claim.** On a phone, "Read a QR code" at an empty one-time code offers
+the camera beside a file, and a picture taken of a QR code fills the field in.
+
+**What the code asks the platform for.** The same picture as for an image
+field, by the same means and with no permission more
+(`mobile/lib/entries/widget/image_asking.dart`). The code in it is found by
+the app itself (`mobile/lib/codes/model/qr_picture.dart`).
+
+**What cannot be run here.** The checks draw a QR code, make a picture of it,
+small and large, and read it back. Whether a photograph of a screen, tilted
+and in poor light, is read too wants a phone.
+
+## The app replaces itself with a newer version
+
+**The claim.** An open app says "Version ... is ready" as soon as one is
+published. On Android a touch on that installs it. A Mac with macOS 26 or later
+does it by itself once nobody has touched it for ten minutes, and opens the app
+again; never while an entry is being changed.
+
+**What the code asks the platform for.** On Android the system's package
+installer, which asks once whether the app may install apps, and may ask again
+for each version. On a Mac a small installer inside the bundle
+(`dart run molt:embed` in `mobile/macos/Runner.xcodeproj`), which checks the
+signatures again and puts the new bundle in the place of the old one. How long
+nobody has touched the machine is the system's answer. When not to is decided
+in `mobile/lib/update/store/calm.dart`.
+
+**What cannot be run here.** The checks stand a machine in for the real one,
+and check the rules of when. An installation needs a phone or a Mac and two
+signed versions; molt's own tests do that with an app of theirs. On a Mac with
+an older system every version is refused.
+
 ## A copied link shows no preview of itself
 
 **The claim.** Copying a link to an entry -- from the card shown as it is

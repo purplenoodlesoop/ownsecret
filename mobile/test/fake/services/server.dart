@@ -15,5 +15,6 @@ final class FakeServer extends ServerServiceBase {
   ) async => ServerNameResponse(
     name: world.name.value.value,
     form: world.former.value ? null : 2,
+    keptDays: world.keepsVersions ? World.daysKept : null,
   );
 }

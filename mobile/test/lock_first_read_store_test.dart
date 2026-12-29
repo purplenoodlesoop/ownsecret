@@ -23,7 +23,8 @@ void main() {
     await tester.settleUntil(() => "Mail".drawn);
     expect(launch.store.reads, 1);
 
-    await tester.tap(find.byTooltip("Lock"));
+    await tester.toYou();
+    await tester.tap(find.text("Lock now"));
     await tester.settleUntil(() => credential.waiting > 0);
     expect("Mail".drawn, isFalse);
     expect(launch.shown.scope.read(session).held, isNull);
@@ -76,7 +77,8 @@ void main() {
     credential.answer(given: true);
     await tester.settleUntil(() => "Mail".drawn);
 
-    await tester.tap(find.byTooltip("Lock"));
+    await tester.toYou();
+    await tester.tap(find.text("Lock now"));
     await tester.settleUntil(() => credential.waiting > 0);
     credential.answer(given: false);
     await tester.settleUntil(() => "OwnSecret is locked.".drawn);

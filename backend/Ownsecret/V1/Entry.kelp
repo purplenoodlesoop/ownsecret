@@ -146,21 +146,29 @@ instance Described<UpdateEntryResponse> {
   schema() { Schema(name = "ownsecret.v1.UpdateEntryResponse", file = protoFile) }
 }
 
-type DeleteEntryRequest(Ids.EntryId entryId)
+type DeleteEntryRequest(
+  Ids.EntryId entryId,
+  /// The version that was kept, which has to be the one that is there. Without
+  /// it the entry goes for good, with all that was kept of it.
+  UInt64 keptVersion
+)
 
 // `DeleteEntryRequest` as it is on the wire.
 
-type _WireDeleteEntryRequest(String entryId as "1")
+type _WireDeleteEntryRequest(String entryId as "1", UInt64 keptVersion as "2")
 
 _WireDeleteEntryRequest _toWireDeleteEntryRequest(DeleteEntryRequest message) {
-  _WireDeleteEntryRequest(entryId = message.entryId.toText())
+  _WireDeleteEntryRequest(entryId = message.entryId.toText(), keptVersion = message.keptVersion)
 }
 
 DeleteEntryRequest _ofWireDeleteEntryRequest[Fail<ProtobufError>](_WireDeleteEntryRequest wire) {
-  DeleteEntryRequest(entryId = Protobuf.textOf(
-    "DeleteEntryRequest.entry_id",
-    Protobuf.required("DeleteEntryRequest.entry_id", wire.entryId)
-  ))
+  DeleteEntryRequest(
+    entryId = Protobuf.textOf(
+      "DeleteEntryRequest.entry_id",
+      Protobuf.required("DeleteEntryRequest.entry_id", wire.entryId)
+    ),
+    keptVersion = wire.keptVersion
+  )
 }
 
 instance Protobuf.Message<DeleteEntryRequest> {
@@ -190,6 +198,180 @@ instance Described<DeleteEntryResponse> {
   schema() { Schema(name = "ownsecret.v1.DeleteEntryResponse", file = protoFile) }
 }
 
+type KeepVersionRequest(
+  Ids.EntryId entryId,
+  /// The one that is there.
+  UInt64 version,
+  Bytes sealedContent,
+  Bytes sealedEntryKey
+)
+
+// `KeepVersionRequest` as it is on the wire.
+
+type _WireKeepVersionRequest(
+  String entryId as "1",
+  UInt64 version as "2",
+  Bytes sealedContent as "3",
+  Bytes sealedEntryKey as "4"
+)
+
+_WireKeepVersionRequest _toWireKeepVersionRequest(KeepVersionRequest message) {
+  _WireKeepVersionRequest(
+    entryId = message.entryId.toText(),
+    version = message.version,
+    sealedContent = message.sealedContent,
+    sealedEntryKey = message.sealedEntryKey
+  )
+}
+
+KeepVersionRequest _ofWireKeepVersionRequest[Fail<ProtobufError>](_WireKeepVersionRequest wire) {
+  KeepVersionRequest(
+    entryId = Protobuf.textOf(
+      "KeepVersionRequest.entry_id",
+      Protobuf.required("KeepVersionRequest.entry_id", wire.entryId)
+    ),
+    version = wire.version,
+    sealedContent = wire.sealedContent,
+    sealedEntryKey = wire.sealedEntryKey
+  )
+}
+
+instance Protobuf.Message<KeepVersionRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireKeepVersionRequest()) },
+  fromBytes(bytes) { _ofWireKeepVersionRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<KeepVersionRequest> {
+  toWire(message, encoding) { message._toWireKeepVersionRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireKeepVersionRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireKeepVersionRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireKeepVersionRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<KeepVersionRequest> {
+  schema() { Schema(name = "ownsecret.v1.KeepVersionRequest", file = protoFile) }
+}
+
+type KeepVersionResponse
+
+instance Described<KeepVersionResponse> {
+  schema() { Schema(name = "ownsecret.v1.KeepVersionResponse", file = protoFile) }
+}
+
+type ListVersionsRequest(
+  /// Empty for all of the account.
+  String entryId as "1"
+)
+
+instance Described<ListVersionsRequest> {
+  schema() { Schema(name = "ownsecret.v1.ListVersionsRequest", file = protoFile) }
+}
+
+type ListVersionsResponse(
+  Array<Common.KeptVersion> versions as "1",
+  Array<Common.DeletedEntry> deleted as "2"
+)
+
+instance Described<ListVersionsResponse> {
+  schema() { Schema(name = "ownsecret.v1.ListVersionsResponse", file = protoFile) }
+}
+
+type ReadVersionRequest(Ids.EntryId entryId, UInt64 version)
+
+// `ReadVersionRequest` as it is on the wire.
+
+type _WireReadVersionRequest(String entryId as "1", UInt64 version as "2")
+
+_WireReadVersionRequest _toWireReadVersionRequest(ReadVersionRequest message) {
+  _WireReadVersionRequest(entryId = message.entryId.toText(), version = message.version)
+}
+
+ReadVersionRequest _ofWireReadVersionRequest[Fail<ProtobufError>](_WireReadVersionRequest wire) {
+  ReadVersionRequest(
+    entryId = Protobuf.textOf(
+      "ReadVersionRequest.entry_id",
+      Protobuf.required("ReadVersionRequest.entry_id", wire.entryId)
+    ),
+    version = wire.version
+  )
+}
+
+instance Protobuf.Message<ReadVersionRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireReadVersionRequest()) },
+  fromBytes(bytes) { _ofWireReadVersionRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<ReadVersionRequest> {
+  toWire(message, encoding) { message._toWireReadVersionRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireReadVersionRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireReadVersionRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireReadVersionRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<ReadVersionRequest> {
+  schema() { Schema(name = "ownsecret.v1.ReadVersionRequest", file = protoFile) }
+}
+
+type ReadVersionResponse(Option<Common.KeptVersion> version as "1", Bytes sealedContent as "2")
+
+instance Described<ReadVersionResponse> {
+  schema() { Schema(name = "ownsecret.v1.ReadVersionResponse", file = protoFile) }
+}
+
+type RestoreEntryRequest(Ids.EntryId entryId)
+
+// `RestoreEntryRequest` as it is on the wire.
+
+type _WireRestoreEntryRequest(String entryId as "1")
+
+_WireRestoreEntryRequest _toWireRestoreEntryRequest(RestoreEntryRequest message) {
+  _WireRestoreEntryRequest(entryId = message.entryId.toText())
+}
+
+RestoreEntryRequest _ofWireRestoreEntryRequest[Fail<ProtobufError>](_WireRestoreEntryRequest wire) {
+  RestoreEntryRequest(entryId = Protobuf.textOf(
+    "RestoreEntryRequest.entry_id",
+    Protobuf.required("RestoreEntryRequest.entry_id", wire.entryId)
+  ))
+}
+
+instance Protobuf.Message<RestoreEntryRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireRestoreEntryRequest()) },
+  fromBytes(bytes) { _ofWireRestoreEntryRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<RestoreEntryRequest> {
+  toWire(message, encoding) { message._toWireRestoreEntryRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireRestoreEntryRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireRestoreEntryRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireRestoreEntryRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<RestoreEntryRequest> {
+  schema() { Schema(name = "ownsecret.v1.RestoreEntryRequest", file = protoFile) }
+}
+
+type RestoreEntryResponse(Option<Common.Entry> entry as "1")
+
+instance Described<RestoreEntryResponse> {
+  schema() { Schema(name = "ownsecret.v1.RestoreEntryResponse", file = protoFile) }
+}
+
 Unary<ListEntriesRequest, ListEntriesResponse> entriesListEntries =
   Unary(path = "/ownsecret.v1.Entries/ListEntries")
 
@@ -201,6 +383,22 @@ Unary<UpdateEntryRequest, UpdateEntryResponse> entriesUpdateEntry =
 
 Unary<DeleteEntryRequest, DeleteEntryResponse> entriesDeleteEntry =
   Unary(path = "/ownsecret.v1.Entries/DeleteEntry")
+
+/// Keeps an entry as it stands, before it is saved over or deleted: sealed by
+/// its owner under a key of its own, which nobody else ever has.
+Unary<KeepVersionRequest, KeepVersionResponse> entriesKeepVersion =
+  Unary(path = "/ownsecret.v1.Entries/KeepVersion")
+
+/// What is kept of an account's entries, without the content.
+Unary<ListVersionsRequest, ListVersionsResponse> entriesListVersions =
+  Unary(path = "/ownsecret.v1.Entries/ListVersions")
+
+Unary<ReadVersionRequest, ReadVersionResponse> entriesReadVersion =
+  Unary(path = "/ownsecret.v1.Entries/ReadVersion")
+
+/// Brings a deleted entry back as it was kept, shared with nobody.
+Unary<RestoreEntryRequest, RestoreEntryResponse> entriesRestoreEntry =
+  Unary(path = "/ownsecret.v1.Entries/RestoreEntry")
 
 /// `ownsecret/v1/entry.proto` as protoc compiled it, for the JSON form.
 ProtoFile protoFile = ProtoFile(
@@ -216,8 +414,18 @@ ProtoFile protoFile = ProtoFile(
     bnQSGAoHdmVyc2lvbhgDIAEoBFIHdmVyc2lvbhI7CgplbnRyeV9rZXlzGAQgAygLMhwub3duc2VjcmV0LnYxLlNlYWxl
     ZEVudHJ5S2V5UgllbnRyeUtleXMSOAoJbGlua19rZXlzGAUgAygLMhsub3duc2VjcmV0LnYxLlNlYWxlZExpbmtLZXlS
     CGxpbmtLZXlzIkAKE1VwZGF0ZUVudHJ5UmVzcG9uc2USKQoFZW50cnkYASABKAsyEy5vd25zZWNyZXQudjEuRW50cnlS
-    BWVudHJ5Ii8KEkRlbGV0ZUVudHJ5UmVxdWVzdBIZCghlbnRyeV9pZBgBIAEoCVIHZW50cnlJZCIVChNEZWxldGVFbnRy
-    eVJlc3BvbnNlYgZwcm90bzM=
+    BWVudHJ5IlIKEkRlbGV0ZUVudHJ5UmVxdWVzdBIZCghlbnRyeV9pZBgBIAEoCVIHZW50cnlJZBIhCgxrZXB0X3ZlcnNp
+    b24YAiABKARSC2tlcHRWZXJzaW9uIhUKE0RlbGV0ZUVudHJ5UmVzcG9uc2UimgEKEktlZXBWZXJzaW9uUmVxdWVzdBIZ
+    CghlbnRyeV9pZBgBIAEoCVIHZW50cnlJZBIYCgd2ZXJzaW9uGAIgASgEUgd2ZXJzaW9uEiUKDnNlYWxlZF9jb250ZW50
+    GAMgASgMUg1zZWFsZWRDb250ZW50EigKEHNlYWxlZF9lbnRyeV9rZXkYBCABKAxSDnNlYWxlZEVudHJ5S2V5IhUKE0tl
+    ZXBWZXJzaW9uUmVzcG9uc2UiMAoTTGlzdFZlcnNpb25zUmVxdWVzdBIZCghlbnRyeV9pZBgBIAEoCVIHZW50cnlJZCKD
+    AQoUTGlzdFZlcnNpb25zUmVzcG9uc2USNQoIdmVyc2lvbnMYASADKAsyGS5vd25zZWNyZXQudjEuS2VwdFZlcnNpb25S
+    CHZlcnNpb25zEjQKB2RlbGV0ZWQYAiADKAsyGi5vd25zZWNyZXQudjEuRGVsZXRlZEVudHJ5UgdkZWxldGVkIkkKElJl
+    YWRWZXJzaW9uUmVxdWVzdBIZCghlbnRyeV9pZBgBIAEoCVIHZW50cnlJZBIYCgd2ZXJzaW9uGAIgASgEUgd2ZXJzaW9u
+    InEKE1JlYWRWZXJzaW9uUmVzcG9uc2USMwoHdmVyc2lvbhgBIAEoCzIZLm93bnNlY3JldC52MS5LZXB0VmVyc2lvblIH
+    dmVyc2lvbhIlCg5zZWFsZWRfY29udGVudBgCIAEoDFINc2VhbGVkQ29udGVudCIwChNSZXN0b3JlRW50cnlSZXF1ZXN0
+    EhkKCGVudHJ5X2lkGAEgASgJUgdlbnRyeUlkIkEKFFJlc3RvcmVFbnRyeVJlc3BvbnNlEikKBWVudHJ5GAEgASgLMhMu
+    b3duc2VjcmV0LnYxLkVudHJ5UgVlbnRyeWIGcHJvdG8z
     """,
   imports = [Common.protoFile]
 )

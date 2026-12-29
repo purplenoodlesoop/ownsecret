@@ -31,11 +31,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>OwnSecret uses the camera to take the picture an image field holds.</string>
+	<string>OwnSecret uses the camera to take the picture an image field holds, or one of a QR code for one-time codes.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>OwnSecret asks for Face ID to unlock on this device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>OwnSecret takes the picture an image field holds from the photo library.</string>
+	<string>OwnSecret takes the picture an image field holds, or one of a QR code, from the photo library.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -111,9 +111,10 @@ whoeverHasAnEntryMayOnlyRead[Test, Go, Async]() {
       Entry.entriesUpdateEntry,
       TestServer.updateRequest("one", TestServer.text("theirs"), 2)
     )),
-    TestServer.refusal(() ->
-      bob.who.call(Entry.entriesDeleteEntry, Entry.DeleteEntryRequest(entryId = EntryId("one")))
-    ),
+    TestServer.refusal(() -> bob.who.call(
+      Entry.entriesDeleteEntry,
+      Entry.DeleteEntryRequest(entryId = EntryId("one"), keptVersion = 0)
+    )),
     inviting(bob, annsMail, "back"),
     TestServer.refusal(() -> bob.sharing("one"))
   ]
@@ -157,7 +158,10 @@ aDeletedEntryIsGoneForAll[Test, Go, Async]() {
   ann.invite("one", bobsMail)
   bob.accept("one")
   ann.invite("one", "cat@example.org")
-  _ = ann.who.call(Entry.entriesDeleteEntry, Entry.DeleteEntryRequest(entryId = EntryId("one")))
+  _ = ann.who.call(
+    Entry.entriesDeleteEntry,
+    Entry.DeleteEntryRequest(entryId = EntryId("one"), keptVersion = 0)
+  )
   Test.assertEqual([([], []), ([], [])], [had(bob), had(cat)])
 }
 

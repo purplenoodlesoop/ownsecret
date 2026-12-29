@@ -120,20 +120,12 @@ class App:
         found = (
             "(() => { const all = Array.from(document.querySelectorAll('flt-semantics'));"
             f" const hit = all.find(e => e.getAttribute('role') === 'button' && (e.textContent.trim() === {json.dumps(text)} || e.getAttribute('aria-label') === {json.dumps(text)}))"
-            f" || all.find(e => {OWN}(e) === {json.dumps(text)});"
+            f" || all.find(e => {OWN}(e) === {json.dumps(text)})"
+            f" || all.find(e => e.getAttribute('role') === 'button' && {OWN}(e).startsWith({json.dumps(text)}));"
             " const r = hit.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()"
         )
         self.click(*self.js(found))
         time.sleep(0.5)
-
-    def rests(self, text, seconds=60):
-        return self.until(
-            "Array.from(document.querySelectorAll('flt-semantics')).some(e => e.getAttribute('role') === 'button' && "
-            f"(e.textContent.trim() === {json.dumps(text)} || e.getAttribute('aria-label') === {json.dumps(text)}) && "
-            "e.getAttribute('aria-disabled') === 'true')",
-            seconds,
-            what=f"{text!r} with nothing left to do",
-        )
 
     def click(self, x, y):
         for kind in ("mousePressed", "mouseReleased"):

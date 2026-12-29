@@ -8,7 +8,7 @@ class ShareDigits extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 4),
-    child: Row(
+    child: Wrap(
       children: [
         const Text("Digits "),
         Text(

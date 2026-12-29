@@ -1,5 +1,5 @@
 /// The tables of the database. A file that an earlier server made has all of them but
-/// `removed_devices` and `staged_entries`, and goes on as it is.
+/// `removed_devices`, `staged_entries`, `kept_versions` and `deleted_entries`, and goes on as it is.
 
 import Address (Address)
 import Ids (AccountId, DeviceId, EntryId, JoinId, LinkId)
@@ -155,6 +155,33 @@ type Entry(
 Table<(AccountId, EntryId), Entry> entries =
   Sqlite.table("entries", (row) -> Sqlite.both(row.ownerId, row.entryId))
 
+/// An entry as it was once, sealed for its owner alone under a key of its own.
+type KeptVersion(
+  AccountId ownerId,
+  EntryId entryId,
+  Int version,
+  Bytes sealedContent,
+  Bytes sealedEntryKey,
+  Moment writtenAt
+)
+
+Table<((AccountId, EntryId), Int), KeptVersion> keptVersions =
+  Sqlite.table("kept_versions", (row) ->
+    Sqlite.both(Sqlite.both(row.ownerId, row.entryId), row.version)
+  )
+
+/// An entry that was deleted and may still come back, as its version of this number.
+type DeletedEntry(
+  AccountId ownerId,
+  EntryId entryId,
+  Int version,
+  Moment listedAt,
+  Moment deletedAt
+)
+
+Table<(AccountId, EntryId), DeletedEntry> deletedEntries =
+  Sqlite.table("deleted_entries", (row) -> Sqlite.both(row.ownerId, row.entryId))
+
 /// An entry of the owner's that somebody else has, or is invited to.
 type Share(
   AccountId ownerId,
@@ -221,5 +248,7 @@ Schema schema = Sqlite.schema((
   acts,
   contacts,
   links,
-  stagedEntries
+  stagedEntries,
+  keptVersions,
+  deletedEntries
 ))

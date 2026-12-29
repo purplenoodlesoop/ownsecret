@@ -425,7 +425,8 @@ Joining.CutOffDeviceRequest formerCutOffRequest(DeviceId device) {
     cutOffId = "",
     stagedEntries = 0,
     identity = None,
-    standingAccountKey = Empty.empty()
+    standingAccountKey = Empty.empty(),
+    namesKept = False
   )
 }
 

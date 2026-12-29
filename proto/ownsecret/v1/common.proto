@@ -65,6 +65,27 @@ message ResealedEntry {
   bytes sealed_content = 3;
   repeated SealedEntryKey entry_keys = 4;
   repeated SealedLinkKey link_keys = 5;
+  // The keys of what is kept of this entry. One without a key is dropped. For a
+  // deleted entry they are all there is.
+  repeated KeptVersion kept = 6;
+}
+
+// An entry as it was once. Its content is bound to the version as every
+// content is, and its key is sealed for its owner alone.
+message KeptVersion {
+  string entry_id = 1;
+  uint64 version = 2;
+  // When the entry was written so.
+  int64 written_at_millis = 3;
+  bytes sealed_entry_key = 4;
+}
+
+message DeletedEntry {
+  string entry_id = 1;
+  // The version that comes back.
+  uint64 version = 2;
+  int64 deleted_at_millis = 3;
+  int64 gone_at_millis = 4;
 }
 
 message HeldEntry {

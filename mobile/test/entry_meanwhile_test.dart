@@ -155,7 +155,6 @@ void main() {
         () => second.scope.read(entries).shut.length == 1,
         "what does not open was left out in silence",
       );
-      expect(second.scope.read(entriesHeldCount), 1);
       expect((second.scope.read(entries) as EntriesRead).rowsFor(""), [
         isA<UnopenedRow>(),
       ]);

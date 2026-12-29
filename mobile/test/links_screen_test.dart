@@ -57,6 +57,8 @@ void main() {
       () => find.byTooltip("Copy link").evaluate().isNotEmpty,
     );
     expect(find.textContaining("Link made "), findsOne);
+    await tester.ensureVisible(find.byTooltip("Copy link"));
+    await tester.frames();
     await tester.tap(find.byTooltip("Copy link"));
     await tester.settleUntil(() => copied.length == 2);
     expect(copied.last.arguments, text);
@@ -79,6 +81,8 @@ void main() {
           find.byTooltip("Revoke link").evaluate().isNotEmpty &&
           hers.entriesHeld.single.version > 1,
     );
+    await tester.ensureVisible(find.byTooltip("Revoke link"));
+    await tester.frames();
     await tester.tap(find.byTooltip("Revoke link"));
     await tester.frames();
     expect(find.text("Revoke this link?"), findsOne);

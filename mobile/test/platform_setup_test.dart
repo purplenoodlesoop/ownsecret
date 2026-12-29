@@ -152,4 +152,22 @@ void main() {
       expect(SecureDeviceStore.accessibility.name, endsWith("_this_device"));
     });
   });
+
+  test("Android and the Mac take updates of the same two keys", () {
+    final pinned = RegExp("[0-9a-f]{64}");
+    final android = read("android/app/src/main/AndroidManifest.xml");
+    final mac = read("macos/Runner/Info.plist");
+    final key = pinned.stringMatch(
+      android.substring(android.indexOf('android:name="molt.key"')),
+    );
+    expect(key, isNotNull);
+    expect(
+      pinned.stringMatch(mac.substring(mac.indexOf("<key>MoltKey</key>"))),
+      key,
+    );
+    expect(
+      read("macos/Runner.xcodeproj/project.pbxproj"),
+      contains("dart run molt:embed"),
+    );
+  });
 }

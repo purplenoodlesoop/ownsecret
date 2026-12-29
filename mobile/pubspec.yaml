@@ -1,7 +1,7 @@
 name: ownsecret
 description: "OwnSecret: a password manager whose server its owner runs."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.0
@@ -13,6 +13,7 @@ dependencies:
     sdk: flutter
 
   auto_route: ^11.1.0
+  base32: ^2.2.0
   caffeine: ^6.0.0
   code_assets: ^2.1.0
   crypto: ^3.0.6
@@ -31,11 +32,15 @@ dependencies:
   kpasslib: ^1.1.2
   local_auth: ^3.0.2
   native_toolchain_c: ^0.19.5
+  molt:
+    path: packages/molt
+  otp: ^3.2.1
   path_provider: ^2.1.5
   protobuf: ^6.1.0
   meta: ^1.16.0
   share_plus: ^13.3.0
   web: ^1.1.1
+  zxing2: ^0.2.4
   drift: ^2.35.0
 
 dev_dependencies:
@@ -56,6 +61,16 @@ flutter:
   uses-material-design: true
   assets:
     - assets/public-suffixes.txt
+    - fonts/OFL.txt
+  fonts:
+    - family: Rubik
+      fonts:
+        - asset: fonts/Rubik-Regular.otf
+          weight: 400
+        - asset: fonts/Rubik-Medium.otf
+          weight: 500
+        - asset: fonts/Rubik-SemiBold.otf
+          weight: 600
 
 hooks:
   user_defines:

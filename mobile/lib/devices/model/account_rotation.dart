@@ -91,6 +91,7 @@ final class AccountRotation {
         cuttingOff: cuttingOff,
       ),
       listed: listed,
+      kept: await vault.keptDays() == 0 ? null : await vault.versions(),
       cuttingOff: cuttingOff,
     );
     try {

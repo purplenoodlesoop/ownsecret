@@ -6,12 +6,15 @@
   parts,
   pkgs,
   lib,
+  inputs,
+  system,
   ...
 }:
 let
   tools = [
     flutter.sdk
     parts.app.lay
+    pkgs.git
   ];
 
   ready = task: ''
@@ -22,6 +25,8 @@ let
     lay-app
     cd mobile
   '';
+
+  updates = import ./update-feed.nix;
 
   exporting = pkgs.writeText "ownsecret-export-options.plist" (
     lib.generators.toPlist { escape = true; } {
@@ -60,6 +65,8 @@ in
       signing=macos/Runner/Configs/Team.xcconfig
       rm -f "$signing"
       products="$PWD/build/macos/Build/Products/Release"
+      # As the APK that is published: a newer commit is a newer version.
+      number="$(git log -1 --format=%ct)"
       if [ "$signed" = yes ]; then
         {
           printf 'DEVELOPMENT_TEAM = %s\n' "$team"
@@ -67,15 +74,19 @@ in
             'CODE_SIGN_IDENTITY = Apple Development' \
             'OWNSECRET_BUNDLE = codes.yakov.ownsecret' \
             'OWNSECRET_ENTITLEMENTS = Signed' \
+            'ENABLE_HARDENED_RUNTIME = YES' \
             'EXCLUDED_SOURCE_FILE_NAMES ='
         } > "$signing"
-        flutter build macos --release --config-only >&2
+        # Only an app signed by its team can take the place of another one of that team.
+        flutter build macos --release --config-only --build-number="$number" \
+          --dart-define=ownsecret.updates=${updates.push} \
+          --dart-define=ownsecret.updateFiles=${updates.files} >&2
         FLUTTER_ROOT="$(flutter-root)" /usr/bin/xcodebuild \
           -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
           -derivedDataPath build/macos -allowProvisioningUpdates OBJROOT="$PWD/build/macos/Build/Intermediates.noindex" \
           SYMROOT="$PWD/build/macos/Build/Products" build >&2
       else
-        flutter build macos --release >&2
+        flutter build macos --release --build-number="$number" >&2
       fi
 
       shopt -s nullglob
@@ -86,6 +97,22 @@ in
         exit 1
       fi
       printf '%s\n' "''${apps[0]}"
+    '';
+  };
+
+  macos-release = task {
+    about = "Build the macOS app for the Apple team OWNSECRET_APPLE_TEAM names, let Apple notarize it, and print the path of ownsecret-macos.zip, for anybody to download";
+    on = "darwin";
+    tools = [
+      inputs.molt.packages.${system}.molt
+      parts.macos-app
+    ];
+    run = ''
+      : "''${OWNSECRET_APPLE_TEAM:?macos-release signs with the Developer ID of the team OWNSECRET_APPLE_TEAM names}"
+      app="$(macos-app --signed)"
+      zip="$PWD/mobile/build/macos/ownsecret-macos.zip"
+      rm -f "$zip"
+      molt notarize "$app" "$OWNSECRET_APPLE_TEAM" "$zip"
     '';
   };
 

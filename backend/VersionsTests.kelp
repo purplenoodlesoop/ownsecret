@@ -1,0 +1,318 @@
+/// Earlier versions of an entry, and deleted ones that come back.
+
+import Ids (DeviceId, EntryId)
+import Lib.Rpc (Status)
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Device as Joining
+import Ownsecret.V1.Entry as Contract
+import Ownsecret.V1.Server as Naming
+import Registration (Registration)
+import Rows
+import Std.Array
+import Std.String
+import Std.Time
+import Std.UInt64
+import TestServer (SignedUp, Trying)
+import Versions
+
+String annsMail = "ann@example.org"
+
+String bobsMail = "bob@example.org"
+
+/// The server says so, and one from before says nothing.
+theServerSaysForHowLongItKeeps[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  Naming.ServerNameResponse(keptDays, ...) =
+    server.nobody().call(Naming.serverServerName, Naming.ServerNameRequest)
+  Test.assertEqual(30, keptDays)
+}
+
+anEarlierVersionIsReadAsItWasKept[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  ann.create("one", TestServer.text("first"))
+  TestServer.later(Time.seconds(5))
+  Test.assertEqual(None, saving(ann, "one", 1, "second"))
+  // Sent again, it does no harm.
+  Test.assertEqual(None, keeping(ann, "one", 2, "second, kept"))
+  Test.assertEqual(None, keeping(ann, "one", 2, "second, kept"))
+  Test.assertEqual(None, saving(ann, "one", 2, "third"))
+  Test.assertEqual([("one", 2), ("one", 1)], versions(ann))
+  Contract.ReadVersionResponse(version, sealedContent) = read(ann, "one", 1)
+  Test.assertEqual(TestServer.text("before second"), sealedContent)
+  Test.assertEqual(
+    Some((TestServer.start.millis, TestServer.kept("a key for 1"))),
+    version.map((one) -> (one.writtenAtMillis, one.sealedEntryKey))
+  )
+  Test.assertEqual(Some(NotFound), TestServer.refusal(() -> read(ann, "one", 3)))
+}
+
+/// A version that is not the one that is there would stand for something that never was.
+onlyWhatIsThereIsKept[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  bob = server.signUp(bobsMail)
+  ann.create("one", TestServer.text("first"))
+  Test.assertEqual(Some(FailedPrecondition), keeping(ann, "one", 2, "the next one"))
+  Test.assertEqual(Some(NotFound), keeping(bob, "one", 1, "not his"))
+  openToOthers = Contract.KeepVersionRequest(
+    ...keepRequest("one", 1, "first"),
+    sealedEntryKey = TestServer.box("sealed to a key that anybody may know")
+  )
+  Test.assertEqual(
+    Some(FailedPrecondition),
+    TestServer.refusal(() -> ann.who.call(Contract.entriesKeepVersion, openToOthers))
+  )
+  Test.assertEqual([], versions(ann))
+}
+
+theOldestVersionsGoFirst[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  ann.create("one", TestServer.text("first"))
+  Array.range(1, 13).forEach((number) ->
+    Test.assertEqual(None, saving(ann, "one", UInt64.fromInt(number).getOr(0), "save ${number}"))
+  )
+  Test.assertEqual(Versions.most, versions(ann).length())
+  Test.assertEqual(Some(("one", 12)), versions(ann).get(0))
+  Test.assertEqual(Some(("one", 3)), versions(ann).get(Versions.most - 1))
+}
+
+/// Whoever has the entry from its owner sees the entry as it is, and nothing of what it was.
+othersSeeNoVersions[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  bob = server.signUp(bobsMail)
+  ann.create("one", TestServer.text("first"))
+  ann.invite("one", bobsMail)
+  bob.accept("one")
+  Test.assertEqual(None, saving(ann, "one", 1, "second"))
+  Test.assertEqual([], versions(bob))
+  Test.assertEqual(Some(NotFound), TestServer.refusal(() -> read(bob, "one", 1)))
+  Test.assertEqual(None, deleting(ann, "one", 2))
+  Test.assertEqual([], bob.who.list().entries)
+  Test.assertEqual([], deleted(bob))
+  Test.assertEqual(Some(NotFound), restoring(bob, "one"))
+}
+
+aDeletedEntryComesBackWithItsVersionsAndSharedWithNobody[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  bob = server.signUp(bobsMail)
+  ann.create("one", TestServer.text("first"))
+  ann.invite("one", bobsMail)
+  bob.accept("one")
+  Test.assertEqual(None, saving(ann, "one", 1, "second"))
+  Test.assertEqual(None, deleting(ann, "one", 2))
+  Test.assertEqual([], contents(ann))
+  Test.assertEqual([("one", 2)], deleted(ann))
+  Test.assertEqual(None, restoring(ann, "one"))
+  // The answer was lost, and the device asks again.
+  Test.assertEqual(None, restoring(ann, "one"))
+  Test.assertEqual([("deleted", 2)], contents(ann))
+  Test.assertEqual([("one", 1)], versions(ann))
+  Test.assertEqual([], deleted(ann))
+  Test.assertEqual([], ann.recipients("one"))
+  Test.assertEqual([], bob.who.list().entries)
+  Test.assertEqual(None, saving(ann, "one", 2, "third"))
+}
+
+aDeletedEntryIsGoneAfterThirtyDays[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  ann.create("one", TestServer.text("first"))
+  ann.create("two", TestServer.text("first"))
+  Test.assertEqual(None, saving(ann, "one", 1, "second"))
+  Test.assertEqual(None, saving(ann, "two", 1, "second"))
+  Test.assertEqual(None, deleting(ann, "one", 2))
+  TestServer.later(Time.hours(24 * 30 - 1))
+  Test.assertEqual([("one", 2)], deleted(ann))
+  TestServer.later(Time.hours(1))
+  Test.assertEqual([], deleted(ann))
+  Test.assertEqual(Some(NotFound), restoring(ann, "one"))
+  // Nothing of it is left in the file, and an entry that stands keeps what it has.
+  Test.assertEqual([EntryId("two")], Rows.keptVersions.all().map((row) -> row.entryId))
+}
+
+/// It told its user that the entry goes, so it does.
+anAppFromBeforeDeletesForGood[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  ann.create("one", TestServer.text("first"))
+  Test.assertEqual(None, saving(ann, "one", 1, "second"))
+  request = Contract.DeleteEntryRequest(entryId = EntryId("one"), keptVersion = 0)
+  _ = ann.who.call(Contract.entriesDeleteEntry, request)
+  Test.assertEqual([], deleted(ann))
+  Test.assertEqual([], Rows.keptVersions.all())
+}
+
+/// Saved on another device meanwhile: what was kept is not what would go.
+anEntryIsDeletedOnlyAsItWasKept[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  ann.create("one", TestServer.text("first"))
+  Test.assertEqual(None, saving(ann, "one", 1, "second"))
+  request = Contract.DeleteEntryRequest(entryId = EntryId("one"), keptVersion = 1)
+  Test.assertEqual(
+    Some(FailedPrecondition),
+    TestServer.refusal(() -> ann.who.call(Contract.entriesDeleteEntry, request))
+  )
+  Test.assertEqual([("second", 2)], contents(ann))
+}
+
+/// An import brings an entry with the id it had.
+anEntryMadeAnewUnderTheIdOfADeletedOneBeginsAnew[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  ann.create("one", TestServer.text("first"))
+  Test.assertEqual(None, saving(ann, "one", 1, "second"))
+  Test.assertEqual(None, deleting(ann, "one", 2))
+  ann.create("one", TestServer.text("imported"))
+  Test.assertEqual([("imported", 1)], contents(ann))
+  Test.assertEqual([], versions(ann))
+  Test.assertEqual([], deleted(ann))
+}
+
+/// A device that is cut off knows the keys that the versions had, so they get new ones as the entries
+/// do.
+aCutOffSealsWhatIsKeptAfresh[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  phone = ann.letIn(annsMail, "phone")
+  ann.create("one", TestServer.text("first"))
+  ann.create("two", TestServer.text("first"))
+  Test.assertEqual(None, saving(ann, "one", 1, "second"))
+  Test.assertEqual(None, deleting(ann, "two", 1))
+  // Another device has kept something meanwhile, which this one does not know.
+  all = [
+    resealed("one", 3, [keptAfresh("one", 1)]),
+    Wire.ResealedEntry(...resealed("two", 0, [keptAfresh("two", 1)]), sealedContent = Empty.empty())
+  ]
+  Test.assertEqual(Some(FailedPrecondition), cuttingOff(ann, phone, all.slice(0, 1), True))
+  Test.assertEqual(None, cuttingOff(ann, phone, all, True))
+  Test.assertEqual(
+    [TestServer.kept("one 1, afresh"), TestServer.kept("two 1, afresh")],
+    Rows.keptVersions.all().map((row) -> row.sealedEntryKey)
+  )
+  Test.assertEqual(None, restoring(ann, "two"))
+}
+
+/// Nobody could open what it leaves out, so that goes and the cut-off does not fail.
+aCutOffByAnAppFromBeforeDropsWhatItDoesNotKnow[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  phone = ann.letIn(annsMail, "phone")
+  ann.create("one", TestServer.text("first"))
+  ann.create("two", TestServer.text("first"))
+  Test.assertEqual(None, saving(ann, "one", 1, "second"))
+  Test.assertEqual(None, deleting(ann, "two", 1))
+  Test.assertEqual(None, cuttingOff(ann, phone, [resealed("one", 3, [])], False))
+  Test.assertEqual([], versions(ann))
+  Test.assertEqual([], deleted(ann))
+  Test.assertEqual([("one, afresh", 3)], contents(ann))
+}
+
+/// Keeps the entry as it stands and saves it, as an app does.
+Option<Status> saving[Trying](SignedUp who, String entry, UInt64 version, String content) {
+  TestServer.refusal(() -> {
+    _ = who.who.call(Contract.entriesKeepVersion, keepRequest(entry, version, "before ${content}"))
+    _ = who.who.call(
+      Contract.entriesUpdateEntry,
+      TestServer.updateRequest(entry, TestServer.text(content), version + 1)
+    )
+  })
+}
+
+Option<Status> keeping[Trying](SignedUp who, String entry, UInt64 version, String content) {
+  TestServer.refusal(() ->
+    who.who.call(Contract.entriesKeepVersion, keepRequest(entry, version, content))
+  )
+}
+
+Contract.KeepVersionRequest keepRequest(String entry, UInt64 version, String content) {
+  Contract.KeepVersionRequest(
+    entryId = EntryId(entry),
+    version,
+    sealedContent = TestServer.text(content),
+    sealedEntryKey = TestServer.kept("a key for ${version}")
+  )
+}
+
+Option<Status> deleting[Trying](SignedUp who, String entry, UInt64 version) {
+  TestServer.refusal(() -> {
+    _ = who.who.call(Contract.entriesKeepVersion, keepRequest(entry, version, "deleted"))
+    request = Contract.DeleteEntryRequest(entryId = EntryId(entry), keptVersion = version)
+    _ = who.who.call(Contract.entriesDeleteEntry, request)
+  })
+}
+
+Option<Status> restoring[Trying](SignedUp who, String entry) {
+  request = Contract.RestoreEntryRequest(entryId = EntryId(entry))
+  TestServer.refusal(() -> who.who.call(Contract.entriesRestoreEntry, request))
+}
+
+Contract.ReadVersionResponse read[Trying](SignedUp who, String entry, UInt64 version) {
+  who.who.call(
+    Contract.entriesReadVersion,
+    Contract.ReadVersionRequest(entryId = EntryId(entry), version)
+  )
+}
+
+Contract.ListVersionsResponse listed[Trying](SignedUp who) {
+  who.who.call(Contract.entriesListVersions, Contract.ListVersionsRequest(entryId = ""))
+}
+
+Array<(String, UInt64)> versions[Trying](SignedUp who) {
+  listed(who).versions.map((one) -> (one.entryId.toText(), one.version))
+}
+
+Array<(String, UInt64)> deleted[Trying](SignedUp who) {
+  listed(who).deleted.map((one) -> (one.entryId.toText(), one.version))
+}
+
+Array<(String, UInt64)> contents[Trying](SignedUp who) {
+  who.who
+    .list().entries
+    .map((entry) -> (String.fromBytes(entry.sealedContent).getOr("not text"), entry.version))
+}
+
+Wire.KeptVersion keptAfresh(String entry, UInt64 version) {
+  Wire.KeptVersion(
+    entryId = EntryId(entry),
+    version,
+    writtenAtMillis = 0,
+    sealedEntryKey = TestServer.kept("${entry} ${version}, afresh")
+  )
+}
+
+Wire.ResealedEntry resealed(String entry, UInt64 version, Array<Wire.KeptVersion> kept) {
+  Wire.ResealedEntry(
+    entryId = EntryId(entry),
+    version,
+    sealedContent = TestServer.text("${entry}, afresh"),
+    entryKeys = [TestServer.ownKey(annsMail, "for ann")],
+    linkKeys = [],
+    kept
+  )
+}
+
+Option<Status> cuttingOff[Trying](
+  SignedUp who,
+  DeviceId device,
+  Array<Wire.ResealedEntry> entries,
+  Bool namesKept
+) {
+  request = Joining.CutOffDeviceRequest(
+    ...TestServer.cutOffRequest(annsMail, device),
+    keyMaterial = [
+      Wire.SealedKeyMaterial(
+        deviceId = who.device,
+        sealedKeyMaterial = TestServer.box("sealed to the first"),
+        vouch = TestServer.text("a vouch")
+      )
+    ],
+    entries,
+    namesKept
+  )
+  TestServer.refusal(() -> who.who.call(Joining.devicesCutOffDevice, request))
+}

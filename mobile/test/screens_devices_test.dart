@@ -140,7 +140,7 @@ void main() {
       RecoveryPhrase.mint(Random(77)).text,
     );
     await tester.frames();
-    await tester.tap(find.text("Cut off Second device"));
+    await tester.tap(find.text("Cut off").last);
     await tester.settleUntil(() => Answer.notTheAccounts.said.drawn);
     expect(find.text(Answer.notTheAccounts.said), findsOne);
     expect(second.scope.read(session), isA<SessionSignedIn>());

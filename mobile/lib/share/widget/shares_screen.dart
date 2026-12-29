@@ -2,7 +2,11 @@ import "package:auto_route/auto_route.dart";
 import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:ownsecret/app/widget/card_page.dart";
+import "package:ownsecret/app/widget/dock.dart";
 import "package:ownsecret/app/widget/notice.dart";
+import "package:ownsecret/app/widget/pieces.dart";
+import "package:ownsecret/app/widget/reason.dart";
 import "package:ownsecret/contacts/model/contacts_held.dart";
 import "package:ownsecret/contacts/store/contacts.dart";
 import "package:ownsecret/contacts/store/digits.dart";
@@ -44,21 +48,19 @@ class _Shares extends StatelessWidget {
   const _Shares();
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text("Shared with")),
-    body: const Column(
-      children: [
-        Row(
-          children: [
-            Expanded(child: InviteField()),
-            MakeLink(),
-          ],
-        ),
-        _Answer(),
-        LinkingAnswer(),
-        Expanded(child: _Held()),
-      ],
-    ),
+  Widget build(BuildContext context) => CardPage(
+    title: "Shared with",
+    dock: [
+      RoundButton.close(onPressed: () => Navigator.of(context).maybePop()),
+      const MakeLink(),
+    ],
+    children: const [
+      _Answer(),
+      LinkingAnswer(),
+      InviteField(),
+      Remark("The address that account is registered under."),
+      _Held(),
+    ],
   );
 }
 
@@ -95,12 +97,12 @@ class _Held extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (context.state(recipients)) {
-    RecipientsAsking() => const Center(child: CircularProgressIndicator()),
-    RecipientsUnknown(:final reason) => Center(child: Text(reason)),
+    RecipientsAsking() => const Working(),
+    RecipientsUnknown(:final reason) => Remark(reason),
     RecipientsKnown(:final held, :final links) =>
       held.isEmpty && links.isEmpty
-          ? const Center(child: Text("This entry is not shared with anyone."))
-          : ListView(
+          ? const Remark("This entry is not shared with anyone.")
+          : Column(
               children: [
                 for (final one in held)
                   RecipientRow(email: one.email, accepted: one.accepted),

@@ -2,13 +2,17 @@ import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/address/widget/server_field.dart";
+import "package:ownsecret/app/widget/card_page.dart";
+import "package:ownsecret/app/widget/dock.dart";
 import "package:ownsecret/app/widget/field.dart";
+import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/app/widget/reason.dart";
 import "package:ownsecret/signin/model/entrance.dart";
 import "package:ownsecret/signin/model/joining.dart";
 import "package:ownsecret/signin/store/entrance.dart";
 import "package:ownsecret/signin/store/joining.dart";
 import "package:ownsecret/signin/store/sign_in.dart";
+import "package:ownsecret/update/widget/update_notice.dart";
 
 class SignInContent extends StatelessWidget {
   const SignInContent({super.key});
@@ -18,40 +22,44 @@ class SignInContent extends StatelessWidget {
     final form = context.state(signInForm);
     final asking = context.state(joining) is JoiningAsking;
     final scope = Caffeine.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text("OwnSecret")),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          ServerField(
-            initial: form.server,
-            onTyped: (text) => signInServerTyped(scope, text),
-          ),
-          TypedField(
-            label: "Email address",
-            initial: form.email,
-            hint: "name@example.org",
-            onTyped: (text) => signInEmailTyped(scope, text),
-          ),
-          if (form.error case final String said) Reason(said),
-          const SizedBox(height: 8),
-          FilledButton(
-            onPressed: asking ? null : () => signInJoinAsked(scope),
-            child: const Text("Ask a signed-in device to let this one in"),
-          ),
-          TextButton(
-            onPressed: () => entranceOpened(scope, const Entrance.recovering()),
-            child: const Text("Use the recovery phrase"),
-          ),
-          const Divider(height: 32),
-          TextButton(
-            onPressed: () => entranceOpened(scope, const Entrance.signingUp()),
-            child: const Text("Make a new account"),
-          ),
-          if (asking)
-            const Padding(padding: EdgeInsets.only(top: 16), child: Working()),
-        ],
-      ),
+    return CardPage(
+      title: "OwnSecret",
+      dock: [
+        PillButton(
+          onPressed: asking ? null : () => signInJoinAsked(scope),
+          label: "Ask a signed-in device to let this one in",
+          weight: Weight.leading,
+        ),
+      ],
+      children: [
+        const UpdateNotice(),
+        ServerField(
+          initial: form.server,
+          onTyped: (text) => signInServerTyped(scope, text),
+        ),
+        TypedField(
+          label: "Email address",
+          initial: form.email,
+          hint: "name@example.org",
+          keyboard: TextInputType.emailAddress,
+          onTyped: (text) => signInEmailTyped(scope, text),
+        ),
+        if (form.error case final String said) Reason(said),
+        if (asking) const Working(),
+        const SectionName("Or"),
+        WideCard(
+          icon: Icons.notes_rounded,
+          name: "Use the recovery phrase",
+          under: "The twelve words bring the account back",
+          onTap: () => entranceOpened(scope, const Entrance.recovering()),
+        ),
+        WideCard(
+          icon: Icons.add_rounded,
+          name: "Make a new account",
+          under: "On a server you or a friend runs",
+          onTap: () => entranceOpened(scope, const Entrance.signingUp()),
+        ),
+      ],
     );
   }
 }

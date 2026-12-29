@@ -88,6 +88,7 @@ extension CutOff on World {
         sealedKeyMaterial: given?.sealedKeyMaterial ?? const [],
       );
     }
+    resealVersions(rekeyed.email, named);
     for (final resealed in resealing) {
       final at = (rekeyed.email, resealed.entryId);
       if (entries.containsKey(at)) {
@@ -156,7 +157,7 @@ extension CutOff on World {
                   .where((one) => one.value.containsKey(email))
                   .map((one) => one.key.$2),
             );
-    if (!whole) {
+    if (!whole || request.namesKept && !namesAllKept(email, resealing)) {
       throw World.meanwhile;
     }
   }

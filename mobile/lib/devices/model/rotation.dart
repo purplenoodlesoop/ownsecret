@@ -17,6 +17,7 @@ import "package:ownsecret/gen/ownsecret/v1/entry.pb.dart" as pb;
 import "package:ownsecret/gen/ownsecret/v1/share.pb.dart" as pb;
 import "package:ownsecret/link/model/link_sealing.dart";
 import "package:ownsecret/session/model/account.dart";
+import "package:ownsecret/undo/model/versions.dart";
 
 typedef Owned = ({
   pb.Entry sealed,
@@ -75,6 +76,7 @@ extension Rotation on Cipher {
     required KeyMaterial minted,
     required Iterable<pb.Device> staying,
     required pb.ListEntriesResponse listed,
+    required pb.ListVersionsResponse? kept,
     String? cuttingOff,
   }) async {
     final accountKey = await accountKeyOf(minted);
@@ -92,6 +94,12 @@ extension Rotation on Cipher {
           ? contacts.contacts.meeting(await identitiesOf(recipients))
           : contacts.contacts,
       recipients,
+    );
+    final living = owned.map((one) => one.sealed.entryId).toSet();
+    final versions = await versionsResealed(
+      standing: standing,
+      minted: minted,
+      kept: kept?.versions ?? const [],
     );
     return pb.CutOffDeviceRequest(
       deviceId: cuttingOff,
@@ -115,17 +123,24 @@ extension Rotation on Cipher {
         minted.encoded,
         const Purpose.keyMaterial(),
       )).value,
-      entries: await Future.wait(
-        owned.map(
-          (one) => _resealed(
+      entries: await Future.wait([
+        ...owned.map(
+          (one) async => (await _resealed(
             standing: standing,
             minted: minted,
             contacts: contacts.contacts,
             ownEmail: account.email.text,
             one: one,
-          ),
+          ))..kept.addAll(versions[one.sealed.entryId] ?? const []),
         ),
-      ),
+        ...versions.entries
+            .where((one) => !living.contains(one.key))
+            .map(
+              (one) async =>
+                  pb.ResealedEntry(entryId: one.key, kept: one.value),
+            ),
+      ]),
+      namesKept: kept == null ? null : true,
       links: await linksResealed(
         standing: standing,
         minted: minted,

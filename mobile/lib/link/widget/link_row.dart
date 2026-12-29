@@ -4,6 +4,8 @@ import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/app/widget/confirm.dart";
+import "package:ownsecret/app/widget/pieces.dart";
+import "package:ownsecret/app/widget/touch_card.dart";
 import "package:ownsecret/entries/store/open.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart" as pb;
 import "package:ownsecret/link/store/linking.dart";
@@ -19,24 +21,26 @@ class LinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final allowed = context.state(accountChanges) is ChangesAllowed;
-    return ListTile(
-      leading: const Icon(Icons.link),
-      title: _MadeAt(millis: link.madeAtMillis.toInt()),
-      subtitle: const Text("Opens this entry in a browser, with no account"),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            onPressed: () => unawaited(_copying(context)),
-            icon: const Icon(Icons.copy_outlined),
-            tooltip: "Copy link",
-          ),
-          IconButton(
-            onPressed: allowed ? () => unawaited(_revoking(context)) : null,
-            icon: const Icon(Icons.link_off),
-            tooltip: "Revoke link",
-          ),
-        ],
+    return Spaced(
+      child: TouchCard(
+        padding: const EdgeInsets.fromLTRB(16, 15, 12, 15),
+        child: NamedRow(
+          leading: const IconTile(Icons.link_rounded),
+          name: _MadeAt(millis: link.madeAtMillis.toInt()),
+          under: const Text("Opens this entry in a browser, with no account"),
+          trailing: [
+            SoftButton(
+              onPressed: () => unawaited(_copying(context)),
+              icon: Icons.copy_outlined,
+              tooltip: "Copy link",
+            ),
+            SoftButton(
+              onPressed: allowed ? () => unawaited(_revoking(context)) : null,
+              icon: Icons.link_off,
+              tooltip: "Revoke link",
+            ),
+          ],
+        ),
       ),
     );
   }

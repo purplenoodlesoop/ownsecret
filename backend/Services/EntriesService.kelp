@@ -9,13 +9,18 @@ import Lib.Sqlite
 import Moment
 import Ownsecret.V1.Common as Wire
 import Ownsecret.V1.Entry as Contract
+import Versions
 
 Array<Route<[Serving, r]>> routes(Settings settings) {
   [
     Answers.one(settings, Contract.entriesListEntries, listEntries),
     Answers.one(settings, Contract.entriesCreateEntry, createEntry),
     Answers.one(settings, Contract.entriesUpdateEntry, updateEntry),
-    Answers.one(settings, Contract.entriesDeleteEntry, deleteEntry)
+    Answers.one(settings, Contract.entriesDeleteEntry, deleteEntry),
+    Answers.one(settings, Contract.entriesKeepVersion, keepVersion),
+    Answers.one(settings, Contract.entriesListVersions, listVersions),
+    Answers.one(settings, Contract.entriesReadVersion, readVersion),
+    Answers.one(settings, Contract.entriesRestoreEntry, restoreEntry)
   ]
 }
 
@@ -32,6 +37,7 @@ Contract.CreateEntryResponse createEntry[Answering](
   Ids.checkEntry(request.entryId)
   now = Moment.now()
   Answers.changing(() -> {
+    Versions.makeRoom(session.account, request.entryId)
     (entry, told) = Entries.create(session.account, request, now)
     (Contract.CreateEntryResponse(entry = Some(entry)), told)
   })
@@ -44,7 +50,7 @@ Contract.UpdateEntryResponse updateEntry[Answering](
   session = caller.device()
   Ids.checkEntry(request.entryId)
   Contract.UpdateEntryRequest(entryId, sealedContent, version, entryKeys, linkKeys) = request
-  new = Wire.ResealedEntry(entryId, version, sealedContent, entryKeys, linkKeys)
+  new = Wire.ResealedEntry(entryId, version, sealedContent, entryKeys, linkKeys, kept = [])
   now = Moment.now()
   Answers.changing(() -> {
     (entry, told) = Entries.update(session.account, new, now)
@@ -58,7 +64,50 @@ Contract.DeleteEntryResponse deleteEntry[Answering](
 ) {
   session = caller.device()
   Ids.checkEntry(request.entryId)
+  now = Moment.now()
   Answers.changing(() ->
-    (Contract.DeleteEntryResponse, Entries.delete(session.account, request.entryId))
+    (Contract.DeleteEntryResponse, Versions.delete(session.account, request, now))
   )
+}
+
+Contract.KeepVersionResponse keepVersion[Answering](
+  Caller caller,
+  Contract.KeepVersionRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  Sqlite.transaction(() -> Versions.keep(session, request))
+  Contract.KeepVersionResponse
+}
+
+Contract.ListVersionsResponse listVersions[Answering](
+  Caller caller,
+  Contract.ListVersionsRequest request
+) {
+  session = caller.device()
+  now = Moment.now()
+  Sqlite.transaction(() -> Versions.list(session.account, request.entryId, now))
+}
+
+Contract.ReadVersionResponse readVersion[Answering](
+  Caller caller,
+  Contract.ReadVersionRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  now = Moment.now()
+  Sqlite.transaction(() -> Versions.read(session.account, request.entryId, request.version, now))
+}
+
+Contract.RestoreEntryResponse restoreEntry[Answering](
+  Caller caller,
+  Contract.RestoreEntryRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  now = Moment.now()
+  Answers.changing(() -> {
+    (entry, told) = Versions.restore(session.account, request.entryId, now)
+    (Contract.RestoreEntryResponse(entry = Some(entry)), told)
+  })
 }

@@ -103,7 +103,17 @@ final class OwnSecretClient {
   }
 
   Future<bool> takesPresentKeys() async =>
-      (await (_said ?? _asked())).form >= presentForm;
+      (await _answer()).form >= presentForm;
+
+  Future<int> keptDays() async => (await _answer()).keptDays;
+
+  Future<ServerNameResponse> _answer() async {
+    try {
+      return await (_said ?? _asked());
+    } on GrpcError catch (_) {
+      return _asked();
+    }
+  }
 
   Future<ServerNameResponse> _asked() =>
       names.serverName(ServerNameRequest(), options: unary());

@@ -25,4 +25,7 @@ message ServerNameResponse {
   // The newest form of keys that this server takes, 2 at present. A server
   // from before says nothing.
   uint32 form = 2;
+  // For how many days a deleted entry comes back. A server from before says
+  // nothing, and keeps neither deleted entries nor earlier versions.
+  uint32 kept_days = 3;
 }

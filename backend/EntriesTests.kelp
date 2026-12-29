@@ -151,7 +151,7 @@ Option<Status> saving[Trying](
 }
 
 Option<Status> deleting[Trying](SignedUp who, String entry) {
-  request = Contract.DeleteEntryRequest(entryId = EntryId(entry))
+  request = Contract.DeleteEntryRequest(entryId = EntryId(entry), keptVersion = 0)
   TestServer.refusal(() -> who.who.call(Contract.entriesDeleteEntry, request))
 }
 

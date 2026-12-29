@@ -4,7 +4,6 @@ import "package:ownsecret/app/widget/root_screen.dart";
 import "package:ownsecret/client/model/call_failure.dart";
 import "package:ownsecret/entries/model/entry.dart";
 import "package:ownsecret/entries/widget/entries_screen.dart";
-import "package:ownsecret/entries/widget/entry_rows.dart";
 
 import "fake/entries.dart";
 import "fake/screens.dart";
@@ -19,14 +18,7 @@ void main() {
     await tester.pumpWidget(cutOff.showing(const EntriesScreen()));
     await tester.settleUntil(() => CallFailure.unreachableReason.drawn);
     expect(EntryStage.unreachableNotice, findsOneWidget);
-    expect(
-      tester
-          .widget<FloatingActionButton>(
-            find.widgetWithText(FloatingActionButton, "Add entry"),
-          )
-          .onPressed,
-      isNull,
-    );
+    expect(tester.pressable("Add entry"), isFalse);
     await tester.leave(stage);
   });
 
@@ -36,14 +28,11 @@ void main() {
     final stage = await tester.staged();
     await tester.pumpWidget(stage.hers.showing(const EntriesScreen()));
     await tester.settleUntil(() => "Mail".drawn);
-    expect(
-      tester.widget<Scaffold>(find.byType(Scaffold)).floatingActionButton,
-      isNotNull,
-    );
+    expect(tester.pressable("Add entry"), isTrue);
     expect(
       tester
-          .getRect(find.widgetWithText(FloatingActionButton, "Add entry"))
-          .overlaps(tester.getRect(find.byType(EntryRows))),
+          .getRect(find.byTooltip("Add entry"))
+          .overlaps(tester.getRect(find.byType(CustomScrollView))),
       isTrue,
     );
     await tester.leave(stage);

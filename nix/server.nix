@@ -2,6 +2,7 @@
 {
   proto,
   kelp,
+  check,
   task,
   parts,
   pkgs,
@@ -33,6 +34,33 @@
             sqlite3 "$out" < ${../backend/recorded/earlier.sql}
           '';
     };
+  };
+
+  # A browser that speaks HTTP/1.1 to the server, or a proxy that does, asks for one file after another over
+  # one connection.
+  one-connection = check {
+    tools = [
+      pkgs.curl
+      parts.ownsecret-server
+    ];
+    run = ''
+      mkdir page
+      for name in index.html one.js two.js; do
+        printf 'This is %s.\n' "$name" >"page/$name"
+      done
+      ownsecret-server serve --port 18444 --database "$PWD/ownsecret.db" --open-registration --page "$PWD/page" &
+      trap 'kill $!' EXIT
+      server=http://127.0.0.1:18444
+      curl --silent --retry 30 --retry-connrefused --retry-delay 1 --output /dev/null $server/
+
+      cd page
+      cat index.html one.js two.js one.js index.html >../expected
+      curl --silent --fail --http1.1 --write-out '%{stderr}%{num_connects}' \
+        "$server"/{index.html,one.js,two.js,one.js,index.html} >../said 2>../connections
+      diff ../expected ../said
+      # Over several connections nothing would have been tested.
+      [ "$(cat ../connections)" = 10000 ]
+    '';
   };
 
   builds-without-account = task {

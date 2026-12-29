@@ -7,11 +7,11 @@
         "protoc-gen-dart-adt": "protoc-gen-dart-adt"
       },
       "locked": {
-        "lastModified": 1798554823,
-        "narHash": "sha256-07lpVqCWIrONoM1KT4+WMqrRuPsHL0DV8+SZWBnSyk8=",
+        "lastModified": 1798558990,
+        "narHash": "sha256-AodFRo6ACf0hDPIs+srgpwjABlfvdXr59O/PoYebbdw=",
         "owner": "purplenoodlesoop",
         "repo": "core-flake",
-        "rev": "ce59eeba8e4d0372269296ed71a2afa79440f788",
+        "rev": "07d7ac8054049bf32a53fddfe0793c4c8740d3b3",
         "type": "github"
       },
       "original": {
@@ -25,16 +25,36 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798517500,
-        "narHash": "sha256-PAaqaHsA8BKa6sVmKWB4mielIF0aqiI900cqpDvhumE=",
+        "lastModified": 1798557097,
+        "narHash": "sha256-I6STOf4uVY9dQoOtzmzUW6aUEK566+iu3wY1sSWVZ/U=",
         "owner": "purplenoodlesoop",
         "repo": "kelp",
-        "rev": "a9c4518749a67f2c68d9ca9a46d7c60a7de9a357",
+        "rev": "10375a0ee4b80be4b71093a5250f02c61a89f441",
         "type": "github"
       },
       "original": {
         "owner": "purplenoodlesoop",
         "repo": "kelp",
+        "type": "github"
+      }
+    },
+    "molt": {
+      "inputs": {
+        "core-flake": [
+          "core-flake"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798558183,
+        "narHash": "sha256-+Rja5ARVVAQbrsHpW8/gHiHoFuBOdxuE7d5qeUfco00=",
+        "owner": "purplenoodlesoop",
+        "repo": "molt",
+        "rev": "76353ae031b0a0cfaa4bd75c14a076f83bbab049",
+        "type": "github"
+      },
+      "original": {
+        "owner": "purplenoodlesoop",
+        "repo": "molt",
         "type": "github"
       }
     },
@@ -106,7 +126,8 @@
     },
     "root": {
       "inputs": {
-        "core-flake": "core-flake"
+        "core-flake": "core-flake",
+        "molt": "molt"
       }
     }
   },

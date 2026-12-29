@@ -19,6 +19,7 @@ export "world_joins.dart";
 export "world_links.dart";
 export "world_proofs.dart";
 export "world_telling.dart";
+export "world_versions.dart";
 
 final class World {
   World({required this.cipher, this.permitted, Bytes? name})
@@ -52,6 +53,8 @@ final class World {
     "That proof was made for another server.",
   );
 
+  static const daysKept = 30;
+
   static const proofWindow = Duration(minutes: 5);
 
   final ValueNotifier<Bytes> name;
@@ -69,6 +72,14 @@ final class World {
   final links = <String, FakeLink>{};
 
   final opened = <String>[];
+
+  final kept = <Owned, Map<int, FakeVersion>>{};
+
+  final deleted = <Owned, FakeDeletion>{};
+
+  final ValueNotifier<bool> keepsNothing = ValueNotifier(false);
+
+  bool get keepsVersions => !former.value && !keepsNothing.value;
 
   final spent = <String>{};
 

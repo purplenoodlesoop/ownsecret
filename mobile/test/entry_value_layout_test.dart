@@ -11,15 +11,15 @@ import "fake/steps.dart";
 import "support_screens_entry.dart";
 
 void main() {
-  testWidgets("a value holding no line break stands beside its key", (
+  testWidgets("a value stands under its key, and editing it moves nothing", (
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     final key = tester.getRect(find.byType(EditableText).at(1));
     final masked = tester.getRect(find.byType(EditableText).at(2));
-    expect(masked.left, greaterThan(key.right));
-    expect(masked.top, lessThan(key.bottom));
+    expect(masked.left, moreOrLessEquals(key.left));
+    expect(masked.top, greaterThanOrEqualTo(key.bottom));
 
     await tester.tap(find.byType(EditableText).at(2));
     await tester.pumpAndSettle();
@@ -30,7 +30,7 @@ void main() {
     await tester.leave(stage);
   });
 
-  testWidgets("an empty value stands beside its key", (tester) async {
+  testWidgets("an empty value stands under its key", (tester) async {
     final stage = await tester.staged();
     await tester.open(
       stage.hers.scope,
@@ -38,15 +38,15 @@ void main() {
     );
     final key = tester.getRect(find.byType(EditableText).at(1));
     final value = tester.getRect(find.byType(EditableText).at(2));
-    expect(value.left, greaterThan(key.right));
-    expect(value.top, lessThan(key.bottom));
+    expect(value.left, moreOrLessEquals(key.left));
+    expect(value.top, greaterThanOrEqualTo(key.bottom));
     await tester.leave(stage);
   });
 
-  testWidgets("a line break puts the value under its key, and losing it "
-      "puts it back beside", (tester) async {
+  testWidgets("a line break makes the value a line taller, and losing it "
+      "takes the line back", (tester) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     final one = tester.getRect(find.byType(EditableText).at(2));
 
     await tester.enterText(find.byType(EditableText).at(2), "one\ntwo");
@@ -70,8 +70,8 @@ void main() {
     await tester.pumpAndSettle();
     final whole = tester.getRect(find.byType(EditableText).at(1));
     final again = tester.getRect(find.byType(EditableText).at(2));
-    expect(again.left, greaterThan(whole.right));
-    expect(again.top, lessThan(whole.bottom));
+    expect(again.left, moreOrLessEquals(whole.left));
+    expect(again.top, greaterThanOrEqualTo(whole.bottom));
     expect(again.height, moreOrLessEquals(one.height));
     expect(tester.shownAt(2), "one two");
     await tester.leave(stage);
@@ -81,7 +81,7 @@ void main() {
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     await tester.enterText(find.byType(EditableText).at(2), "one\ntwo");
     await tester.pumpAndSettle();
     final editing = tester.getRect(find.byType(EditableText).at(2));
@@ -102,18 +102,17 @@ void main() {
     await tester.leave(stage);
   });
 
-  testWidgets("a shared entry's value stands by that same rule", (
-    tester,
-  ) async {
+  testWidgets("a shared entry's value stands under its key, masked line by "
+      "line", (tester) async {
     final stage = await tester.staged();
     await tester.open(
       stage.his.scope,
       EntryScreen(entryId: stage.entryId, shared: true),
     );
-    final key = tester.getRect(find.byType(EditableText).at(1));
-    final beside = tester.getRect(find.byType(EditableText).at(2));
-    expect(beside.left, greaterThan(key.right));
-    expect(beside.top, lessThan(key.bottom));
+    final key = tester.getRect(find.text("Username"));
+    final whole = tester.getRect(find.text("•••••••••"));
+    expect(whole.left, moreOrLessEquals(key.left));
+    expect(whole.top, greaterThanOrEqualTo(key.bottom));
 
     await tester.runAsync(() async {
       entrySaved(stage.hers.scope, (
@@ -128,11 +127,11 @@ void main() {
         ),
       );
     });
-    await tester.settleUntil(() => tester.shownAt(2) == "•••\n•••");
-    final broken = tester.getRect(find.byType(EditableText).at(1));
-    final under = tester.getRect(find.byType(EditableText).at(2));
-    expect(under.top, greaterThanOrEqualTo(broken.bottom));
-    expect(under.left, moreOrLessEquals(broken.left));
+    await tester.settleUntil(() => "•••\n•••".drawn);
+    expect(
+      tester.getRect(find.text("•••\n•••")).height,
+      moreOrLessEquals(whole.height * 2),
+    );
     await tester.leave(stage);
   });
 }

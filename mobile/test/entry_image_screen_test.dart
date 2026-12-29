@@ -1,7 +1,6 @@
 import "dart:typed_data";
 
 import "package:caffeine/caffeine.dart";
-
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -11,6 +10,7 @@ import "package:ownsecret/entries/model/image_taker.dart";
 import "package:ownsecret/entries/model/image_taking.dart";
 import "package:ownsecret/entries/model/message_room.dart";
 import "package:ownsecret/entries/store/writes.dart";
+import "package:ownsecret/entries/widget/changing_field.dart";
 import "package:ownsecret/entries/widget/entry_screen.dart";
 import "package:ownsecret/entries/widget/image_field.dart";
 
@@ -28,7 +28,10 @@ extension on WidgetTester {
   }
 
   Finder get keyOfLastField => find
-      .ancestor(of: find.text("Key"), matching: find.byType(TextFormField))
+      .descendant(
+        of: find.byType(ChangingField).last,
+        matching: find.byType(TextFormField),
+      )
       .last;
 
   Bytes get shownImage => widget<ImageField>(find.byType(ImageField)).image;
@@ -38,7 +41,7 @@ void main() {
   testWidgets("with no camera, the control adds a text field or an image "
       "from a file", (tester) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     await tester.tap(find.text("Add field"));
     await tester.pumpAndSettle();
     expect(find.text("Text"), findsOneWidget);
@@ -60,7 +63,7 @@ void main() {
   ) async {
     final stage = await tester.staged();
     stage.hers.images.camera.value = true;
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     await tester.adding("Image");
     expect(find.text("Camera"), findsOneWidget);
     expect(find.text("File"), findsOneWidget);
@@ -77,7 +80,7 @@ void main() {
     stage.hers.images.held.value = Bytes(
       Uint8List(MessageRoom.serverTakes * 3 ~/ 4),
     );
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     await tester.adding("Image");
     expect(find.text(ImageTaking.tooLarge), findsOneWidget);
     expect(find.byType(ImageField), findsNothing);
@@ -90,7 +93,7 @@ void main() {
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     await tester.adding("Image");
     expect(find.byType(Image), findsNothing);
     expect(find.byTooltip("Copy"), findsOneWidget);
@@ -104,7 +107,6 @@ void main() {
     final image = tester.getRect(find.byType(ImageField));
     expect(image.top, greaterThan(key.bottom));
     expect(image.left, key.left);
-    expect(image.width, key.width);
 
     await tester.tap(find.byType(ImageField));
     await tester.pumpAndSettle();
@@ -117,7 +119,7 @@ void main() {
     final stage = await tester.staged();
     final images = stage.hers.images;
     images.camera.value = true;
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     await tester.adding("Image");
     await tester.tap(find.text("File"));
     await tester.pumpAndSettle();
@@ -170,13 +172,13 @@ void main() {
     expect(find.text("Add field"), findsNothing);
     expect(find.byTooltip("Delete field"), findsNothing);
     expect(find.byTooltip("Edit"), findsNothing);
-    expect(tester.fieldAt(3).readOnly, isTrue);
+    expect(find.byType(EditableText), findsNothing);
 
     await tester.tap(find.byType(ImageField));
     await tester.pumpAndSettle();
     expect(find.byType(Image), findsOneWidget);
 
-    await tester.tap(find.byTooltip("Back"));
+    await tester.tap(find.byTooltip("Close"));
     await tester.pumpAndSettle();
     await tester.tap(find.text("open"));
     await tester.pumpAndSettle();

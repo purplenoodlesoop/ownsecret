@@ -3,7 +3,7 @@
   "short_name": "OwnSecret",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0B0A0E",
+  "background_color": "#0D0B11",
   "theme_color": "#B026FF",
   "description": "OwnSecret: a password manager whose server its owner runs.",
   "prefer_related_applications": false,

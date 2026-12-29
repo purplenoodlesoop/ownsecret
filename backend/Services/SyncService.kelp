@@ -16,6 +16,7 @@ import Ownsecret.V1.Sync as Contract (Change, WatchResponse)
 import Refusals
 import Std.Chan (Chan)
 import Std.Time (Duration)
+import Versions
 import Told
 
 Array<Route<[Serving, r]>> routes(Settings settings) {
@@ -28,7 +29,11 @@ Array<Route<[Serving, r]>> routes(Settings settings) {
 /// What a caller has to know before it can prove anything.
 Naming.ServerNameResponse serverName[Answering](Caller caller, Naming.ServerNameRequest _) {
   caller.checkPace([])
-  Naming.ServerNameResponse(name = caller.settings.serverName, form = Forms.newest)
+  Naming.ServerNameResponse(
+    name = caller.settings.serverName,
+    form = Forms.newest,
+    keptDays = Versions.keptDays
+  )
 }
 
 /// Sends what changes for the account until the device leaves or is removed. The first message comes

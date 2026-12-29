@@ -1,3 +1,11 @@
+typedef FakeVersion = ({
+  List<int> sealedContent,
+  List<int> sealedEntryKey,
+  int writtenAt,
+});
+
+typedef FakeDeletion = ({int version, int listedAt, int deletedAt});
+
 final class FakeEntry {
   const FakeEntry({
     required this.sealedEntryKey,

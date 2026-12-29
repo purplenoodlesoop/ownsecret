@@ -510,7 +510,11 @@ type CutOffDeviceRequest(
   /// The account's key that this was made from. When the server holds another
   /// one, or an entry, a link or a share that is not named here, nothing is
   /// written: the device reads again and repeats.
-  Bytes standingAccountKey as "13"
+  Bytes standingAccountKey as "13",
+  /// From an app that knows of kept versions: when the server keeps one that is
+  /// not named among the entries, nothing is written. Without it whatever is not
+  /// named is dropped, since nobody could open it any more.
+  Bool namesKept as "14"
 )
 
 instance Described<CutOffDeviceRequest> {
@@ -634,7 +638,7 @@ ProtoFile protoFile = ProtoFile(
     Y2VzUmVxdWVzdCJxChNMaXN0RGV2aWNlc1Jlc3BvbnNlEi4KB2RldmljZXMYASADKAsyFC5vd25zZWNyZXQudjEuRGV2
     aWNlUgdkZXZpY2VzEioKEWN1cnJlbnRfZGV2aWNlX2lkGAIgASgJUg9jdXJyZW50RGV2aWNlSWQiaQoSU3RhZ2VDdXRP
     ZmZSZXF1ZXN0EhwKCmN1dF9vZmZfaWQYASABKAlSCGN1dE9mZklkEjUKB2VudHJpZXMYAiADKAsyGy5vd25zZWNyZXQu
-    djEuUmVzZWFsZWRFbnRyeVIHZW50cmllcyIVChNTdGFnZUN1dE9mZlJlc3BvbnNlIv4EChNDdXRPZmZEZXZpY2VSZXF1
+    djEuUmVzZWFsZWRFbnRyeVIHZW50cmllcyIVChNTdGFnZUN1dE9mZlJlc3BvbnNlIp0FChNDdXRPZmZEZXZpY2VSZXF1
     ZXN0EhsKCWRldmljZV9pZBgBIAEoCVIIZGV2aWNlSWQSHwoLYWNjb3VudF9rZXkYAiABKAxSCmFjY291bnRLZXkSQgoM
     a2V5X21hdGVyaWFsGAMgAygLMh8ub3duc2VjcmV0LnYxLlNlYWxlZEtleU1hdGVyaWFsUgtrZXlNYXRlcmlhbBI/Chxy
     ZWNvdmVyeV9zZWFsZWRfa2V5X21hdGVyaWFsGAQgASgMUhlyZWNvdmVyeVNlYWxlZEtleU1hdGVyaWFsEjUKB2VudHJp
@@ -643,12 +647,12 @@ ProtoFile protoFile = ProtoFile(
     CGNvbnRhY3RzGAggASgLMhwub3duc2VjcmV0LnYxLlNlYWxlZENvbnRhY3RzUghjb250YWN0cxIoCgVsaW5rcxgJIAMo
     CzISLm93bnNlY3JldC52MS5MaW5rUgVsaW5rcxIcCgpjdXRfb2ZmX2lkGAogASgJUghjdXRPZmZJZBIlCg5zdGFnZWRf
     ZW50cmllcxgLIAEoDVINc3RhZ2VkRW50cmllcxI5CghpZGVudGl0eRgMIAEoCzIdLm93bnNlY3JldC52MS5BY2NvdW50
-    SWRlbnRpdHlSCGlkZW50aXR5EjAKFHN0YW5kaW5nX2FjY291bnRfa2V5GA0gASgMUhJzdGFuZGluZ0FjY291bnRLZXki
-    FgoUQ3V0T2ZmRGV2aWNlUmVzcG9uc2UiSwoSUmVuZXdEZXZpY2VSZXF1ZXN0Eh8KC3NlYWxpbmdfa2V5GAEgASgMUgpz
-    ZWFsaW5nS2V5EhQKBXZvdWNoGAIgASgMUgV2b3VjaCIVChNSZW5ld0RldmljZVJlc3BvbnNlIloKFFdlbGNvbWVEZXZp
-    Y2VSZXF1ZXN0EkIKDGtleV9tYXRlcmlhbBgBIAEoCzIfLm93bnNlY3JldC52MS5TZWFsZWRLZXlNYXRlcmlhbFILa2V5
-    TWF0ZXJpYWwiFwoVV2VsY29tZURldmljZVJlc3BvbnNlIhAKDlNpZ25PdXRSZXF1ZXN0IhEKD1NpZ25PdXRSZXNwb25z
-    ZWIGcHJvdG8z
+    SWRlbnRpdHlSCGlkZW50aXR5EjAKFHN0YW5kaW5nX2FjY291bnRfa2V5GA0gASgMUhJzdGFuZGluZ0FjY291bnRLZXkS
+    HQoKbmFtZXNfa2VwdBgOIAEoCFIJbmFtZXNLZXB0IhYKFEN1dE9mZkRldmljZVJlc3BvbnNlIksKElJlbmV3RGV2aWNl
+    UmVxdWVzdBIfCgtzZWFsaW5nX2tleRgBIAEoDFIKc2VhbGluZ0tleRIUCgV2b3VjaBgCIAEoDFIFdm91Y2giFQoTUmVu
+    ZXdEZXZpY2VSZXNwb25zZSJaChRXZWxjb21lRGV2aWNlUmVxdWVzdBJCCgxrZXlfbWF0ZXJpYWwYASABKAsyHy5vd25z
+    ZWNyZXQudjEuU2VhbGVkS2V5TWF0ZXJpYWxSC2tleU1hdGVyaWFsIhcKFVdlbGNvbWVEZXZpY2VSZXNwb25zZSIQCg5T
+    aWduT3V0UmVxdWVzdCIRCg9TaWduT3V0UmVzcG9uc2ViBnByb3RvMw==
     """,
   imports = [Common.protoFile]
 )

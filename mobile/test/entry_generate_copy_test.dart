@@ -6,6 +6,7 @@ import "package:ownsecret/entries/widget/entry_screen.dart";
 
 import "fake/screens.dart";
 import "support_screens_entry.dart";
+import "support_screens_link.dart";
 
 void main() {
   testWidgets("a value field offers to generate until it holds text", (
@@ -68,23 +69,26 @@ void main() {
   testWidgets("an entry shared with this account is read-only and copyable", (
     tester,
   ) async {
+    final copied = tester.copiesTaken();
     final stage = await tester.staged();
     await tester.open(
       stage.his.scope,
       EntryScreen(entryId: stage.entryId, shared: true),
     );
-    expect(find.byTooltip("Save"), findsNothing);
-    expect(find.byTooltip("Delete"), findsNothing);
+    expect(find.text("Change"), findsNothing);
+    expect(find.text("Delete this entry"), findsNothing);
     expect(find.byTooltip("Shared with"), findsNothing);
-    expect(find.byTooltip("Drop"), findsOneWidget);
+    expect(find.text("Drop"), findsOneWidget);
     expect(find.text("Add field"), findsNothing);
-    expect(find.byIcon(Icons.copy_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.casino_outlined), findsNothing);
+    expect(find.byTooltip("Show"), findsNothing);
+    expect(find.byType(EditableText), findsNothing);
 
-    expect(tester.shownAt(2), "•••••••••");
-    await tester.tap(find.byType(EditableText).at(2));
-    await tester.pumpAndSettle();
-    expect(tester.shownAt(2), "•••••••••");
+    expect(find.text("•••••••••"), findsOneWidget);
+    await tester.tap(find.text("Username"));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.text("Copied"), findsOneWidget);
+    expect(find.text("•••••••••"), findsOneWidget);
+    expect(copied.single.arguments, "swordfish");
     await tester.leave(stage);
   });
 
@@ -100,7 +104,7 @@ void main() {
         return null;
       },
     );
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     await tester.tap(find.byIcon(Icons.copy_outlined));
     await tester.pumpAndSettle();
     expect(asked.single.method, SensitiveClipboard.copyMethod);
@@ -109,6 +113,36 @@ void main() {
       SensitiveClipboard.platform.channel,
       null,
     );
+    await tester.leave(stage);
+  });
+
+  testWidgets("touching a card copies it and says so, and an eye shows what "
+      "is hidden", (tester) async {
+    final copied = tester.copiesTaken();
+    final stage = await tester.staged();
+    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    expect(find.text("•••••••••"), findsOneWidget);
+
+    await tester.tap(find.text("Username"));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.text("Copied"), findsOneWidget);
+    expect(copied.single.method, SensitiveClipboard.copyMethod);
+    expect(copied.single.arguments, "swordfish");
+    await tester.pumpAndSettle();
+    expect(find.text("Copied"), findsNothing);
+
+    await tester.tap(find.byTooltip("Show"));
+    await tester.pumpAndSettle();
+    expect(find.text("swordfish"), findsOneWidget);
+    await tester.tap(find.byTooltip("Hide"));
+    await tester.pumpAndSettle();
+    expect(find.text("swordfish"), findsNothing);
+
+    await tester.tap(find.byTooltip("Show"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Change"));
+    await tester.pumpAndSettle();
+    expect(tester.shownAt(2), "•••••••••");
     await tester.leave(stage);
   });
 
@@ -128,7 +162,7 @@ void main() {
         return null;
       },
     );
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     await tester.tap(find.byIcon(Icons.copy_outlined));
     await tester.pumpAndSettle();
     final copied = asked.where((call) => call.method == "Clipboard.setData");

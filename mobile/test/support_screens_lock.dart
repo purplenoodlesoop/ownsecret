@@ -7,6 +7,7 @@ import "package:ownsecret/session/model/device_store.dart";
 import "package:ownsecret/session/model/kept.dart";
 import "package:ownsecret/session/model/readiness.dart";
 import "package:ownsecret/session/model/session.dart";
+import "package:ownsecret/you/widget/you_screen.dart";
 
 import "fake/credential.dart";
 import "fake/enforcement.dart";
@@ -80,6 +81,13 @@ final class Launched {
 }
 
 extension LockLaunch on WidgetTester {
+  Future<void> toYou() async {
+    final leaving = Navigator.of(element(find.text("Mail")))
+        .push(MaterialPageRoute<void>(builder: (_) => const YouScreen()));
+    addTearDown(leaving.ignore);
+    await pumpAndSettle();
+  }
+
   Future<(Harness, Device)> launched(
     AskedCredential credential, {
     StoreAsking asks = StoreAsking.never,

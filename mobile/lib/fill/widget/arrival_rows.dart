@@ -3,7 +3,11 @@ import "dart:math";
 import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:ownsecret/app/theme.dart";
+import "package:ownsecret/app/widget/dock.dart";
+import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/app/widget/reason.dart";
+import "package:ownsecret/app/widget/touch_card.dart";
 import "package:ownsecret/entries/model/entry.dart";
 import "package:ownsecret/entries/store/entries.dart";
 import "package:ownsecret/entries/store/writes.dart";
@@ -13,7 +17,6 @@ import "package:ownsecret/fill/model/login_fields.dart";
 import "package:ownsecret/fill/model/public_suffixes.dart";
 import "package:ownsecret/fill/store/arrivals.dart";
 import "package:ownsecret/fill/store/filling.dart";
-import "package:ownsecret/fill/widget/filling_screen.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
 
@@ -29,18 +32,17 @@ class ArrivalRows extends StatelessWidget {
     return waiting == 0
         ? const SizedBox.shrink()
         : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const FillingHeading("Saved from sign-in forms"),
+              const SectionName("Saved from sign-in forms"),
               if (held case ArrivalsOpened(:final held) when suffixes != null)
                 for (final arrival in held)
                   _ArrivalRow(arrival: arrival, suffixes: suffixes)
               else
-                FilledButton(
-                  onPressed: () => arrivalsAsked(scope),
-                  child: Text(
-                    "Show ${waiting.counted("password", "passwords")}",
-                  ),
+                WideCard(
+                  icon: Icons.lock_open_rounded,
+                  onTap: () => arrivalsAsked(scope),
+                  name: "Show ${waiting.counted("password", "passwords")}",
                 ),
               if (held case ArrivalsRefused(:final reason)) Reason(reason),
             ],
@@ -60,33 +62,44 @@ class _ArrivalRow extends StatelessWidget {
     final scope = Caffeine.of(context);
     final allowed = context.state(accountChanges) is ChangesAllowed;
     final changed = arrival.changes(context.state(entries).owned, suffixes);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(arrival.place),
-      subtitle: Text(
-        [
-          if (arrival.username.isNotEmpty) arrival.username,
-          if (changed == null)
-            "Makes a new entry"
-          else if (arrival.isHeldBy(changed))
-            "Already the password of ${changed.title}"
-          else
-            "Changes the password of ${changed.title}",
-        ].join("\n"),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextButton(
-            onPressed: () => arrivalDiscarded(scope, arrival.id),
-            child: const Text("Discard"),
-          ),
-          if (!arrival.isHeldBy(changed))
-            FilledButton(
-              onPressed: allowed ? () => _adding(scope, changed) : null,
-              child: Text(changed == null ? "Add" : "Change"),
+    return Spaced(
+      child: TouchCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NamedRow(
+              leading: const IconTile(Icons.language_rounded),
+              name: Text(arrival.place),
+              under: Text(
+                [
+                  if (arrival.username.isNotEmpty) arrival.username,
+                  if (changed == null)
+                    "Makes a new entry"
+                  else if (arrival.isHeldBy(changed))
+                    "Already the password of ${changed.title}"
+                  else
+                    "Changes the password of ${changed.title}",
+                ].join("\n"),
+              ),
             ),
-        ],
+            SizedBox(height: Space.edge.size),
+            Row(
+              spacing: Space.dock.size,
+              children: [
+                PillButton(
+                  onPressed: () => arrivalDiscarded(scope, arrival.id),
+                  label: "Discard",
+                ),
+                if (!arrival.isHeldBy(changed))
+                  PillButton(
+                    onPressed: allowed ? () => _adding(scope, changed) : null,
+                    label: changed == null ? "Add" : "Change",
+                    weight: Weight.leading,
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
