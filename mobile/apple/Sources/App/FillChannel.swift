@@ -81,7 +81,17 @@ final class FillChannel {
     let logins = try JSONDecoder().decode([Login].self, from: Data((given as? String ?? "").utf8))
     try vault.keep(logins)
     try await suggest(vault, logins)
+    #if os(macOS)
+      try nameForBrowsers(vault, logins)
+    #endif
   }
+
+  #if os(macOS)
+    private func nameForBrowsers(_ vault: Vault, _ logins: [Login]) throws {
+      guard let suffixes = Self.suffixes else { throw FillFailure.unreadable }
+      try vault.keys.keepNames(Named.all(in: logins, suffixes: suffixes))
+    }
+  #endif
 
   @available(iOS 17.0, macOS 14.0, *)
   private func suggest(_ vault: Vault, _ logins: [Login]) async throws {

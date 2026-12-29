@@ -1,0 +1,7 @@
+#include "../Flutter/ephemeral/Flutter-Generated.xcconfig"
+
+OWNSECRET_BUNDLE = com.example.ownsecret
+OWNSECRET_BROWSER = app.sickle
+#include? "../Runner/Configs/Team.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = $(OWNSECRET_BUNDLE).browser

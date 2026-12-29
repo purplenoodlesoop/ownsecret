@@ -22,6 +22,8 @@ struct Vault {
 
   var waiting: Int { shelf.names(.arrival).count }
 
+  var names: [Named] { holdsCopy ? keys.readNames() : [] }
+
   func keep(_ logins: [Login]) throws {
     let before = shelf.names(.copy)
     try put(logins, as: Purpose.copy.name())
@@ -58,6 +60,7 @@ struct Vault {
 
   func dropCopy() {
     shelf.names(.copy).forEach(drop)
+    keys.forgetNames()
   }
 
   func wipe() {

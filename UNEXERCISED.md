@@ -647,6 +647,27 @@ the cases; the prompt, the keyboard and the system's own offers want Android
 running, and a fingerprint, a face and hardware behind the keystore want a
 phone.
 
+### macOS, from 26: Sickle fills in from the signed app
+
+**The claim.** Once OwnSecret is allowed under Password Apps in Sickle, a
+click into a sign-in's field there shows the user names that belong to the
+page, choosing one asks for Touch ID or the Mac's password under the page's
+host, and the user name and the password are typed in, whether OwnSecret is
+open or not. Any other program, one of the same team among them, gets an
+empty answer. With filling in turned off nothing is shown.
+
+**What the code asks macOS for.** An extension for the point
+`app.sickle.passwords` (`mobile/macos/Browser/Info.plist`), which macOS starts
+for Sickle alone and only when its user has allowed it, and for every message
+whether its sender is of the extension's own team and carries Sickle's
+identifier (`mobile/apple/Sources/Browser/BrowserExtension.swift`). The key of
+the copy is asked for as Safari's provider asks for it.
+
+**What cannot be run here.** Only an app signed for an Apple account may share
+a keychain with its extension, so no check builds one, and the switch and the
+finger are its user's. The rules, and what is answered to whom about which
+page, are held by `nix run .#fill-apple` on a Mac.
+
 ### Android, from 14: Credential Manager asks the same provider
 
 **The claim.** An app that asks Credential Manager for a password is offered

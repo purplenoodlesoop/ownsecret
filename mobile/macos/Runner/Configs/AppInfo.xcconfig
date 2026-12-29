@@ -2,7 +2,7 @@
 PRODUCT_NAME = OwnSecret
 
 OWNSECRET_BUNDLE = com.example.ownsecret
-EXCLUDED_SOURCE_FILE_NAMES = OwnSecretFill.appex
+EXCLUDED_SOURCE_FILE_NAMES = OwnSecretFill.appex OwnSecretBrowser.appex
 #include? "Team.xcconfig"
 
 PRODUCT_BUNDLE_IDENTIFIER = $(OWNSECRET_BUNDLE)

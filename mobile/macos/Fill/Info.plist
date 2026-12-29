@@ -21,9 +21,9 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>FillAppGroup</key>
-	<string>group.codes.yakov.ownsecret</string>
+	<string>group.$(OWNSECRET_BUNDLE)</string>
 	<key>FillKeychainGroup</key>
-	<string>$(AppIdentifierPrefix)codes.yakov.ownsecret.fill</string>
+	<string>$(AppIdentifierPrefix)$(OWNSECRET_BUNDLE).fill</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSExtension</key>
