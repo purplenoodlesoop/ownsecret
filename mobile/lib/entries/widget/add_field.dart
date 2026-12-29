@@ -39,6 +39,13 @@ class AddField extends StatelessWidget {
           isOffered: true,
         ),
         (
+          value: _Added.code,
+          icon: Icons.timer_outlined,
+          name: "One-time code",
+          under: "From a secret or a QR code",
+          isOffered: true,
+        ),
+        (
           value: _Added.image,
           icon: Icons.image_outlined,
           name: "Image",
@@ -52,6 +59,8 @@ class AddField extends StatelessWidget {
         draftGrew(scope);
       case _Added.website:
         draftGrewWebsite(scope);
+      case _Added.code:
+        draftGrewCode(scope);
       case _Added.image when context.mounted:
         await const ImagePlace.added().askedFrom(context);
       case _Added.image || null:
@@ -60,4 +69,4 @@ class AddField extends StatelessWidget {
   }
 }
 
-enum _Added { text, website, image }
+enum _Added { text, website, code, image }

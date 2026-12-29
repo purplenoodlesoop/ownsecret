@@ -45,6 +45,8 @@ class EntryScreen extends StatelessWidget {
         draftGenerated,
         draftGrew,
         draftGrewWebsite,
+        draftGrewCode,
+        codePictured,
         draftImaged,
         draftShrank,
         draftMadeAnew,

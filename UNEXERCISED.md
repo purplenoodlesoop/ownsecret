@@ -494,6 +494,20 @@ the menu, the refusal of an image too large and the tap that shows it; that
 a phone's camera opens, and that the picture it takes comes back as the
 field's image, wants the phone.
 
+## A one-time code is read from a QR code before the camera
+
+**The claim.** On a phone, "Read a QR code" at an empty one-time code offers
+the camera beside a file, and a picture taken of a QR code fills the field in.
+
+**What the code asks the platform for.** The same picture as for an image
+field, by the same means and with no permission more
+(`mobile/lib/entries/widget/image_asking.dart`). The code in it is found by
+the app itself (`mobile/lib/codes/model/qr_picture.dart`).
+
+**What cannot be run here.** The checks draw a QR code, make a picture of it,
+small and large, and read it back. Whether a photograph of a screen, tilted
+and in poor light, is read too wants a phone.
+
 ## The app replaces itself with a newer version
 
 **The claim.** On Android a touch on "Version ... is ready" installs the newer

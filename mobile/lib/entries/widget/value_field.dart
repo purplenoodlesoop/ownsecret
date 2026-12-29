@@ -10,8 +10,10 @@ import "package:ownsecret/entries/model/draft.dart";
 import "package:ownsecret/entries/model/value_editors.dart";
 import "package:ownsecret/entries/store/draft.dart";
 import "package:ownsecret/entries/store/editors.dart";
+import "package:ownsecret/entries/store/images.dart";
 import "package:ownsecret/entries/store/reveal.dart";
 import "package:ownsecret/entries/widget/clipboard.dart";
+import "package:ownsecret/entries/widget/image_asking.dart";
 import "package:ownsecret/generator/widget/generator_sheet.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
@@ -76,7 +78,9 @@ class _ValueText extends StatelessWidget {
                 decoration: InputDecoration(
                   isCollapsed: true,
                   border: InputBorder.none,
-                  hintText: "Value",
+                  hintText: field.awaitsCode
+                      ? "Secret, or otpauth://"
+                      : "Value",
                   hintStyle: words.labelMedium?.copyWith(
                     color: Appearance.of(context).soft,
                   ),
@@ -107,6 +111,11 @@ class _ValueButton extends StatelessWidget {
         icon: Icons.refresh_rounded,
         tooltip: "Another one",
       ),
+      DraftField(awaitsCode: true) => SoftButton(
+        onPressed: () => unawaited(_picturing(context)),
+        icon: Icons.qr_code_rounded,
+        tooltip: "Read a QR code",
+      ),
       DraftField(value: "", isOpen: true) => const SizedBox.shrink(),
       DraftField(value: "") => SoftButton(
         onPressed: allowed ? () => unawaited(_generating(context)) : null,
@@ -119,6 +128,14 @@ class _ValueButton extends StatelessWidget {
         tooltip: "Copy",
       ),
     };
+  }
+
+  Future<void> _picturing(BuildContext context) async {
+    final scope = Caffeine.of(context);
+    final origin = await PictureOrigin.askedFrom(context);
+    if (origin != null) {
+      codePictured(scope, (origin: origin, field: field.id));
+    }
   }
 
   Future<void> _generating(BuildContext context) async {

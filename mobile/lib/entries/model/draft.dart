@@ -2,6 +2,7 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/cipher/model/entry_content.dart";
+import "package:ownsecret/codes/model/one_time_code.dart";
 import "package:ownsecret/entries/model/image_place.dart";
 import "package:ownsecret/entries/model/kind.dart";
 import "package:ownsecret/fill/model/login_fields.dart";
@@ -30,6 +31,10 @@ abstract class DraftField with _$DraftField {
     EntryText(:final shown) => shown,
     EntryImage() => false,
   };
+
+  OneTimeCode? get code => OneTimeCode.of(body);
+
+  bool get awaitsCode => value.isEmpty && body.holdsCode;
 
   bool get isMadeUp => key == EntryKind.passwordKey && value.isNotEmpty;
 }
@@ -112,6 +117,9 @@ abstract class EntryDraft with _$EntryDraft {
 
   EntryDraft get grownWithWebsite =>
       _growing(const EntryField(key: LoginFields.websiteKey, shown: true));
+
+  EntryDraft get grownWithCode =>
+      _growing(const EntryField(key: OneTimeCode.fieldKey));
 
   EntryDraft grownWith(Bytes image) => _growing(EntryField.image(image: image));
 

@@ -9,30 +9,35 @@ import "package:ownsecret/entries/store/images.dart";
 extension ImageAsking on ImagePlace {
   Future<void> askedFrom(BuildContext context) async {
     final scope = Caffeine.of(context);
-    final origin = scope.read(imageTaker).hasCamera
-        ? await Choices.ask<ImageOrigin>(
-            context,
-            title: "Where from?",
-            offered: const [
-              (
-                value: ImageOrigin.camera,
-                icon: Icons.photo_camera_outlined,
-                name: "Camera",
-                under: null,
-                isOffered: true,
-              ),
-              (
-                value: ImageOrigin.file,
-                icon: Icons.folder_open_outlined,
-                name: "File",
-                under: null,
-                isOffered: true,
-              ),
-            ],
-          )
-        : ImageOrigin.file;
+    final origin = await PictureOrigin.askedFrom(context);
     if (origin != null) {
       imageAsked(scope, (origin: origin, place: this));
     }
   }
+}
+
+extension PictureOrigin on ImageOrigin {
+  static Future<ImageOrigin?> askedFrom(BuildContext context) async =>
+      Caffeine.of(context).read(imageTaker).hasCamera
+      ? await Choices.ask<ImageOrigin>(
+          context,
+          title: "Where from?",
+          offered: const [
+            (
+              value: ImageOrigin.camera,
+              icon: Icons.photo_camera_outlined,
+              name: "Camera",
+              under: null,
+              isOffered: true,
+            ),
+            (
+              value: ImageOrigin.file,
+              icon: Icons.folder_open_outlined,
+              name: "File",
+              under: null,
+              isOffered: true,
+            ),
+          ],
+        )
+      : ImageOrigin.file;
 }

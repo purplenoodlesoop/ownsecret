@@ -8,6 +8,8 @@ import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/app/widget/said.dart";
 import "package:ownsecret/app/widget/touch_card.dart";
 import "package:ownsecret/cipher/model/entry_content.dart";
+import "package:ownsecret/codes/store/clock.dart";
+import "package:ownsecret/codes/widget/running_code.dart";
 import "package:ownsecret/entries/model/draft.dart";
 import "package:ownsecret/entries/model/mask.dart";
 import "package:ownsecret/entries/store/open.dart";
@@ -51,13 +53,16 @@ class _Text extends StatelessWidget {
     final words = Theme.of(context).textTheme;
     final isTheirs = context.state(openEntryShared);
     final isRevealed = context.state(revealedField) == field.id;
+    final code = field.code;
     final isShown = !isTheirs && (field.isOpen || isRevealed);
     return Said(
       saying: "Copied",
       builder: (context, label, say) => TouchCard(
         padding: ReadingField._padding,
         does: "copy",
-        onTap: field.value.isEmpty ? null : () => unawaited(_copying(say)),
+        onTap: field.value.isEmpty
+            ? null
+            : () => unawaited(_copying(say, code?.at(scope.read(clock)()))),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: Space.tile.size),
           child: Row(
@@ -69,21 +74,24 @@ class _Text extends StatelessWidget {
                   children: [
                     label(field.label),
                     const SizedBox(height: 2),
-                    Text(
-                      switch (field.value) {
-                        "" => "Empty",
-                        final String value when isShown => value,
-                        final String value => value.masked,
-                      },
-                      softWrap: isShown,
-                      overflow: isShown ? null : TextOverflow.fade,
-                      semanticsLabel: isShown || field.value.isEmpty
-                          ? null
-                          : "hidden",
-                      style: field.isOpen || field.value.isEmpty
-                          ? words.labelMedium
-                          : Lettering.secret(words.labelMedium),
-                    ),
+                    if (code != null && !isRevealed)
+                      RunningCode(code: code)
+                    else
+                      Text(
+                        switch (field.value) {
+                          "" => "Empty",
+                          final String value when isShown => value,
+                          final String value => value.masked,
+                        },
+                        softWrap: isShown,
+                        overflow: isShown ? null : TextOverflow.fade,
+                        semanticsLabel: isShown || field.value.isEmpty
+                            ? null
+                            : "hidden",
+                        style: field.isOpen || field.value.isEmpty
+                            ? words.labelMedium
+                            : Lettering.secret(words.labelMedium),
+                      ),
                   ],
                 ),
               ),
@@ -94,7 +102,11 @@ class _Text extends StatelessWidget {
                   icon: isRevealed
                       ? Icons.visibility_outlined
                       : Icons.visibility_off_outlined,
-                  tooltip: isRevealed ? "Hide" : "Show",
+                  tooltip: isRevealed
+                      ? "Hide"
+                      : code == null
+                      ? "Show"
+                      : "Show the secret",
                 ),
             ],
           ),
@@ -103,8 +115,8 @@ class _Text extends StatelessWidget {
     );
   }
 
-  Future<void> _copying(VoidCallback say) async {
-    await SensitiveClipboard.platform.copy(field.value);
+  Future<void> _copying(VoidCallback say, String? code) async {
+    await SensitiveClipboard.platform.copy(code ?? field.value);
     say();
   }
 }

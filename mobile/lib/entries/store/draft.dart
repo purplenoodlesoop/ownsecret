@@ -21,6 +21,8 @@ final draftGrew = Event<void>();
 
 final draftGrewWebsite = Event<void>();
 
+final draftGrewCode = Event<void>();
+
 final draftImaged = Event<({ImagePlace place, Bytes image})>();
 
 final draftShrank = Event<int>();
@@ -43,6 +45,7 @@ final draft = Store<EntryDraft>.accum((ctx) {
       );
   ctx.on(draftGrew).set((_) => ctx.current.grown);
   ctx.on(draftGrewWebsite).set((_) => ctx.current.grownWithWebsite);
+  ctx.on(draftGrewCode).set((_) => ctx.current.grownWithCode);
   ctx
       .on(draftImaged)
       .set((taken) => ctx.current.imaged(taken.place, taken.image));
