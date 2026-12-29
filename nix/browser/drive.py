@@ -150,7 +150,7 @@ def recovers(port, server, *words):
 
 def titled(app, title):
     app.until(
-        "Array.from(document.querySelectorAll('flt-semantics')).some(e => "
+        "Array.from(document.querySelectorAll('h1, h2, h3, h4, h5, h6')).some(e => "
         f"e.textContent.trim() === {json.dumps(title)})",
         what=f"{title!r} as the title",
     )
