@@ -58,6 +58,14 @@ in
 
       services.nginx = {
         enable = true;
+        # One file comes so slowly that the network can change meanwhile. The server is what is slow, since
+        # what a browser has in its own buffers is not cut off.
+        appendHttpConfig = ''
+          map "$http_x_slowly $uri" $at_most {
+            default 0;
+            "~^(\S+) .*/\1$" 200;
+          }
+        '';
         virtualHosts.localhost = {
           onlySSL = true;
           sslCertificate = "${certificate}/cert.pem";
@@ -78,7 +86,14 @@ in
               ssl = true;
             }
           ];
+          # nginx has no say in how fast a server behind it sends, so it gives out such a file itself.
+          locations."@slowly" = {
+            root = "/var/lib/ownsecret-page";
+            extraConfig = "limit_rate $at_most;";
+          };
           locations."/".extraConfig = ''
+            error_page 418 = @slowly;
+            if ($at_most) { return 418; }
             grpc_pass grpc://127.0.0.1:8443;
             grpc_read_timeout 1h;
             grpc_send_timeout 1h;
@@ -148,6 +163,7 @@ in
     deploy = "${pkgs.runtimeShell} ${./browser}/deploy.sh /var/lib/ownsecret-page"
     browsing(9229, "renews", deploy, at=plain)
 
-    browsing(9231, "outlives", "ip", "address", "add", "192.0.2.1/32", "dev", "eth1")
+    for turn, file in enumerate(["start.js", "main.dart.wasm"], 1):
+        browsing(9230 + turn, "outlives", file, "ip", "address", "add", f"192.0.2.{turn}/32", "dev", "eth1")
   '';
 }

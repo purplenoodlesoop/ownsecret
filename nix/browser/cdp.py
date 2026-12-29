@@ -44,6 +44,7 @@ class App:
         self.next = 0
         self.console = []
         self.asked = {}
+        self.begun = {}
         for domain in ("Runtime", "Log", "Network", "Page"):
             self.send(f"{domain}.enable")
 
@@ -71,9 +72,15 @@ class App:
             entry = said["entry"]
             self.console.append(f"{entry['level']}: {entry['text']} {entry.get('url', '')}"[:600])
         elif event == "Network.requestWillBeSent":
-            self.asked[said["requestId"]] = [said["request"]["url"], "no answer"]
-        elif event == "Network.responseReceived" and said["requestId"] in self.asked:
-            self.asked[said["requestId"]][1] = f"{said['response']['status']}, not all of it here"
+            url = said["request"]["url"]
+            self.asked[said["requestId"]] = [url, self.begun.pop(said["requestId"], "no answer")]
+        # Of a script the other event for an answer comes only with its end. This one may come first of all.
+        elif event == "Network.responseReceivedExtraInfo":
+            state = f"{said['statusCode']}, not all of it here"
+            if said["requestId"] not in self.asked:
+                self.begun[said["requestId"]] = state
+            elif self.asked[said["requestId"]][1] == "no answer":
+                self.asked[said["requestId"]][1] = state
         elif event == "Network.loadingFinished" and said["requestId"] in self.asked:
             self.asked[said["requestId"]][1] = "here"
         elif event == "Network.loadingFailed" and said["requestId"] in self.asked:
@@ -107,14 +114,16 @@ class App:
             time.sleep(0.05)
         raise TimeoutError(what)
 
-    # The browser asks once more by itself for a file whose answer had not begun.
+    # The browser asks again by itself for a file whose answer had not begun.
     def until_begun(self, name):
         return self.until_of_files(
             lambda url, state: url.endswith(name) and "not all of it" in state, f"{name} to begin"
         )
 
-    def until_cut(self, why):
-        return self.until_of_files(lambda _, state: why in state, f"a file cut off by {why}")
+    def until_cut(self, name, why):
+        return self.until_of_files(
+            lambda url, state: url.endswith(name) and why in state, f"{name} cut off by {why}"
+        )
 
     def passkeys(self, secrets=True):
         self.send("WebAuthn.enable")
@@ -214,16 +223,13 @@ class App:
     # Another caller for the server, which lets each ask only so often. All of
     # them come from this one machine.
     def comes_from(self, address):
-        self.send("Network.setExtraHTTPHeaders", headers={"x-comes-from": address})
+        self.address = address
+        self.gets_slowly("")
 
-    def slowly(self, bytes_in_a_second):
-        self.send(
-            "Network.emulateNetworkConditions",
-            offline=False,
-            latency=0,
-            downloadThroughput=bytes_in_a_second,
-            uploadThroughput=-1,
-        )
+    # The server takes its time for the files of this name.
+    def gets_slowly(self, name):
+        headers = {"x-comes-from": self.address, "x-slowly": name}
+        self.send("Network.setExtraHTTPHeaders", headers=headers)
 
     def picture(self):
         return base64.b64decode(

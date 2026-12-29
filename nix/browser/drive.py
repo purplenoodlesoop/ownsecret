@@ -263,20 +263,19 @@ def loads(app):
     return app.js("performance.getEntriesByType('navigation').map(one => one.type)")
 
 
-# What Flutter fetches is cut off when the machine gets another address, as a
-# phone does between two networks, and Flutter then waits for it for ever.
-def outlives_another_network(port, server, *change):
+# All that the browser is fetching is cut off when the machine gets another address, as a phone does
+# between two networks, and Flutter then waits for it for ever.
+def outlives_another_network(port, server, file, *change):
     app = browser(port)
-    app.slowly(200_000)
+    app.gets_slowly(file)
     app.goes(server + "/")
-    app.until_begun("/main.dart.wasm")
+    app.until_begun("/" + file)
     subprocess.run(change, check=True)
-    cut = app.until_cut("ERR_NETWORK_CHANGED")
-    app.slowly(-1)
+    app.until_cut(file, "ERR_NETWORK_CHANGED")
+    app.gets_slowly("")
     app.boots()
     app.shows("Use the recovery phrase")
     assert loads(app) == ["reload"], loads(app)
-    print("cut off: " + cut)
 
 
 SCENARIOS = {

@@ -86,12 +86,15 @@ Option<(String, Bytes)> _fileAt[Go](String folder, Array<String> path) {
   }
 }
 
+// The one script inside the page, mobile/web/index.html. The check `page-script` says its hash.
+String _watch = "sha256-1+0qUyPGdA96SlXMjO7Y8H4w4yKRkijTOpoJwGLZF1k="
+
 // The app is all from this server and calls this server alone, so nothing else has a place in the
 // page.
 String _policy = String.join(
   [
     "default-src 'self'",
-    "script-src 'self' 'wasm-unsafe-eval'",
+    "script-src 'self' 'wasm-unsafe-eval' '${_watch}'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "worker-src 'self' blob:",

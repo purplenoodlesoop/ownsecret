@@ -21,7 +21,45 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <script src="watch.js"></script>
+  <!-- The server allows this one script inside the page, by its hash: backend/Page.kelp. -->
+  <script>
+    "use strict";
+    // The app comes in parts. A browser drops all that it is fetching when its machine changes
+    // networks, and Flutter then waits for ever and says nothing, before any code of the app has
+    // run. So the page is loaded again, a few times at most. This is in the page itself, since
+    // files of its own would be dropped with the rest.
+    (() => {
+      const TRIES = "ownsecret.tries";
+      const MOST = 3;
+      const watch = new AbortController();
+      const { signal } = watch;
+
+      const again = () => {
+        watch.abort();
+        const tries = Number(sessionStorage.getItem(TRIES));
+        if (tries >= MOST) {
+          sessionStorage.removeItem(TRIES);
+          document.body.append("OwnSecret did not load. Please load this page again.");
+          return;
+        }
+        sessionStorage.setItem(TRIES, String(tries + 1));
+        const load = () => location.reload();
+        setTimeout(
+          () => (navigator.onLine ? load() : addEventListener("online", load, { once: true })),
+          500 * 2 ** tries,
+        );
+      };
+
+      const stands = () => {
+        watch.abort();
+        sessionStorage.removeItem(TRIES);
+      };
+
+      addEventListener("unhandledrejection", again, { signal });
+      addEventListener("error", again, { signal, capture: true });
+      addEventListener("flutter-first-frame", stands, { signal });
+    })();
+  </script>
   <script src="start.js" async></script>
 </body>
 </html>

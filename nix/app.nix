@@ -109,6 +109,21 @@ in
     run = ''exec ${parts.app.linux}/bin/ownsecret "$@"'';
   };
 
+  # The server lets no other script run inside the page, and this one only as it is.
+  page-script = check {
+    tools = [
+      pkgs.openssl
+      pkgs.perl
+    ];
+    run = ''
+      script="$(bash ${./page-script.sh} ${../mobile/web/index.html})"
+      grep -Fq "\"$script\"" ${../backend/Page.kelp} || {
+        echo "backend/Page.kelp has another hash than the script in mobile/web/index.html: $script" >&2
+        exit 1
+      }
+    '';
+  };
+
   xml-check = check {
     tools = [ pkgs.libxml2 ];
     run = ''
