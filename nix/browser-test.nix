@@ -83,13 +83,17 @@ in
             grpc_read_timeout 1h;
             grpc_send_timeout 1h;
             client_max_body_size 16m;
-            grpc_set_header X-Forwarded-For $remote_addr;
+            grpc_set_header X-Forwarded-For $http_x_comes_from;
             grpc_set_header Content-Length $content_length;
           '';
         };
       };
 
       environment.systemPackages = [ drive ];
+
+      # An address that arrives while the first page loads cuts off what it fetches. That has a check of
+      # its own, `outlives`, and is to happen in no other.
+      networking.useDHCP = false;
 
       virtualisation.memorySize = 4096;
       virtualisation.cores = 2;
@@ -116,7 +120,7 @@ in
         said = driving(debugging, scenario, *rest, at=at)
         if f"{scenario}: held" not in said:
             browser = machine.execute(f"journalctl -u browser-{debugging} --no-pager")[1]
-            raise AssertionError(said + browser[-4000:])
+            raise AssertionError(f"{scenario}\n{browser[-4000:]}\n{said}")
         machine.succeed(f"systemctl stop browser-{debugging}")
         return said
 
@@ -143,5 +147,7 @@ in
 
     deploy = "${pkgs.runtimeShell} ${./browser}/deploy.sh /var/lib/ownsecret-page"
     browsing(9229, "renews", deploy, at=plain)
+
+    browsing(9231, "outlives", "ip", "address", "add", "192.0.2.1/32", "dev", "eth1")
   '';
 }

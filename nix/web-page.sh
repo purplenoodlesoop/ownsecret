@@ -25,9 +25,11 @@ sed -i.was \
   -e "s#data-build=\"\" data-at=\"\"#data-build=\"$build\" data-at=\"/$build/\"#" \
   -e "s#data-fonts=\"\"#data-fonts=\"/$fonts/\"#" \
   -e "s#src=\"start.js\"#src=\"/$build/start.js\"#" \
+  -e "s#src=\"watch.js\"#src=\"/$build/watch.js\"#" \
   index.html
 rm index.html.was
 grep -q "/$build/start.js" index.html
+grep -q "/$build/watch.js" index.html
 grep -q "data-build=\"$build\"" index.html
 grep -q "data-fonts=\"/$fonts/\"" index.html
 printf '{"build":"%s"}\n' "$build" > build.json

@@ -40,7 +40,7 @@ let
           grpc_pass grpc://127.0.0.1:8443;
           grpc_read_timeout 1h;
           client_max_body_size 16m;
-          grpc_set_header X-Forwarded-For $remote_addr;
+          grpc_set_header X-Forwarded-For $http_x_comes_from;
           grpc_set_header Content-Length $content_length;
         }
       }

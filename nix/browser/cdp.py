@@ -11,6 +11,29 @@ SEEN = f"""Array.from(document.querySelectorAll('flt-semantics, input, textarea'
   .map(e => [e.tagName, e.getAttribute('role') || '', e.getAttribute('aria-label') || '', {OWN}(e)])"""
 
 
+# How far the page came, down to Flutter's engine: it makes its view and the
+# placeholder before the app's own code runs.
+STANDS = """(async () => JSON.stringify({
+  at: location.href,
+  ready: document.readyState,
+  visible: document.visibilityState,
+  build: document.documentElement.dataset.build,
+  online: navigator.onLine,
+  loads: performance.getEntriesByType('navigation').map(one => one.type),
+  tries: sessionStorage.getItem('ownsecret.tries'),
+  workers: 'serviceWorker' in navigator
+    ? (await navigator.serviceWorker.getRegistrations()).map(one =>
+        [one.scope, (one.active || one.waiting || one.installing || {}).state])
+    : 'none here',
+  loader: !!window._flutter?.loader,
+  skwasm: !!window._flutter_skwasmInstance,
+  view: !!document.querySelector('flutter-view'),
+  placeholder: !!document.querySelector('flt-semantics-placeholder'),
+  last: performance.getEntriesByType('resource').slice(-6).map(one =>
+    [one.name.split('/').pop(), Math.round(one.startTime), Math.round(one.responseEnd), one.decodedBodySize]),
+}, null, 1))()"""
+
+
 class App:
     def __init__(self, port):
         tabs = json.load(urllib.request.urlopen(f"http://127.0.0.1:{port}/json"))
@@ -20,6 +43,9 @@ class App:
         )
         self.next = 0
         self.console = []
+        self.asked = {}
+        for domain in ("Runtime", "Log", "Network", "Page"):
+            self.send(f"{domain}.enable")
 
     def send(self, method, **params):
         self.next += 1
@@ -27,12 +53,31 @@ class App:
         self.ws.send(json.dumps({"id": mine, "method": method, "params": params}))
         while True:
             said = json.loads(self.ws.recv())
-            if said.get("method") == "Runtime.exceptionThrown":
-                self.console.append(json.dumps(said["params"]["exceptionDetails"])[:600])
+            if "method" in said:
+                self.hears(said["method"], said["params"])
             if said.get("id") == mine:
                 if "error" in said:
                     raise RuntimeError(f"{method}: {said['error']}")
                 return said.get("result", {})
+
+    # What the browser says by itself, for the report of a check that fails.
+    def hears(self, event, said):
+        if event == "Runtime.exceptionThrown":
+            self.console.append(json.dumps(said["exceptionDetails"])[:600])
+        elif event == "Runtime.consoleAPICalled":
+            words = " ".join(str(one.get("value", one.get("description"))) for one in said["args"])
+            self.console.append(f"{said['type']}: {words}"[:600])
+        elif event == "Log.entryAdded":
+            entry = said["entry"]
+            self.console.append(f"{entry['level']}: {entry['text']} {entry.get('url', '')}"[:600])
+        elif event == "Network.requestWillBeSent":
+            self.asked[said["requestId"]] = [said["request"]["url"], "no answer"]
+        elif event == "Network.responseReceived" and said["requestId"] in self.asked:
+            self.asked[said["requestId"]][1] = f"{said['response']['status']}, not all of it here"
+        elif event == "Network.loadingFinished" and said["requestId"] in self.asked:
+            self.asked[said["requestId"]][1] = "here"
+        elif event == "Network.loadingFailed" and said["requestId"] in self.asked:
+            self.asked[said["requestId"]][1] = f"failed: {said['errorText']}"
 
     def js(self, expression):
         said = self.send(
@@ -49,7 +94,24 @@ class App:
             if value:
                 return value
             time.sleep(0.5)
-        raise TimeoutError((what or expression) + "\n" + self.dump())
+        raise TimeoutError(what or expression)
+
+    # Waits for a file to be on its way, or cut off, by what the browser says.
+    def until_of_files(self, found, what, seconds=30):
+        end = time.time() + seconds
+        while time.time() < end:
+            self.js("0")
+            for url, state in self.asked.values():
+                if found(url, state):
+                    return url
+            time.sleep(0.05)
+        raise TimeoutError(what)
+
+    def until_asked(self, name):
+        return self.until_of_files(lambda url, _: url.endswith(name), f"{name} asked for")
+
+    def until_cut(self, why):
+        return self.until_of_files(lambda _, state: why in state, f"a file cut off by {why}")
 
     def passkeys(self, secrets=True):
         self.send("WebAuthn.enable")
@@ -78,8 +140,6 @@ class App:
         self.send("Page.navigate", url="about:blank")
 
     def goes(self, url):
-        self.send("Runtime.enable")
-        self.send("Page.enable")
         self.send("Page.navigate", url=url)
 
     def inserts(self, text):
@@ -90,7 +150,7 @@ class App:
         self.boots()
 
     def boots(self):
-        self.until("!!document.querySelector('flt-semantics-placeholder')", 300, what="the page booting")
+        self.until("!!document.querySelector('flt-semantics-placeholder')", what="the page booting")
         self.js("document.querySelector('flt-semantics-placeholder').click()")
         self.until("document.querySelectorAll('flt-semantics').length > 1", what="semantics")
 
@@ -146,7 +206,50 @@ class App:
                 time.sleep(0.5)
                 if self.js("window.typing.value") == text:
                     return
-        raise TimeoutError(f"typing into {label}\n" + self.dump())
+        raise TimeoutError(f"typing into {label}")
+
+    # Another caller for the server, which lets each ask only so often. All of
+    # them come from this one machine.
+    def comes_from(self, address):
+        self.send("Network.setExtraHTTPHeaders", headers={"x-comes-from": address})
+
+    def slowly(self, bytes_in_a_second):
+        self.send(
+            "Network.emulateNetworkConditions",
+            offline=False,
+            latency=0,
+            downloadThroughput=bytes_in_a_second,
+            uploadThroughput=-1,
+        )
+
+    def picture(self):
+        return base64.b64decode(
+            self.send("Page.captureScreenshot", format="jpeg", quality=30)["data"]
+        )
+
+    def report(self):
+        def tried(ask):
+            try:
+                return ask()
+            except Exception as failure:
+                return f"no answer: {failure!r}"[:300]
+
+        return "\n".join(
+            [
+                "--- the page:",
+                str(tried(lambda: self.js(STANDS))),
+                "--- on screen:",
+                self.dump(),
+                "--- the console:",
+                *self.console[-40:],
+                "--- not here of what was asked for:",
+                *[f"{url[:200]}: {state}" for url, state in self.asked.values() if state != "here"],
+                f"--- here: {sum(state == 'here' for _, state in self.asked.values())} files",
+                "--- a picture, for base64 -d:",
+                str(tried(lambda: base64.b64encode(self.picture()).decode())),
+                "---",
+            ]
+        )
 
     def shot(self, path):
         data = self.send("Page.captureScreenshot", format="png")["data"]

@@ -49,7 +49,15 @@ class WebKit(App):
         )
         self.page = self.context.new_page()
         self.console = []
+        self.asked = {}
         self.page.on("pageerror", lambda said: self.console.append(str(said)[:600]))
+        self.page.on("console", lambda said: self.console.append(f"{said.type}: {said.text}"[:600]))
+        self.page.on("request", lambda one: self.now(one, "no answer, or not all of it here"))
+        self.page.on("requestfinished", lambda one: self.now(one, "here"))
+        self.page.on("requestfailed", lambda one: self.now(one, f"failed: {one.failure}"))
+
+    def now(self, request, state):
+        self.asked[request] = [request.url, state]
 
     def js(self, expression):
         return self.page.evaluate(expression)
@@ -83,8 +91,11 @@ class WebKit(App):
     def click(self, x, y):
         self.page.mouse.click(x, y)
 
-    def dump(self):
-        return "\n".join([super().dump(), *self.console])
+    def comes_from(self, address):
+        self.context.set_extra_http_headers({"x-comes-from": address})
+
+    def picture(self):
+        return self.page.screenshot(type="jpeg", quality=30)
 
     def shot(self, path):
         self.page.screenshot(path=path)

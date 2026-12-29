@@ -2,18 +2,26 @@ import json
 import re
 import subprocess
 import sys
+import traceback
 
-from cdp import App
+import cdp
 
 NO_SECRET = "cannot give back the secret"
 
 
-def browser(at):
-    if at != "webkit":
-        return App(int(at))
-    from webkit import WebKit
+opened = []
 
-    return WebKit()
+
+def browser(at):
+    if at == "webkit":
+        from webkit import WebKit as App
+
+        app = App()
+    else:
+        app = cdp.App(int(at))
+    app.comes_from(f"198.51.100.{list(SCENARIOS).index(scenario) + 1}")
+    opened.append(app)
+    return app
 
 
 NO_ADDRESS = "An address is shaped like"
@@ -188,6 +196,8 @@ def makes_a_link(port, server, email):
 def opens_a_link(port, server, link):
     app = browser(port)
     app.open(link)
+    # An ordinary start is not taken for one that was cut off.
+    assert loads(app) == ["navigate"], loads(app)
     titled(app, "Bank")
     app.shows("Touch a card to copy it.")
     assert app.js("localStorage.getItem('ownsecret.kept')") is None
@@ -249,17 +259,45 @@ def refuses_without_a_secret(port, server, email):
     assert app.js("localStorage.getItem('ownsecret.kept')") is None
 
 
+def loads(app):
+    return app.js("performance.getEntriesByType('navigation').map(one => one.type)")
+
+
+# What Flutter fetches is cut off when the machine gets another address, as a
+# phone does between two networks, and Flutter then waits for it for ever.
+def outlives_another_network(port, server, *change):
+    app = browser(port)
+    app.slowly(200_000)
+    app.goes(server + "/")
+    app.until_asked("/main.dart.wasm")
+    subprocess.run(change, check=True)
+    cut = app.until_cut("ERR_NETWORK_CHANGED")
+    app.slowly(-1)
+    app.boots()
+    app.shows("Use the recovery phrase")
+    assert loads(app) == ["reload"], loads(app)
+    print("cut off: " + cut)
+
+
+SCENARIOS = {
+    "keeps": keeps_its_account,
+    "writes": shows_every_script,
+    "refuses": refuses_without_a_secret,
+    "recovers": recovers,
+    "links": makes_a_link,
+    "opens": opens_a_link,
+    "pastes": follows_a_pasted_link,
+    "returns": comes_back_inside_an_entry,
+    "renews": takes_up_a_new_page,
+    "outlives": outlives_another_network,
+}
+
 if __name__ == "__main__":
     scenario, port, server, *rest = sys.argv[1:]
-    {
-        "keeps": keeps_its_account,
-        "writes": shows_every_script,
-        "refuses": refuses_without_a_secret,
-        "recovers": recovers,
-        "links": makes_a_link,
-        "opens": opens_a_link,
-        "pastes": follows_a_pasted_link,
-        "returns": comes_back_inside_an_entry,
-        "renews": takes_up_a_new_page,
-    }[scenario](port, server, *rest)
+    try:
+        SCENARIOS[scenario](port, server, *rest)
+    except Exception:
+        traceback.print_exc()
+        print("\n".join(app.report() for app in opened))
+        sys.exit(1)
     print(f"{scenario}: held")

@@ -246,6 +246,7 @@ A criterion whose claim that file carries is checked on the record rather than o
 - An installed app offers a newer version that both keys have signed, and none that only one has, that is older, that is for another app or whose file differs; on a Mac left alone for ten minutes it installs it by itself, and neither there nor on Android while an entry is being changed.
 - `publish-update` run twice leaves the release as the first run did, holds no key and names none, and refuses an APK that changed under the number of one that is out.
 - In the web version a text with emoji or with Chinese, Japanese or Korean signs shows them, and nothing the page loads comes from anywhere but the server.
+- The web version starts also when a part of it was cut off on its way, as when a phone goes from one network to another: the page loads itself again, up to three times, and then says that it did not load.
 - No screen in any app asks for a master password, and no mail is sent by any part of the product.
 - The sign-in screen takes a server address and the app talks to that server; the address can be changed later, which changes nothing when the new one does not know the account; the web version asks for none; an address that is not an https URL is refused, and so is a sign-up address that is not shaped like an email.
 - Two addresses differing only in letter case are one address: the second is refused as taken at sign up, a listed address signs up when typed in another case, and an invite typed in another case reaches the account.
