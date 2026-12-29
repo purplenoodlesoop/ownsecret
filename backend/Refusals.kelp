@@ -136,6 +136,14 @@ RpcError writtenMeanwhile = _refusal(
   "This entry has been changed meanwhile. Nothing was saved; read it again and repeat."
 )
 
+RpcError noSuchVersion = _refusal(NotFound, "Nothing of this entry is kept under that version.")
+
+RpcError notDeleted = _refusal(NotFound, "This account has no such deleted entry any more.")
+
+/// An account from before keeps nothing of its entries until it has moved.
+RpcError keepsNothing =
+  _refusal(FailedPrecondition, "This account keeps no earlier versions before it has moved.")
+
 RpcError noSuchRecipient = _refusal(NotFound, "No account is registered under that address.")
 
 RpcError sharedAlready = _refusal(AlreadyExists, "That entry is already shared with that address.")

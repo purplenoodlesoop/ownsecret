@@ -7,13 +7,14 @@ import "package:ownsecret/client/model/client.dart";
 import "package:ownsecret/entries/model/grpc_vault_devices.dart";
 import "package:ownsecret/entries/model/grpc_vault_exchange.dart";
 import "package:ownsecret/entries/model/grpc_vault_links.dart";
+import "package:ownsecret/entries/model/grpc_vault_versions.dart";
 import "package:ownsecret/entries/model/vault.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart" as pb;
 import "package:ownsecret/gen/ownsecret/v1/entry.pb.dart" as pb;
 import "package:ownsecret/gen/ownsecret/v1/share.pb.dart" as pb;
 
 final class GrpcVault
-    with GrpcVaultDevices, GrpcVaultExchange, GrpcVaultLinks
+    with GrpcVaultDevices, GrpcVaultExchange, GrpcVaultLinks, GrpcVaultVersions
     implements Vault {
   const GrpcVault({required this.latest});
 
@@ -64,9 +65,12 @@ final class GrpcVault
   );
 
   @override
-  Future<void> erase(String entryId) => calling(
+  Future<void> erase(String entryId, {int keptVersion = 0}) => calling(
     (client) => client.entries.deleteEntry(
-      pb.DeleteEntryRequest(entryId: entryId),
+      pb.DeleteEntryRequest(
+        entryId: entryId,
+        keptVersion: keptVersion == 0 ? null : Int64(keptVersion),
+      ),
       options: client.unary(),
     ),
   );

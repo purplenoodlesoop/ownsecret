@@ -9,6 +9,14 @@ service Entries {
   rpc CreateEntry(CreateEntryRequest) returns (CreateEntryResponse);
   rpc UpdateEntry(UpdateEntryRequest) returns (UpdateEntryResponse);
   rpc DeleteEntry(DeleteEntryRequest) returns (DeleteEntryResponse);
+  // Keeps an entry as it stands, before it is saved over or deleted: sealed by
+  // its owner under a key of its own, which nobody else ever has.
+  rpc KeepVersion(KeepVersionRequest) returns (KeepVersionResponse);
+  // What is kept of an account's entries, without the content.
+  rpc ListVersions(ListVersionsRequest) returns (ListVersionsResponse);
+  rpc ReadVersion(ReadVersionRequest) returns (ReadVersionResponse);
+  // Brings a deleted entry back as it was kept, shared with nobody.
+  rpc RestoreEntry(RestoreEntryRequest) returns (RestoreEntryResponse);
 }
 
 message ListEntriesRequest {}
@@ -43,6 +51,47 @@ message UpdateEntryResponse {
 
 message DeleteEntryRequest {
   string entry_id = 1;
+  // The version that was kept, which has to be the one that is there. Without
+  // it the entry goes for good, with all that was kept of it.
+  uint64 kept_version = 2;
 }
 
 message DeleteEntryResponse {}
+
+message KeepVersionRequest {
+  string entry_id = 1;
+  // The one that is there.
+  uint64 version = 2;
+  bytes sealed_content = 3;
+  bytes sealed_entry_key = 4;
+}
+
+message KeepVersionResponse {}
+
+message ListVersionsRequest {
+  // Empty for all of the account.
+  string entry_id = 1;
+}
+
+message ListVersionsResponse {
+  repeated KeptVersion versions = 1;
+  repeated DeletedEntry deleted = 2;
+}
+
+message ReadVersionRequest {
+  string entry_id = 1;
+  uint64 version = 2;
+}
+
+message ReadVersionResponse {
+  KeptVersion version = 1;
+  bytes sealed_content = 2;
+}
+
+message RestoreEntryRequest {
+  string entry_id = 1;
+}
+
+message RestoreEntryResponse {
+  Entry entry = 1;
+}

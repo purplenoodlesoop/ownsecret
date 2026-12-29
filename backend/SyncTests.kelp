@@ -102,7 +102,10 @@ whatIsTakenBackReachesTheOther[Test, Go, Async]() {
   revoke(3)
   Test.assertEqual(Some(("one", True)), next(news, gone))
   _ = ann.who.call(Share.sharesInviteShare, TestServer.inviteRequest("one", bobsMail, "3"))
-  _ = ann.who.call(Entry.entriesDeleteEntry, Entry.DeleteEntryRequest(entryId = EntryId("one")))
+  _ = ann.who.call(
+    Entry.entriesDeleteEntry,
+    Entry.DeleteEntryRequest(entryId = EntryId("one"), keptVersion = 0)
+  )
   Test.assertEqual(Some(("one", True)), next(news, gone))
   ann.create("two", TestServer.text("sealed"))
   ann.invite("two", bobsMail)
@@ -170,7 +173,8 @@ aCutOffSendsTheNewKeyMaterial[Test, Go, Async]() {
         version = 2,
         sealedContent = TestServer.text("afresh"),
         entryKeys = [],
-        linkKeys = []
+        linkKeys = [],
+        kept = []
       )
     ]
   )

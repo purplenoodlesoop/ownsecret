@@ -142,7 +142,10 @@ type ResealedEntry(
   /// Empty for an entry that the device cannot open. It stays as it is.
   Bytes sealedContent,
   Array<SealedEntryKey> entryKeys,
-  Array<SealedLinkKey> linkKeys
+  Array<SealedLinkKey> linkKeys,
+  /// The keys of what is kept of this entry. One without a key is dropped. For a
+  /// deleted entry they are all there is.
+  Array<KeptVersion> kept
 )
 
 // `ResealedEntry` as it is on the wire.
@@ -152,7 +155,8 @@ type _WireResealedEntry(
   UInt64 version as "2",
   Bytes sealedContent as "3",
   Array<SealedEntryKey> entryKeys as "4",
-  Array<SealedLinkKey> linkKeys as "5"
+  Array<SealedLinkKey> linkKeys as "5",
+  Array<KeptVersion> kept as "6"
 )
 
 _WireResealedEntry _toWireResealedEntry(ResealedEntry message) {
@@ -161,7 +165,8 @@ _WireResealedEntry _toWireResealedEntry(ResealedEntry message) {
     version = message.version,
     sealedContent = message.sealedContent,
     entryKeys = message.entryKeys,
-    linkKeys = message.linkKeys
+    linkKeys = message.linkKeys,
+    kept = message.kept
   )
 }
 
@@ -174,7 +179,8 @@ ResealedEntry _ofWireResealedEntry[Fail<ProtobufError>](_WireResealedEntry wire)
     version = wire.version,
     sealedContent = wire.sealedContent,
     entryKeys = wire.entryKeys,
-    linkKeys = wire.linkKeys
+    linkKeys = wire.linkKeys,
+    kept = wire.kept
   )
 }
 
@@ -195,6 +201,118 @@ instance Value<ResealedEntry> {
 
 instance Described<ResealedEntry> {
   schema() { Schema(name = "ownsecret.v1.ResealedEntry", file = protoFile) }
+}
+
+/// An entry as it was once. Its content is bound to the version as every
+/// content is, and its key is sealed for its owner alone.
+type KeptVersion(
+  Ids.EntryId entryId,
+  UInt64 version,
+  /// When the entry was written so.
+  Int writtenAtMillis,
+  Bytes sealedEntryKey
+)
+
+// `KeptVersion` as it is on the wire.
+
+type _WireKeptVersion(
+  String entryId as "1",
+  UInt64 version as "2",
+  Int writtenAtMillis as "3",
+  Bytes sealedEntryKey as "4"
+)
+
+_WireKeptVersion _toWireKeptVersion(KeptVersion message) {
+  _WireKeptVersion(
+    entryId = message.entryId.toText(),
+    version = message.version,
+    writtenAtMillis = message.writtenAtMillis,
+    sealedEntryKey = message.sealedEntryKey
+  )
+}
+
+KeptVersion _ofWireKeptVersion[Fail<ProtobufError>](_WireKeptVersion wire) {
+  KeptVersion(
+    entryId = Protobuf.textOf(
+      "KeptVersion.entry_id",
+      Protobuf.required("KeptVersion.entry_id", wire.entryId)
+    ),
+    version = wire.version,
+    writtenAtMillis = wire.writtenAtMillis,
+    sealedEntryKey = wire.sealedEntryKey
+  )
+}
+
+instance Protobuf.Message<KeptVersion> {
+  toBytes(message) { Protobuf.encode(message._toWireKeptVersion()) },
+  fromBytes(bytes) { _ofWireKeptVersion(Protobuf.decode(bytes)) }
+}
+
+instance Value<KeptVersion> {
+  toWire(message, encoding) { message._toWireKeptVersion().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireKeptVersion(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireKeptVersion().toFields(format) },
+  fromFields(fields, format, depth) { _ofWireKeptVersion(Value.fromFields(fields, format, depth)) }
+}
+
+instance Described<KeptVersion> {
+  schema() { Schema(name = "ownsecret.v1.KeptVersion", file = protoFile) }
+}
+
+type DeletedEntry(
+  Ids.EntryId entryId,
+  /// The version that comes back.
+  UInt64 version,
+  Int deletedAtMillis,
+  Int goneAtMillis
+)
+
+// `DeletedEntry` as it is on the wire.
+
+type _WireDeletedEntry(
+  String entryId as "1",
+  UInt64 version as "2",
+  Int deletedAtMillis as "3",
+  Int goneAtMillis as "4"
+)
+
+_WireDeletedEntry _toWireDeletedEntry(DeletedEntry message) {
+  _WireDeletedEntry(
+    entryId = message.entryId.toText(),
+    version = message.version,
+    deletedAtMillis = message.deletedAtMillis,
+    goneAtMillis = message.goneAtMillis
+  )
+}
+
+DeletedEntry _ofWireDeletedEntry[Fail<ProtobufError>](_WireDeletedEntry wire) {
+  DeletedEntry(
+    entryId = Protobuf.textOf(
+      "DeletedEntry.entry_id",
+      Protobuf.required("DeletedEntry.entry_id", wire.entryId)
+    ),
+    version = wire.version,
+    deletedAtMillis = wire.deletedAtMillis,
+    goneAtMillis = wire.goneAtMillis
+  )
+}
+
+instance Protobuf.Message<DeletedEntry> {
+  toBytes(message) { Protobuf.encode(message._toWireDeletedEntry()) },
+  fromBytes(bytes) { _ofWireDeletedEntry(Protobuf.decode(bytes)) }
+}
+
+instance Value<DeletedEntry> {
+  toWire(message, encoding) { message._toWireDeletedEntry().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireDeletedEntry(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireDeletedEntry().toFields(format) },
+  fromFields(fields, format, depth) { _ofWireDeletedEntry(Value.fromFields(fields, format, depth)) }
+}
+
+instance Described<DeletedEntry> {
+  schema() { Schema(name = "ownsecret.v1.DeletedEntry", file = protoFile) }
 }
 
 type HeldEntry(Ids.EntryId entryId, Bytes sealedEntryKey, Bytes sealedName)
@@ -513,33 +631,39 @@ ProtoFile protoFile = ProtoFile(
     bhIoChBvd25lcl9hY2NvdW50X2lkGAggASgJUg5vd25lckFjY291bnRJZCJ2ChFTZWFsZWRLZXlNYXRlcmlhbBIbCglk
     ZXZpY2VfaWQYASABKAlSCGRldmljZUlkEi4KE3NlYWxlZF9rZXlfbWF0ZXJpYWwYAiABKAxSEXNlYWxlZEtleU1hdGVy
     aWFsEhQKBXZvdWNoGAMgASgMUgV2b3VjaCJQCg5TZWFsZWRFbnRyeUtleRIUCgVlbWFpbBgBIAEoCVIFZW1haWwSKAoQ
-    c2VhbGVkX2VudHJ5X2tleRgCIAEoDFIOc2VhbGVkRW50cnlLZXki4gEKDVJlc2VhbGVkRW50cnkSGQoIZW50cnlfaWQY
+    c2VhbGVkX2VudHJ5X2tleRgCIAEoDFIOc2VhbGVkRW50cnlLZXkikQIKDVJlc2VhbGVkRW50cnkSGQoIZW50cnlfaWQY
     ASABKAlSB2VudHJ5SWQSGAoHdmVyc2lvbhgCIAEoBFIHdmVyc2lvbhIlCg5zZWFsZWRfY29udGVudBgDIAEoDFINc2Vh
     bGVkQ29udGVudBI7CgplbnRyeV9rZXlzGAQgAygLMhwub3duc2VjcmV0LnYxLlNlYWxlZEVudHJ5S2V5UgllbnRyeUtl
-    eXMSOAoJbGlua19rZXlzGAUgAygLMhsub3duc2VjcmV0LnYxLlNlYWxlZExpbmtLZXlSCGxpbmtLZXlzInEKCUhlbGRF
-    bnRyeRIZCghlbnRyeV9pZBgBIAEoCVIHZW50cnlJZBIoChBzZWFsZWRfZW50cnlfa2V5GAIgASgMUg5zZWFsZWRFbnRy
-    eUtleRIfCgtzZWFsZWRfbmFtZRgDIAEoDFIKc2VhbGVkTmFtZSK5AgoKSW52aXRhdGlvbhIZCghlbnRyeV9pZBgBIAEo
-    CVIHZW50cnlJZBIdCgpmcm9tX2VtYWlsGAIgASgJUglmcm9tRW1haWwSHwoLc2VhbGVkX25hbWUYAyABKAxSCnNlYWxl
-    ZE5hbWUSKAoQc2VhbGVkX2VudHJ5X2tleRgEIAEoDFIOc2VhbGVkRW50cnlLZXkSKgoRaW52aXRlZF9hdF9taWxsaXMY
-    BSABKANSD2ludml0ZWRBdE1pbGxpcxIqChFmcm9tX2lkZW50aXR5X2tleRgGIAEoDFIPZnJvbUlkZW50aXR5S2V5EikK
-    EHNoYXJlX2NvbW1pdG1lbnQYByABKAxSD3NoYXJlQ29tbWl0bWVudBIjCg1zaGFyZV9vcGVuaW5nGAggASgMUgxzaGFy
-    ZU9wZW5pbmci+gEKCVJlY2lwaWVudBIUCgVlbWFpbBgBIAEoCVIFZW1haWwSKAoQc2hhcmVkX2F0X21pbGxpcxgCIAEo
-    A1IOc2hhcmVkQXRNaWxsaXMSGgoIYWNjZXB0ZWQYAyABKAhSCGFjY2VwdGVkEh8KC2FjY291bnRfa2V5GAQgASgMUgph
-    Y2NvdW50S2V5EiEKDGlkZW50aXR5X2tleRgFIAEoDFILaWRlbnRpdHlLZXkSKgoRYWNjb3VudF9rZXlfcHJvb2YYBiAB
-    KAxSD2FjY291bnRLZXlQcm9vZhIhCgxzaGFyZV9hbnN3ZXIYByABKAxSC3NoYXJlQW5zd2VyIv8BCgtKb2luUmVxdWVz
-    dBImCg9qb2luX3JlcXVlc3RfaWQYASABKAlSDWpvaW5SZXF1ZXN0SWQSLwoGZGV2aWNlGAIgASgLMhcub3duc2VjcmV0
-    LnYxLk5ld0RldmljZVIGZGV2aWNlEioKEWV4cGlyZXNfYXRfbWlsbGlzGAQgASgDUg9leHBpcmVzQXRNaWxsaXMSJwoP
-    am9pbl9jb21taXRtZW50GAUgASgMUg5qb2luQ29tbWl0bWVudBIhCgxqb2luX29wZW5pbmcYBiABKAxSC2pvaW5PcGVu
-    aW5nEh8KC2pvaW5fYW5zd2VyGAcgASgMUgpqb2luQW5zd2VyIlMKD0FjY291bnRJZGVudGl0eRIfCgtzaWduaW5nX2tl
-    eRgBIAEoDFIKc2lnbmluZ0tleRIfCgtzZWFsaW5nX2tleRgCIAEoDFIKc2VhbGluZ0tleSJCCg5TZWFsZWRDb250YWN0
-    cxIYCgd2ZXJzaW9uGAEgASgEUgd2ZXJzaW9uEhYKBnNlYWxlZBgCIAEoDFIGc2VhbGVkImoKBExpbmsSFwoHbGlua19p
-    ZBgBIAEoCVIGbGlua0lkEiQKDm1hZGVfYXRfbWlsbGlzGAIgASgDUgxtYWRlQXRNaWxsaXMSIwoNc2VhbGVkX3NlY3Jl
-    dBgDIAEoDFIMc2VhbGVkU2VjcmV0IlIKDVNlYWxlZExpbmtLZXkSFwoHbGlua19pZBgBIAEoCVIGbGlua0lkEigKEHNl
-    YWxlZF9lbnRyeV9rZXkYAiABKAxSDnNlYWxlZEVudHJ5S2V5KnsKC0pvaW5PdXRjb21lEhwKGEpPSU5fT1VUQ09NRV9V
-    TlNQRUNJRklFRBAAEhgKFEpPSU5fT1VUQ09NRV9SRUZVU0VEEAESGgoWSk9JTl9PVVRDT01FX0NBTkNFTExFRBACEhgK
-    FEpPSU5fT1VUQ09NRV9FWFBJUkVEEAMqpwEKE0FkZHJlc3NBdmFpbGFiaWxpdHkSJAogQUREUkVTU19BVkFJTEFCSUxJ
-    VFlfVU5TUEVDSUZJRUQQABIiCh5BRERSRVNTX0FWQUlMQUJJTElUWV9BVkFJTEFCTEUQARIeChpBRERSRVNTX0FWQUlM
-    QUJJTElUWV9UQUtFThACEiYKIkFERFJFU1NfQVZBSUxBQklMSVRZX05PVF9QRVJNSVRURUQQA2IGcHJvdG8z
+    eXMSOAoJbGlua19rZXlzGAUgAygLMhsub3duc2VjcmV0LnYxLlNlYWxlZExpbmtLZXlSCGxpbmtLZXlzEi0KBGtlcHQY
+    BiADKAsyGS5vd25zZWNyZXQudjEuS2VwdFZlcnNpb25SBGtlcHQimAEKC0tlcHRWZXJzaW9uEhkKCGVudHJ5X2lkGAEg
+    ASgJUgdlbnRyeUlkEhgKB3ZlcnNpb24YAiABKARSB3ZlcnNpb24SKgoRd3JpdHRlbl9hdF9taWxsaXMYAyABKANSD3dy
+    aXR0ZW5BdE1pbGxpcxIoChBzZWFsZWRfZW50cnlfa2V5GAQgASgMUg5zZWFsZWRFbnRyeUtleSKVAQoMRGVsZXRlZEVu
+    dHJ5EhkKCGVudHJ5X2lkGAEgASgJUgdlbnRyeUlkEhgKB3ZlcnNpb24YAiABKARSB3ZlcnNpb24SKgoRZGVsZXRlZF9h
+    dF9taWxsaXMYAyABKANSD2RlbGV0ZWRBdE1pbGxpcxIkCg5nb25lX2F0X21pbGxpcxgEIAEoA1IMZ29uZUF0TWlsbGlz
+    InEKCUhlbGRFbnRyeRIZCghlbnRyeV9pZBgBIAEoCVIHZW50cnlJZBIoChBzZWFsZWRfZW50cnlfa2V5GAIgASgMUg5z
+    ZWFsZWRFbnRyeUtleRIfCgtzZWFsZWRfbmFtZRgDIAEoDFIKc2VhbGVkTmFtZSK5AgoKSW52aXRhdGlvbhIZCghlbnRy
+    eV9pZBgBIAEoCVIHZW50cnlJZBIdCgpmcm9tX2VtYWlsGAIgASgJUglmcm9tRW1haWwSHwoLc2VhbGVkX25hbWUYAyAB
+    KAxSCnNlYWxlZE5hbWUSKAoQc2VhbGVkX2VudHJ5X2tleRgEIAEoDFIOc2VhbGVkRW50cnlLZXkSKgoRaW52aXRlZF9h
+    dF9taWxsaXMYBSABKANSD2ludml0ZWRBdE1pbGxpcxIqChFmcm9tX2lkZW50aXR5X2tleRgGIAEoDFIPZnJvbUlkZW50
+    aXR5S2V5EikKEHNoYXJlX2NvbW1pdG1lbnQYByABKAxSD3NoYXJlQ29tbWl0bWVudBIjCg1zaGFyZV9vcGVuaW5nGAgg
+    ASgMUgxzaGFyZU9wZW5pbmci+gEKCVJlY2lwaWVudBIUCgVlbWFpbBgBIAEoCVIFZW1haWwSKAoQc2hhcmVkX2F0X21p
+    bGxpcxgCIAEoA1IOc2hhcmVkQXRNaWxsaXMSGgoIYWNjZXB0ZWQYAyABKAhSCGFjY2VwdGVkEh8KC2FjY291bnRfa2V5
+    GAQgASgMUgphY2NvdW50S2V5EiEKDGlkZW50aXR5X2tleRgFIAEoDFILaWRlbnRpdHlLZXkSKgoRYWNjb3VudF9rZXlf
+    cHJvb2YYBiABKAxSD2FjY291bnRLZXlQcm9vZhIhCgxzaGFyZV9hbnN3ZXIYByABKAxSC3NoYXJlQW5zd2VyIv8BCgtK
+    b2luUmVxdWVzdBImCg9qb2luX3JlcXVlc3RfaWQYASABKAlSDWpvaW5SZXF1ZXN0SWQSLwoGZGV2aWNlGAIgASgLMhcu
+    b3duc2VjcmV0LnYxLk5ld0RldmljZVIGZGV2aWNlEioKEWV4cGlyZXNfYXRfbWlsbGlzGAQgASgDUg9leHBpcmVzQXRN
+    aWxsaXMSJwoPam9pbl9jb21taXRtZW50GAUgASgMUg5qb2luQ29tbWl0bWVudBIhCgxqb2luX29wZW5pbmcYBiABKAxS
+    C2pvaW5PcGVuaW5nEh8KC2pvaW5fYW5zd2VyGAcgASgMUgpqb2luQW5zd2VyIlMKD0FjY291bnRJZGVudGl0eRIfCgtz
+    aWduaW5nX2tleRgBIAEoDFIKc2lnbmluZ0tleRIfCgtzZWFsaW5nX2tleRgCIAEoDFIKc2VhbGluZ0tleSJCCg5TZWFs
+    ZWRDb250YWN0cxIYCgd2ZXJzaW9uGAEgASgEUgd2ZXJzaW9uEhYKBnNlYWxlZBgCIAEoDFIGc2VhbGVkImoKBExpbmsS
+    FwoHbGlua19pZBgBIAEoCVIGbGlua0lkEiQKDm1hZGVfYXRfbWlsbGlzGAIgASgDUgxtYWRlQXRNaWxsaXMSIwoNc2Vh
+    bGVkX3NlY3JldBgDIAEoDFIMc2VhbGVkU2VjcmV0IlIKDVNlYWxlZExpbmtLZXkSFwoHbGlua19pZBgBIAEoCVIGbGlu
+    a0lkEigKEHNlYWxlZF9lbnRyeV9rZXkYAiABKAxSDnNlYWxlZEVudHJ5S2V5KnsKC0pvaW5PdXRjb21lEhwKGEpPSU5f
+    T1VUQ09NRV9VTlNQRUNJRklFRBAAEhgKFEpPSU5fT1VUQ09NRV9SRUZVU0VEEAESGgoWSk9JTl9PVVRDT01FX0NBTkNF
+    TExFRBACEhgKFEpPSU5fT1VUQ09NRV9FWFBJUkVEEAMqpwEKE0FkZHJlc3NBdmFpbGFiaWxpdHkSJAogQUREUkVTU19B
+    VkFJTEFCSUxJVFlfVU5TUEVDSUZJRUQQABIiCh5BRERSRVNTX0FWQUlMQUJJTElUWV9BVkFJTEFCTEUQARIeChpBRERS
+    RVNTX0FWQUlMQUJJTElUWV9UQUtFThACEiYKIkFERFJFU1NfQVZBSUxBQklMSVRZX05PVF9QRVJNSVRURUQQA2IGcHJv
+    dG8z
     """,
   imports = []
 )

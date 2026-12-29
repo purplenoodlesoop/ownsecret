@@ -4,6 +4,7 @@ import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/app/widget/confirm.dart";
 import "package:ownsecret/entries/model/entry.dart";
 import "package:ownsecret/entries/store/writes.dart";
+import "package:ownsecret/undo/store/kept_days.dart";
 
 extension LettingGo on VaultEntry {
   Future<bool> asksToLetGo(BuildContext context) => shared
@@ -19,9 +20,12 @@ extension LettingGo on VaultEntry {
           title: "Delete this entry?",
           question:
               "$title goes from this account and from everyone it is shared "
-              "with.",
+              "with.${_comingBack(Caffeine.of(context).read(keptDays))}",
           act: "Delete",
         );
+
+  static String _comingBack(int days) =>
+      days == 0 ? "" : " For $days days it can be brought back, under “You”.";
 
   void letGo(EventSource scope) =>
       shared ? shareDropped(scope, entryId) : entryDeleted(scope, entryId);

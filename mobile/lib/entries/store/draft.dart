@@ -58,7 +58,9 @@ final draft = Store<EntryDraft>.accum((ctx) {
 
   ctx.on(entryKept).parallel((kept) async* {
     if (kept.entryId == ctx.read(openEntryId)) {
-      yield (now) => now.keptAs(kept.content);
+      yield (now) => now.changed || now.content == kept.content
+          ? now.keptAs(kept.content)
+          : EntryDraft.of(kept.content, loads: now.loads + 1);
     }
   });
 

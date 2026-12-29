@@ -292,7 +292,8 @@ Contract.CutOffDeviceRequest everything[Trying](Who who) {
         ]
       } else {
         []
-      }
+      },
+      kept = []
     )),
     held = invitations.map((one) -> Wire.HeldEntry(
       entryId = one.entryId,

@@ -17,6 +17,7 @@ import "package:ownsecret/entries/widget/letting_go.dart";
 import "package:ownsecret/entries/widget/notices.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
+import "package:ownsecret/undo/store/kept_days.dart";
 
 class ReadingPage extends StatelessWidget {
   const ReadingPage({super.key});
@@ -35,9 +36,25 @@ class ReadingPage extends StatelessWidget {
         SliverToBoxAdapter(
           child: isRead ? const EntryCards() : const Working(),
         ),
+        if (!shared && context.state(keptDays) > 0)
+          const SliverToBoxAdapter(child: _Earlier()),
       ],
     );
   }
+}
+
+class _Earlier extends StatelessWidget {
+  const _Earlier();
+
+  @override
+  Widget build(BuildContext context) => QuietButton(
+    label: "Earlier versions",
+    onPressed: () => unawaited(
+      context.router.push(
+        HistoryRoute(entryId: Caffeine.of(context).read(openEntryId)),
+      ),
+    ),
+  );
 }
 
 class _Change extends StatelessWidget {

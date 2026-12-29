@@ -1,5 +1,4 @@
 import "dart:io";
-import "dart:typed_data";
 
 import "package:caffeine/caffeine.dart";
 import "package:flutter/foundation.dart";
@@ -12,7 +11,6 @@ import "package:ownsecret/update/store/calm.dart";
 import "package:ownsecret/update/store/updates_device.dart";
 
 import "fake/harness.dart";
-import "fake/screens.dart";
 import "support_screens_entry.dart";
 
 final class Machine {

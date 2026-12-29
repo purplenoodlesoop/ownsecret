@@ -67,7 +67,8 @@ Array<Told> revoke[Stored, Fail<RpcError>](AccountId owner, RevokeLinkRequest re
       version = request.version,
       sealedContent = request.sealedContent,
       entryKeys = request.entryKeys,
-      linkKeys = request.linkKeys
+      linkKeys = request.linkKeys,
+      kept = []
     ),
     now
   )

@@ -343,7 +343,8 @@ Wire.ResealedEntry resealed(String entry, UInt64 version) {
     } else {
       []
     },
-    linkKeys = []
+    linkKeys = [],
+    kept = []
   )
 }
 

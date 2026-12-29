@@ -39,6 +39,9 @@ final class FakeEntries extends EntriesServiceBase {
       request,
     );
     final held = (account.email, request.entryId);
+    if (world.deleted.containsKey(held)) {
+      world.forgetVersions(held);
+    }
     final known = world.entries[held];
     if (known != null) {
       return CreateEntryResponse(entry: world.asOwned(held, known));
@@ -101,7 +104,66 @@ final class FakeEntries extends EntriesServiceBase {
     final held = (account.email, request.entryId);
     world
       ..owns(held)
+      ..keepDeleted(held, request.keptVersion.toInt())
       ..eraseEntry(held);
     return DeleteEntryResponse();
+  }
+
+  @override
+  Future<KeepVersionResponse> keepVersion(
+    ServiceCall call,
+    KeepVersionRequest request,
+  ) async {
+    final (account, _) = await world.caller(
+      call,
+      "/ownsecret.v1.Entries/KeepVersion",
+      request,
+    );
+    world.keepVersion((account.email, request.entryId), request);
+    return KeepVersionResponse();
+  }
+
+  @override
+  Future<ListVersionsResponse> listVersions(
+    ServiceCall call,
+    ListVersionsRequest request,
+  ) async {
+    final (account, _) = await world.caller(
+      call,
+      "/ownsecret.v1.Entries/ListVersions",
+      request,
+    );
+    return world.versionsFor(account.email, request.entryId);
+  }
+
+  @override
+  Future<ReadVersionResponse> readVersion(
+    ServiceCall call,
+    ReadVersionRequest request,
+  ) async {
+    final (account, _) = await world.caller(
+      call,
+      "/ownsecret.v1.Entries/ReadVersion",
+      request,
+    );
+    return world.versionAt((
+      account.email,
+      request.entryId,
+    ), request.version.toInt());
+  }
+
+  @override
+  Future<RestoreEntryResponse> restoreEntry(
+    ServiceCall call,
+    RestoreEntryRequest request,
+  ) async {
+    final (account, _) = await world.caller(
+      call,
+      "/ownsecret.v1.Entries/RestoreEntry",
+      request,
+    );
+    final held = (account.email, request.entryId);
+    world.restore(held);
+    return RestoreEntryResponse(entry: world.asOwned(held, world.owns(held)));
   }
 }

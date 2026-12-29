@@ -102,7 +102,8 @@ Array<Told> revoke[Stored, Fail<RpcError>](
       version = request.version,
       sealedContent = request.sealedContent,
       entryKeys = request.entryKeys,
-      linkKeys = request.linkKeys
+      linkKeys = request.linkKeys,
+      kept = []
     ),
     now
   )

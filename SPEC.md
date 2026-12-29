@@ -34,7 +34,7 @@ Told no address to listen on, the server listens on the machine it runs on and n
 
 Whoever runs the server can read nothing of the entries it holds: entry contents are encrypted on the device, and the server stores only ciphertext and what it needs to route it. The web version is the one place the server is taken at its word: the page a browser runs is served from the server's own address, so a server serving a page of its own reads whatever a browser opens with it — an account's entries in a signed-in browser, and an entry whose link is opened. The recovery phrase never reaches the server.
 
-Entry contents are the whole of what is protected, and the web version trusts the server for the page it serves. The server sees how many entries an account has and when each of them changes, which accounts an entry is shared with, and the addresses of the accounts it holds; and it can withhold anything it holds from anyone. What a device keeps of its keys is guarded by the store its own platform gives it, and those stores are not equally strong: the phones hold them behind the credential in hardware, the desktops give less than that, and a browser gives less than any of them. What an entry shows on screen does not leave the app by the platform's own hand either, wherever the platform offers to withhold it: a screenshot, a screen recording and the picture the system keeps to show the app among what is running hold nothing of the app's screens. Where filling in is turned on, a device keeps a second sealed copy of what can be filled in, and Apple's systems hold the domains and user names of those entries in a list of their own, as `## Filling in` says. The product's own documentation says exactly that, names which platform gives which, and claims nothing more.
+Entry contents are the whole of what is protected, and the web version trusts the server for the page it serves. The server sees how many entries an account has and when each of them changes, how many earlier versions and deleted entries are kept, which accounts an entry is shared with, and the addresses of the accounts it holds; and it can withhold anything it holds from anyone. What a device keeps of its keys is guarded by the store its own platform gives it, and those stores are not equally strong: the phones hold them behind the credential in hardware, the desktops give less than that, and a browser gives less than any of them. What an entry shows on screen does not leave the app by the platform's own hand either, wherever the platform offers to withhold it: a screenshot, a screen recording and the picture the system keeps to show the app among what is running hold nothing of the app's screens. Where filling in is turned on, a device keeps a second sealed copy of what can be filled in, and Apple's systems hold the domains and user names of those entries in a list of their own, as `## Filling in` says. The product's own documentation says exactly that, names which platform gives which, and claims nothing more.
 
 ## An untrusted server
 
@@ -76,6 +76,7 @@ Whoever copies the server's database today may have a quantum computer later. So
 | Purpose and context | `entry-key`, `entry-name` and `export-key` with the entry's id, `link-secret` with the link's, `key-material` and `kept-session` with nothing |
 | Entry key, before it is sealed | `2` \| 32 bytes, or `1` \| 32 bytes for one that is or was sealed in the former form |
 | Entry | nonce (24) \| XChaCha20-Poly1305 under it, bound to `T("entry-seal", owner, entry id, version)`; in an export to `T("export-seal", entry id)` |
+| An earlier version of an entry, or a deleted one | nonce (24) \| XChaCha20-Poly1305 of what the entry held, under an entry key of its own marked `2`, bound to `T("entry-seal", owner, entry id, version)` with the version it had; the key is what the account keeps for itself, with the purpose `entry-key` and the entry's id |
 | Contacts | the same under `KDF(account seed, "contacts", "")`, bound to `T("contacts", account id, version)` |
 | Key material | `2` \| account seed (32) \| count (8) \| identity key \| the phrase's sealing key \| former seed (32, zeros for none) \| signature over `T("key-material", …)` of these five |
 | Account key's proof, recovery | signatures over `T("account-key-proof", identity key, account's sealing key)` and `T("recovery", challenge, device's sealing key, its signing key)` |
@@ -137,9 +138,24 @@ A text value is masked, and readable only while its field is being edited or its
 
 Generation offers a length on a slider from 4 to 32, preset to 12, and independent switches for symbols, numbers and uppercase, all on to start; lowercase is always included. It shows a candidate in the clear that can be re-rolled, and writes into the field only when the candidate is accepted.
 
-Changes to an entry are saved explicitly, by a control that is greyed out while the entry holds nothing unsaved, and leaving an entry with unsaved changes warns first, offering to stay or to leave and lose them. An entry can be deleted, and so can a single field; either is confirmed before it happens, by the gesture each platform makes natural.
+Changes to an entry are saved explicitly, by a control that is greyed out while the entry holds nothing unsaved, and leaving an entry with unsaved changes warns first, offering to stay or to leave and lose them. An entry can be deleted, and so can a single field; either is confirmed before it happens, by the gesture each platform makes natural. The question says for how long a deleted entry can be brought back.
 
 A search over the whole list matches entry names and field keys — never values, and there is no search inside an entry. It matches any part of a name or key and ignores case. A search holding text carries a control that empties it, which puts the whole list back.
+
+## Undo
+
+What an entry was before a save can be seen and brought back, and a deleted entry comes back for 30 days. Its owner has both on every device of the account, as long as the server can be reached: from the open entry its earlier versions, each under the moment it was written, and from "You" the entries deleted lately, each with the days it has left. A version opens as an entry does, and what brings it back is a save like any other, so that what stood before it is kept in turn. An entry that comes back is as it was, with its earlier versions, and shared with nobody. The last ten versions of an entry are kept; whatever seals an entry afresh without changing it makes none.
+
+The device that saves or deletes first seals the entry as it stands once more, under a key made for this version alone, and gives it to the server with that key sealed as every key that an account keeps for itself is. So:
+
+1. Whoever an entry is shared with, whoever has a link to it and whoever gets either later sees the entry as it is and nothing of what it was, even together with a server that hands them everything it has: the key they have never opened a version.
+2. A version is bound to its entry, its owner and its number as every content is, so none can be passed off as another. When it was written is the server's word and no more.
+3. The server learns how many versions there are, how large each is, when they were kept and when an entry was deleted. A server that does not keep its promise can forget a version early, or keep it longer than it says; it has always been able to keep what it was sent.
+4. A cut-off seals the keys of all versions and deleted entries to the account's new keys, in the same step as the entries. Their contents stay, since the device that is cut off could read them before. The server writes nothing when a version is missing among what it is sent.
+
+The server keeps a version only when its number is that of the entry as it is, and deletes an entry into the 30 days only when that very version was kept; otherwise it answers as to a save made from an older state, and the device reads again and repeats. What was deleted 30 days ago is taken away at the next call that touches any such thing. A new entry under the id of a deleted one, as an import may bring it, begins without what was kept of the other. An export holds the entries as they are and no versions.
+
+An app from before on a server of now keeps no versions, and an entry it deletes goes for good with all its versions, as that app has told its user. When it cuts a device off, the versions go, because it cannot seal them. This app on a server from before says nothing of versions, and deletes as before. An account that has not moved to keys of the present form keeps none until it has.
 
 ## Live sync
 
@@ -285,6 +301,11 @@ A criterion whose claim that file carries is checked on the record rather than o
 - Leaving an entry that has been changed but not saved warns, and the warning can be answered either by staying or by leaving with the change lost.
 - Cancelling a confirmation — a deletion, a device cut off, a share revoked, a link revoked, an invitation declined, a shared entry dropped — leaves things as they were.
 - Deleting a field leaves the entry's other fields; deleting an entry removes it.
+- After an entry was saved over, what it held before opens on every device of its owner and can be brought back; bringing it back keeps what it replaces.
+- A deleted entry leaves everybody who had it at once, and for 30 days its owner can bring it back with its earlier versions, shared with nobody; after that the server holds nothing of it.
+- No key that a recipient or a link has or gets opens an earlier version of the entry, whatever the server hands them.
+- After a device is cut off, the earlier versions and the deleted entries of the account still open on those that remain, and their keys no more with what the device that was cut off knew.
+- An app from before saves, deletes, shares and cuts off on a server that keeps versions as it always did, and this app does all of that on a server that keeps none.
 - Searching on a fragment from the middle of a name or of a field key, in the other case, lists that entry; an entry matching only in a value is never listed.
 - A search holding text offers a control that empties it, and using it lists everything again.
 - With one account signed in on two devices, an edit or a deletion made on one is visible on the other without touching it.

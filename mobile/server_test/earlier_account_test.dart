@@ -10,6 +10,7 @@ import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/client/model/client.dart";
 import "package:ownsecret/client/model/prover.dart";
 import "package:ownsecret/client/store/client.dart";
+import "package:ownsecret/client/store/connection.dart";
 import "package:ownsecret/contacts/model/contacts_held.dart";
 import "package:ownsecret/contacts/store/contacts.dart";
 import "package:ownsecret/devices/model/cut_off.dart";
@@ -26,6 +27,8 @@ import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/share/model/share.dart";
 import "package:ownsecret/share/store/shares.dart";
+import "package:ownsecret/undo/model/undo.dart";
+import "package:ownsecret/undo/store/open_version.dart";
 import "package:ownsecret/unlock/model/platform_credential.dart";
 
 import "../test/fake/device_store.dart";
@@ -302,5 +305,40 @@ void main() {
     await second.untilNamed({"Car"});
     expect(second.holding.material, carl.holding.material);
     expect(second.sealedKeyOf("Car").isPresent, isTrue);
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test("an earlier version and a deleted entry come back, also after a "
+      "device was cut off", () async {
+    final eve = server.device(21);
+    final phrase = await eve.scope.signUpWith("eve@example.org");
+    final other = server.device(22);
+    await other.scope.joinAs(eve.scope, "eve@example.org");
+    final before = "Car".named("Code", "1234");
+    final after = "Car".named("Code", "5678");
+    final car = await eve.saved(before, 72);
+    final bike = await eve.saved("Bike".named("Lock", "4719"), 73);
+    entrySaved(eve.scope, (entryId: car, content: after));
+    await other.untilListed((held) => held.any((one) => one.content == after));
+    entryDeleted(other.scope, bike);
+    await eve.untilListed((held) => held.length == 1);
+
+    eve.scope.cutOffWith(other.holding.account.deviceId, phrase.text);
+    await eve.scope.until<CutOff, CutOffWorking>(cutOff);
+    await eve.scope.until<CutOff, CutOffNone>(cutOff);
+    await other.scope.until<Session, SessionSignedOut>(session);
+
+    final kept = await eve.scope.read(vault)!.versions();
+    expect(kept.versions.map((one) => (one.entryId, one.version.toInt())), {
+      (car, 1),
+      (bike, 1),
+    });
+    expect(
+      await eve.scope.versionOpened(car, 1),
+      isA<VersionOpened>().having((it) => it.content, "content", before),
+    );
+    entryRestored(eve.scope, bike);
+    await eve.untilNamed({"Car", "Bike"});
+    entrySaved(eve.scope, (entryId: car, content: before));
+    await eve.untilListed((held) => held.any((one) => one.content == before));
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

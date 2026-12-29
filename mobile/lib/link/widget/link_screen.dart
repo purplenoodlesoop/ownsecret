@@ -74,7 +74,9 @@ class _Opened extends StatelessWidget {
       },
     ),
     child: const CardPage.slivers(
-      slivers: [SliverToBoxAdapter(child: EntryCards(isInAccount: false))],
+      slivers: [
+        SliverToBoxAdapter(child: EntryCards(under: EntryCards.byHand)),
+      ],
     ),
   );
 }

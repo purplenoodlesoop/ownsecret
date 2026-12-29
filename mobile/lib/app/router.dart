@@ -8,6 +8,9 @@ import "package:ownsecret/fill/widget/filling_screen.dart";
 import "package:ownsecret/phrase/widget/phrase_check_screen.dart";
 import "package:ownsecret/server/widget/server_screen.dart";
 import "package:ownsecret/share/widget/shares_screen.dart";
+import "package:ownsecret/undo/widget/deleted_screen.dart";
+import "package:ownsecret/undo/widget/history_screen.dart";
+import "package:ownsecret/undo/widget/version_screen.dart";
 import "package:ownsecret/you/widget/you_screen.dart";
 
 part "router.gr.dart";
@@ -30,5 +33,11 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: ServerRoute.page, path: "/server"),
     AutoRoute(page: EntryRoute.page, path: "/entries/:entryId"),
     AutoRoute(page: SharesRoute.page, path: "/entries/:entryId/shares"),
+    AutoRoute(page: HistoryRoute.page, path: "/entries/:entryId/versions"),
+    AutoRoute(
+      page: VersionRoute.page,
+      path: "/entries/:entryId/versions/:version",
+    ),
+    AutoRoute(page: DeletedRoute.page, path: "/deleted"),
   ];
 }

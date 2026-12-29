@@ -129,6 +129,11 @@ The server sees how many entries an account has and when each of them changes,
 which accounts an entry is shared with, and the addresses of the accounts it
 holds. It can withhold anything it holds from anyone.
 
+It keeps the last ten earlier versions of an entry, and a deleted entry for 30
+days, so that their owner can bring them back. They are sealed as entries are,
+under keys that nobody an entry is shared with ever gets, and the server sees
+how many there are and when they were kept.
+
 ## What a device's own platform does for the keys it keeps
 
 A device keeps its own key and the account's key material in the store its

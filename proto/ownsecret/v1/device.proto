@@ -151,6 +151,10 @@ message CutOffDeviceRequest {
   // one, or an entry, a link or a share that is not named here, nothing is
   // written: the device reads again and repeats.
   bytes standing_account_key = 13;
+  // From an app that knows of kept versions: when the server keeps one that is
+  // not named among the entries, nothing is written. Without it whatever is not
+  // named is dropped, since nobody could open it any more.
+  bool names_kept = 14;
 }
 
 message CutOffDeviceResponse {}

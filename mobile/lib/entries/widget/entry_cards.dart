@@ -13,9 +13,11 @@ import "package:ownsecret/fill/model/login_fields.dart";
 import "package:ownsecret/fill/store/filling.dart";
 
 class EntryCards extends StatelessWidget {
-  const EntryCards({this.isInAccount = true, super.key});
+  const EntryCards({this.under, super.key});
 
-  final bool isInAccount;
+  final String? under;
+
+  static const byHand = "You copy it yourself";
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +25,7 @@ class EntryCards extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Head(content: shown.saved, isInAccount: isInAccount),
+        _Head(content: shown.saved, under: under),
         for (final field in shown.fields)
           ReadingField(key: ValueKey(field.id), field: field),
         const Remark("Touch a card to copy it."),
@@ -33,11 +35,11 @@ class EntryCards extends StatelessWidget {
 }
 
 class _Head extends StatelessWidget {
-  const _Head({required this.content, required this.isInAccount});
+  const _Head({required this.content, required this.under});
 
   final EntryContent content;
 
-  final bool isInAccount;
+  final String? under;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +76,7 @@ class _Head extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              _fillsInOn(context) ?? "You copy it yourself",
+              under ?? _fillsInOn(context) ?? EntryCards.byHand,
               style: words.bodyMedium?.copyWith(color: flavour.soft),
             ),
           ],
@@ -85,9 +87,7 @@ class _Head extends StatelessWidget {
 
   String? _fillsInOn(BuildContext context) {
     final site = content.password == null ? null : content.sites.firstOrNull;
-    return site != null &&
-            isInAccount &&
-            context.state(filling).state == FillerState.on
+    return site != null && context.state(filling).state == FillerState.on
         ? "Fills itself in on ${site.host}"
         : null;
   }

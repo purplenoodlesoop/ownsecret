@@ -15,6 +15,7 @@ import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/transfer/widget/transfer_card.dart";
 import "package:ownsecret/transfer/widget/transfer_notice.dart";
+import "package:ownsecret/undo/store/kept_days.dart";
 import "package:ownsecret/unlock/store/unlock.dart";
 
 @RoutePage()
@@ -42,6 +43,7 @@ class YouScreen extends StatelessWidget {
       _Devices(),
       _Words(),
       TransferCard(),
+      _Deleted(),
       _Server(),
     ],
   );
@@ -87,6 +89,21 @@ class _Words extends StatelessWidget {
     under: "Check the ones you wrote down",
     onTap: () => unawaited(context.router.push(const PhraseCheckRoute())),
   );
+}
+
+class _Deleted extends StatelessWidget {
+  const _Deleted();
+
+  @override
+  Widget build(BuildContext context) => switch (context.state(keptDays)) {
+    0 => const SizedBox.shrink(),
+    final int days => WideCard(
+      icon: Icons.history_rounded,
+      name: "Deleted entries",
+      under: "They can come back for $days days",
+      onTap: () => unawaited(context.router.push(const DeletedRoute())),
+    ),
+  };
 }
 
 class _Server extends StatelessWidget {

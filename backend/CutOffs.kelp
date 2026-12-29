@@ -28,6 +28,7 @@ import Std.Map
 import Std.Set
 import Std.Time (Duration)
 import Told (Told)
+import Versions
 
 /// How long parts wait for their cut-off.
 Duration patience = Time.hours(1)
@@ -65,6 +66,7 @@ Array<Told> cutOff[Stored, Fail<RpcError>](
   }
   request.contacts.forEach((contacts) -> Contacts.write(owner, contacts))
   _ = Rows.accounts.replace(account)
+  Versions.reseal(owner, entries, request.namesKept)
   if !isNobody { _ = Devices.remove(Session(account = owner, device = other), now) }
   _handOver(account, request)
   _ = Rows.joinRequests

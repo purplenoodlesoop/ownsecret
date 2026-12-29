@@ -20,7 +20,10 @@ type ServerNameResponse(
   Bytes name as "1",
   /// The newest form of keys that this server takes, 2 at present. A server
   /// from before says nothing.
-  UInt32 form as "2"
+  UInt32 form as "2",
+  /// For how many days a deleted entry comes back. A server from before says
+  /// nothing, and keeps neither deleted entries nor earlier versions.
+  UInt32 keptDays as "3"
 )
 
 instance Described<ServerNameResponse> {
@@ -38,8 +41,9 @@ Unary<ServerNameRequest, ServerNameResponse> serverServerName =
 /// `ownsecret/v1/server.proto` as protoc compiled it, for the JSON form.
 ProtoFile protoFile = ProtoFile(
   content = """
-    Chlvd25zZWNyZXQvdjEvc2VydmVyLnByb3RvEgxvd25zZWNyZXQudjEiEwoRU2VydmVyTmFtZVJlcXVlc3QiPAoSU2Vy
-    dmVyTmFtZVJlc3BvbnNlEhIKBG5hbWUYASABKAxSBG5hbWUSEgoEZm9ybRgCIAEoDVIEZm9ybWIGcHJvdG8z
+    Chlvd25zZWNyZXQvdjEvc2VydmVyLnByb3RvEgxvd25zZWNyZXQudjEiEwoRU2VydmVyTmFtZVJlcXVlc3QiWQoSU2Vy
+    dmVyTmFtZVJlc3BvbnNlEhIKBG5hbWUYASABKAxSBG5hbWUSEgoEZm9ybRgCIAEoDVIEZm9ybRIbCglrZXB0X2RheXMY
+    AyABKA1SCGtlcHREYXlzYgZwcm90bzM=
     """,
   imports = []
 )

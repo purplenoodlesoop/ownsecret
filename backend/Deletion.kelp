@@ -8,6 +8,7 @@ import Moment (Moment)
 import Rows
 import Std.Array
 import Told (Told)
+import Versions
 
 /// Deletes the account with all that it holds, and takes its entries from whom they were shared with.
 Array<Told> run[Stored](AccountId account, Moment now) {
@@ -18,6 +19,7 @@ Array<Told> run[Stored](AccountId account, Moment now) {
     Rows.shares.where((row) -> Any([row.ownerId.is(account), row.recipientId.is(account)])).delete()
   _ = Rows.links.where((row) -> row.ownerId.is(account)).delete()
   _ = Rows.entries.where((row) -> row.ownerId.is(account)).delete()
+  Versions.deleteAll(account)
   _ = Rows.joinRequests.where((row) -> row.accountId.is(Some(account))).delete()
   _ = Rows.contacts.at(account).delete()
   _ = Rows.accounts.at(account).delete()

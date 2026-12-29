@@ -20,6 +20,7 @@ import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/sync/store/watch.dart";
+import "package:ownsecret/undo/store/keeping.dart";
 
 final entrySaved = Event<({String entryId, EntryContent content})>();
 
@@ -30,6 +31,8 @@ final entryDeleted = Event<String>();
 final shareDropped = Event<String>();
 
 final invitationAccepted = Event<String>();
+
+final entryRestored = Event<String>();
 
 final writeForgotten = Event<void>();
 
@@ -54,7 +57,7 @@ final write = Store<Write>.accum((ctx) {
       .run(
         (entryId) => ctx._working(
           () => ctx._asking(
-            (talking) => talking.erase(entryId),
+            (talking) => ctx._erasing(talking, entryId),
             entryId: entryId,
             shared: false,
           ),
@@ -75,7 +78,19 @@ final write = Store<Write>.accum((ctx) {
 
   ctx
       .on(invitationAccepted)
-      .run((entryId) => ctx._working(() => ctx._accepting(entryId)));
+      .run(
+        (entryId) => ctx._working(
+          () => ctx._taking((talking) => talking.accept(entryId)),
+        ),
+      );
+
+  ctx
+      .on(entryRestored)
+      .run(
+        (entryId) => ctx._working(
+          () => ctx._taking((talking) => talking.restore(entryId)),
+        ),
+      );
 
   ctx.on(syncChanged).run((change) {
     if (change.hasSharesWritten()) {
@@ -111,10 +126,12 @@ extension on StoreAcc<Write> {
     try {
       final written = standing == null
           ? await _creating(talking, held, entryId, content)
-          : await rewriting(
-              standing,
-              (now) => resealed(talking, held, now, content),
-            );
+          : await rewriting(standing, (now) async {
+              if (now.content != content) {
+                await keepingVersion(talking, held.material, now);
+              }
+              return resealed(talking, held, now, content);
+            });
       reachObserved(this, const Reach.reachable());
       entryListed(this, written);
       entryKept(this, (entryId: entryId, content: content));
@@ -159,13 +176,30 @@ extension on StoreAcc<Write> {
     return made;
   }
 
-  Future<Write> _accepting(String entryId) async {
+  Future<void> _erasing(Vault talking, String entryId) {
+    final standing = read(entries).entry(entryId, shared: false);
+    final material = read(session).held;
+    if (standing == null || material == null) {
+      return talking.erase(entryId);
+    }
+    return rewriting(
+      standing,
+      (now) async => talking.erase(
+        entryId,
+        keptVersion: await keepingVersion(talking, material, now)
+            ? now.version
+            : 0,
+      ),
+    );
+  }
+
+  Future<Write> _taking(Future<pb.Entry> Function(Vault) call) async {
     final talking = read(vault);
     if (talking == null) {
       return const Write.failed("This device holds no account.");
     }
     try {
-      final taken = await talking.accept(entryId);
+      final taken = await call(talking);
       reachObserved(this, const Reach.reachable());
       entryListed(this, taken);
       return const Write.idle();
