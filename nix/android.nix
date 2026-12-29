@@ -56,6 +56,8 @@ let
     mkdir -p "$out/native"
     cp -r ${config.flake.packages.sqlite-amalgamation} "$out/native/sqlite"
     cp -r ${config.flake.packages.lattice-sources} "$out/native/lattice"
+    mkdir -p "$out/packages"
+    cp -r ${config.flake.packages.molt-package} "$out/packages/molt"
   '';
 
   flutterSdkPackage =

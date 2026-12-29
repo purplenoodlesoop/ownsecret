@@ -14,6 +14,7 @@ import "package:ownsecret/entries/store/open.dart";
 import "package:ownsecret/entries/store/reveal.dart";
 import "package:ownsecret/entries/widget/changing_page.dart";
 import "package:ownsecret/entries/widget/reading_page.dart";
+import "package:ownsecret/update/widget/keeps_from_updates.dart";
 
 @RoutePage()
 class EntryScreen extends StatelessWidget {
@@ -75,7 +76,9 @@ class _Open extends StatelessWidget {
         unawaited(_leaving(context));
       }
     },
-    child: context.state(changing) ? const ChangingPage() : const ReadingPage(),
+    child: context.state(changing)
+        ? const KeepsFromUpdates(child: ChangingPage())
+        : const ReadingPage(),
   );
 
   Future<void> _leaving(BuildContext context) async {

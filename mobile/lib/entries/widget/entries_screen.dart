@@ -20,6 +20,7 @@ import "package:ownsecret/renewal/store/renewing.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/transfer/widget/transfer_notice.dart";
+import "package:ownsecret/update/widget/update_notice.dart";
 
 class EntriesScreen extends StatelessWidget {
   const EntriesScreen({super.key});
@@ -135,6 +136,7 @@ class _Notices extends StatelessWidget {
     final scope = Caffeine.of(context);
     return Column(
       children: [
+        const UpdateNotice(),
         const ChangeNotices(),
         const WaitingNotice(),
         if (context.state(renewing) == Standing.behind)

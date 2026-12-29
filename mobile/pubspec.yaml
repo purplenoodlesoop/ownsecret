@@ -1,7 +1,7 @@
 name: ownsecret
 description: "OwnSecret: a password manager whose server its owner runs."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.13.0
@@ -31,6 +31,8 @@ dependencies:
   kpasslib: ^1.1.2
   local_auth: ^3.0.2
   native_toolchain_c: ^0.19.5
+  molt:
+    path: packages/molt
   path_provider: ^2.1.5
   protobuf: ^6.1.0
   meta: ^1.16.0

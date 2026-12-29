@@ -100,6 +100,19 @@ An entry shared with somebody who has not moved gets a new key that is sealed to
 
 An app from before goes on as it was until its account has moved. Then the server answers it that it has to be updated, and it shows what it last held; it lets no device in, and neither makes an account nor brings one back. This app on a server from before goes on as before too, but moves no account, makes none, lets in or brings back no device and cuts none off until the server is newer.
 
+## New versions
+
+On Android and on a Mac the app looks for a newer version of itself every half hour, at one address on GitHub, and says so on the list when there is one: a touch installs it. On a Mac it also comes by itself once nobody has touched the machine for ten minutes, which is as well how it keeps from replacing itself while somebody fills something in. It never comes while an entry is being changed, while something is being saved, or during an export or import; a touch does not change that, and the version stays on offer. iOS and the web version have none of this: the one gets its versions from Apple, the other from its server.
+
+A version is installed only when a document names it that two keys have signed, Ed25519 and ML-DSA-65, whose digest is inside the app. The system's own code in the app checks both signatures, that the version is for this app and this system, that its number is higher than the one installed, and that the file is the one described; [molt](https://github.com/purplenoodlesoop/molt) is what does it. Anyone who sees the app as it was handed to them is thus promised:
+
+1. **The server** that holds the entries has no part in it. It is not asked for versions and can neither offer nor name one.
+2. **GitHub, and whoever is between**, can withhold a version, and see the network address of a device and when it looks. They cannot have anything installed that the two keys did not sign, nor an older version that they did sign.
+3. **Whoever has only one of the two keys** can do no more than GitHub can; a quantum computer that breaks Ed25519 gives one of them.
+4. **Whoever holds both keys** can replace the app on a Mac with any program, and that program is given what the app is given: the keys behind the owner's credential, and so the entries. The device asks for the credential as before, but it is the new program that is then trusted. On Android the package has to be signed with the key of the installed app as well, so there the two keys alone are not enough. This is the same trust that whoever builds the app has always had, and now it lasts for as long as the app is installed. So the keys are on their holder's own machine alone: never in the repository, in a workflow or on a server, and the task that signs runs there by hand.
+
+A version may name other keys for those that come after it; it is itself signed with the old ones. A build of somebody's own that pins the same keys would be replaced by a version of ours, so whoever builds the app for themselves puts keys and an address of their own in, or none.
+
 ## Look
 
 Every screen is one column of cards under a large title, with what can be done at the bottom, within the thumb's reach: no bar on top, no row of icons, no grid. On a wide window the column stands in the middle and grows no wider. Questions and choices come up as a sheet from the bottom. Motion is short, only where it explains something, and there is none where the system asks for less.
@@ -183,7 +196,7 @@ The macOS app builds into an application bundle a Mac runs. Building it needs no
 
 Every push to main and every pull request is checked on GitHub's own machines, and on none of the owner's: the repository is public, and what runs there may be anybody's code. The checks are those of `nix flake check`, in parts side by side, the Android APK among them, and on a Mac those of what Apple's systems bring of their own. No workflow holds a key or publishes anything.
 
-The signed APK is made and published by its owner, with one command on their own machine, `publish-apk`: it builds the APK of the commit that is checked out, signs it with the key in the directory that `OWNSECRET_SIGNING` names, and puts it in the repository's one standing release in place of the one before. The key is the same each time, so a published APK installs over an earlier one as an update, and it is read at that moment and is nowhere in the repository.
+The signed APK is made and published by its owner, with one command on their own machine, `publish-apk`: it builds the APK of the commit that is checked out, signs it with the key in the directory that `OWNSECRET_SIGNING` names, and puts it in the repository's one standing release in place of the one before. The key is the same each time, so a published APK installs over an earlier one as an update, and it is read at that moment and is nowhere in the repository. Another command, `publish-update`, then signs what that release holds, and the app the Mac built, for the apps that are out there, as `## New versions` says. It changes nothing that is there already, and refuses another file under a number that has been out.
 
 ## What the checks cannot reach
 
@@ -204,6 +217,8 @@ A criterion whose claim that file carries is checked on the record rather than o
 - A checkout of this repository, on a Mac and given no Apple account and no key of its own, builds a macOS application bundle that Mac opens.
 - The repository's workflow runs every check, building the Android APK among them, on GitHub's own machines and on no self-hosted runner, with no secret.
 - `publish-apk` leaves the repository's releases holding one release carrying an APK: the one built from the commit checked out, with the certificate of the keystore that `OWNSECRET_SIGNING` names. Nothing of that keystore or its password is in the repository or a workflow.
+- An installed app offers a newer version that both keys have signed, and none that only one has, that is older, that is for another app or whose file differs; on a Mac left alone for ten minutes it installs it by itself, and neither there nor on Android while an entry is being changed.
+- `publish-update` run twice leaves the release as the first run did, holds no key and names none, and refuses an APK that changed under the number of one that is out.
 - In the web version a text with emoji or with Chinese, Japanese or Korean signs shows them, and nothing the page loads comes from anywhere but the server.
 - No screen in any app asks for a master password, and no mail is sent by any part of the product.
 - The sign-in screen takes a server address and the app talks to that server; the address can be changed later, which changes nothing when the new one does not know the account; the web version asks for none; an address that is not an https URL is refused, and so is a sign-up address that is not shaped like an email.

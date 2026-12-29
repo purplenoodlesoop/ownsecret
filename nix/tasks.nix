@@ -17,7 +17,7 @@ in
 {
   tasks = {
     codegen = {
-      description = "Write the contract's bindings, the shared vectors, the public suffix list and the lattice code into the tree. The server's bindings are committed";
+      description = "Write the contract's bindings, the shared vectors, the public suffix list, the lattice code and molt into the tree. The server's bindings are committed";
       body = ''
         ${reroot}
         backend="$(${nix} build --no-link --print-out-paths .#proto-kelp)"
@@ -38,6 +38,14 @@ in
         mkdir -p mobile/native
         cp -r "$lattice" mobile/native/lattice
         chmod -R u+w mobile/native/lattice
+        molt="$(${nix} build --no-link --print-out-paths .#molt-package)"
+        if [ -e mobile/packages/molt ]; then
+          chmod -R u+w mobile/packages/molt
+          rm -rf mobile/packages/molt
+        fi
+        mkdir -p mobile/packages
+        cp -r "$molt" mobile/packages/molt
+        chmod -R u+w mobile/packages/molt
       '';
     };
 

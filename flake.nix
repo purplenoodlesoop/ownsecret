@@ -15,6 +15,12 @@
       url = "github:purplenoodlesoop/core-flake";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # How the app updates itself, and the program that signs its updates.
+    molt = {
+      url = "github:purplenoodlesoop/molt";
+      inputs.core-flake.follows = "core-flake";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     kelp.url = "github:purplenoodlesoop/kelp/4aabba301049";
   };
 
@@ -23,12 +29,13 @@
       self,
       core-flake,
       kelp,
+      molt,
       ...
     }:
     with core-flake;
     lib.evalFlake {
       specialArgs = {
-        inherit kelp;
+        inherit kelp molt;
       };
       perSystem.imports = with nixosModules; [
         tasks
@@ -41,6 +48,7 @@
         ./nix/fill.nix
         ./nix/android.nix
         ./nix/macos.nix
+        ./nix/updates.nix
         ./nix/icons.nix
         ./nix/checks.nix
         ./nix/tasks.nix

@@ -268,6 +268,25 @@ OWNSECRET_SIGNING=/directory/with/keystore.jks/and/password \
   GH_TOKEN="$(gh auth token)" nix run .#publish-apk
 ```
 
+On Android and on a Mac the app then updates itself, with
+[molt](https://github.com/purplenoodlesoop/molt), from what two keys sign that
+are on one Mac and nowhere else. The number behind the `+` in
+`mobile/pubspec.yaml` has to grow with every version. After `publish-apk`, on
+that Mac:
+
+```sh
+nix run .#macos-app -- --signed   # leave this out for Android alone
+nix run .#publish-update          # with the keys in MOLT_KEYS, or ~/.config/molt/keys
+```
+
+It may be run again at any time, and with a folder that holds `ownsecret.apk` it
+writes there instead of to GitHub. If you build the app for yourself, make keys
+with `nix run github:purplenoodlesoop/molt#molt -- keys DIRECTORY` and put the
+line it prints into `mobile/android/app/src/main/AndroidManifest.xml` and
+`mobile/macos/Runner/Info.plist`, and your address into
+`mobile/lib/update/store/updates_device.dart`; otherwise our versions replace
+yours.
+
 Nothing here needs an account: `nix run .#builds-without-account` evaluates the
 server, the APK and the macOS bundle in an empty store with no credentials.
 

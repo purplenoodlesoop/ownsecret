@@ -26,6 +26,11 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        // BouncyCastle, by which molt checks a version, and jspecify both bring this list for OSGi.
+        resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("debug")

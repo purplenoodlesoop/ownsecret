@@ -12,6 +12,7 @@ import "package:ownsecret/signin/model/joining.dart";
 import "package:ownsecret/signin/store/entrance.dart";
 import "package:ownsecret/signin/store/joining.dart";
 import "package:ownsecret/signin/store/sign_in.dart";
+import "package:ownsecret/update/widget/update_notice.dart";
 
 class SignInContent extends StatelessWidget {
   const SignInContent({super.key});
@@ -31,6 +32,7 @@ class SignInContent extends StatelessWidget {
         ),
       ],
       children: [
+        const UpdateNotice(),
         ServerField(
           initial: form.server,
           onTyped: (text) => signInServerTyped(scope, text),

@@ -494,6 +494,26 @@ the menu, the refusal of an image too large and the tap that shows it; that
 a phone's camera opens, and that the picture it takes comes back as the
 field's image, wants the phone.
 
+## The app replaces itself with a newer version
+
+**The claim.** On Android a touch on "Version ... is ready" installs the newer
+version. A Mac with macOS 26 or later does it by itself once nobody has touched
+it for ten minutes, and opens the app again; never while an entry is being
+changed.
+
+**What the code asks the platform for.** On Android the system's package
+installer, which asks once whether the app may install apps, and may ask again
+for each version. On a Mac a small installer inside the bundle
+(`dart run molt:embed` in `mobile/macos/Runner.xcodeproj`), which checks the
+signatures again and puts the new bundle in the place of the old one. How long
+nobody has touched the machine is the system's answer. When not to is decided
+in `mobile/lib/update/store/calm.dart`.
+
+**What cannot be run here.** The checks stand a machine in for the real one,
+and check the rules of when. An installation needs a phone or a Mac and two
+signed versions; molt's own tests do that with an app of theirs. On a Mac with
+an older system every version is refused.
+
 ## A copied link shows no preview of itself
 
 **The claim.** Copying a link to an entry -- from the card shown as it is
