@@ -1,5 +1,5 @@
 # Signs what the release holds as updates of the app and puts the signed documents beside it, together with
-# the Mac app that `macos-app` built here. What is already as it should be is left alone, so it may be run
+# the Mac app that `macos-release` made here. What is already as it should be is left alone, so it may be run
 # again at any time, also after it broke off.
 #
 #   publish-update            the release that GitHub calls the latest
@@ -9,7 +9,7 @@
 set -euo pipefail
 
 apk=ownsecret.apk
-app=mobile/build/macos/Build/Products/Release/OwnSecret.app
+mac=mobile/build/macos/ownsecret-macos.zip
 keys=${MOLT_KEYS:-$HOME/.config/molt/keys}
 
 fail() {
@@ -89,20 +89,23 @@ else
   printf 'android: build %s is out already\n' "$build"
 fi
 
-if [ ! -d "$app" ]; then
-  echo "macos: there is no $app; nix run .#macos-app -- --signed makes it, and then this can be run again" >&2
+if [ ! -e "$mac" ]; then
+  echo "macos: there is no $mac; nix run .#macos-release makes it, and then this can be run again" >&2
   exit
 fi
+/usr/bin/ditto -x -k "$mac" "$work/macos"
+app=$work/macos/OwnSecret.app
 info() { /usr/bin/plutil -extract "$1" raw "$app/Contents/Info.plist"; }
 /usr/bin/codesign --verify --deep --strict "$app"
+/usr/bin/xcrun stapler validate -q "$app" || fail "Apple has not notarized $mac: nix run .#macos-release"
 [[ "$(info MoltKey)" =~ ^[0-9a-f]{64}$ ]] || fail "the Mac app pins no key, and would never take another update"
 build=$(info CFBundleVersion)
-if older macos "$build" || ! has ownsecret-macos.zip; then
-  /usr/bin/ditto -c -k --keepParent "$app" "$work/macos/ownsecret-macos.zip"
-  document=$(molt sign "$keys" "$(info CFBundleIdentifier)" macos "$build" "$(info CFBundleShortVersionString)" \
-    "$work/macos/ownsecret-macos.zip")
+if older macos "$build" || ! has "$(basename "$mac")"; then
+  cp "$mac" "$work/"
+  file=$work/$(basename "$mac")
+  document=$(molt sign "$keys" "$(info CFBundleIdentifier)" macos "$build" "$(info CFBundleShortVersionString)" "$file")
   # The file comes before the document that names it.
-  put "$work/macos/ownsecret-macos.zip"
+  put "$file"
   put "$document"
   printf 'macos: build %s (%s) is out\n' "$build" "$(info CFBundleShortVersionString)"
 else

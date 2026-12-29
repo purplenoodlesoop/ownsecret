@@ -12,6 +12,8 @@ password: an account is its devices and twelve words of a recovery phrase.
   it in a browser for somebody without one, until you take it back.
 - User names and passwords filled in by the system itself, in apps and on sites,
   on iOS, Android and macOS.
+- One-time codes, from a secret or a picture of a QR code.
+- Earlier versions of an entry, and deleted ones for 30 days, to bring back.
 - Import from KeePass (`.kdbx` and `.kdb`), and an encrypted export.
 
 It is young, and nobody but its authors has looked its security over. What it
@@ -70,11 +72,21 @@ start without the file, instead of making an empty one.
 
 ## The apps
 
-Open the server's own address in a browser for the web version, which needs a
-browser with passkeys. The Android app is an APK in this repository's releases,
-to install by hand. The others are built from here:
+Ready to download:
 
-- `nix run .#macos-app` on a Mac prints the path of the app.
+- [for a Mac](https://github.com/purplenoodlesoop/ownsecret/releases/latest/download/ownsecret-macos.zip),
+  notarized by Apple
+- [for Android](https://github.com/purplenoodlesoop/ownsecret/releases/latest/download/ownsecret.apk),
+  an APK to install by hand
+
+Both then bring newer versions by themselves, a Mac from macOS 26 on. For the
+web version open the server's own address in a browser with passkeys.
+
+The others are built from here, as those two can be:
+
+- `nix run .#macos-app` on a Mac prints the path of the app, which is not signed
+  for anybody. With `--signed`, for the team in `OWNSECRET_APPLE_TEAM`, it can
+  fill in passwords too.
 - `nix run .#ios-archive` on a Mac archives the app for iOS 15 and later and
   exports it for TestFlight, signed for the team in `OWNSECRET_APPLE_TEAM`; with
   `--unsigned` it only archives.
@@ -280,8 +292,8 @@ are on one Mac and nowhere else. The number behind the `+` in
 that Mac:
 
 ```sh
-nix run .#macos-app -- --signed   # leave this out for Android alone
-nix run .#publish-update          # with the keys in MOLT_KEYS, or ~/.config/molt/keys
+nix run .#macos-release    # lets Apple notarize the app; leave it out for Android alone
+nix run .#publish-update   # with the keys in MOLT_KEYS, or ~/.config/molt/keys
 ```
 
 It may be run again at any time, and with a folder that holds `ownsecret.apk` it

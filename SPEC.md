@@ -216,6 +216,8 @@ The Android app builds into a single APK a phone installs by hand. Building it n
 
 The macOS app builds into an application bundle a Mac runs. Building it needs nothing of whoever builds it: no Apple account, and no key kept outside the tree.
 
+For whoever does not build it, `macos-release` makes the same app signed with its owner's Developer ID and notarized by Apple, with Apple's ticket in it, so that a Mac opens the downloaded app without a warning. It has the provider of passwords. `publish-update` puts it beside the APK, and refuses one that Apple has not notarized.
+
 ## Continuous integration
 
 Every push to main and every pull request is checked on GitHub's own machines, and on none of the owner's: the repository is public, and what runs there may be anybody's code. The checks are those of `nix flake check`, in parts side by side, the Android APK among them, and on a Mac those of what Apple's systems bring of their own. No workflow holds a key or publishes anything.

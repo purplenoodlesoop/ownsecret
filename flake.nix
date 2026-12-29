@@ -16,11 +16,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # How the app updates itself, and the program that signs its updates.
-    molt = {
-      url = "github:purplenoodlesoop/molt";
-      inputs.core-flake.follows = "core-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    molt.url = "github:purplenoodlesoop/molt";
     kelp.url = "github:purplenoodlesoop/kelp/4aabba301049";
   };
 

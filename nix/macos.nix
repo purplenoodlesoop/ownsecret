@@ -2,6 +2,7 @@
   pkgs,
   lib,
   config,
+  molt,
   ...
 }:
 let
@@ -41,6 +42,7 @@ let
           'CODE_SIGN_IDENTITY = Apple Development' \
           'OWNSECRET_BUNDLE = codes.yakov.ownsecret' \
           'OWNSECRET_ENTITLEMENTS = Signed' \
+          'ENABLE_HARDENED_RUNTIME = YES' \
           'EXCLUDED_SOURCE_FILE_NAMES ='
       } > "$signing"
       ${pkgs.flutter}/bin/flutter build macos --release --config-only
@@ -60,6 +62,18 @@ let
     fi
     printf '%s\n' "''${apps[0]}"
   '';
+
+  release = ''
+    set -euo pipefail
+    cd "$(${pkgs.git}/bin/git rev-parse --show-toplevel)"
+    : "''${OWNSECRET_APPLE_TEAM:?macos-release signs with the Developer ID of the team OWNSECRET_APPLE_TEAM names}"
+    app="$(${lib.getExe config.flake.apps.macos-app} --signed)"
+    zip="$PWD/mobile/build/macos/ownsecret-macos.zip"
+    rm -f "$zip"
+    ${
+      lib.getExe molt.packages.${pkgs.stdenv.hostPlatform.system}.molt
+    } notarize "$app" "$OWNSECRET_APPLE_TEAM" "$zip"
+  '';
 in
 {
   imports = [ ./ios.nix ];
@@ -67,5 +81,10 @@ in
   tasks.macos-app = {
     description = "Build the macOS application bundle, to open on a Mac by hand; with --signed, for the Apple team OWNSECRET_APPLE_TEAM names, which filling in passwords needs";
     body = if pkgs.stdenv.hostPlatform.isDarwin then build else apple.needsAMac "macos-app";
+  };
+
+  tasks.macos-release = {
+    description = "Build the macOS app for the Apple team OWNSECRET_APPLE_TEAM names, let Apple notarize it, and print the path of ownsecret-macos.zip, for anybody to download";
+    body = if pkgs.stdenv.hostPlatform.isDarwin then release else apple.needsAMac "macos-release";
   };
 }

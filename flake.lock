@@ -43,6 +43,26 @@
         "type": "github"
       }
     },
+    "core-flake_3": {
+      "inputs": {
+        "kelp": "kelp_2",
+        "nixpkgs": "nixpkgs_3",
+        "protoc-gen-dart-adt": "protoc-gen-dart-adt"
+      },
+      "locked": {
+        "lastModified": 1798550981,
+        "narHash": "sha256-sGC7Iib27KI4ksHyscllXQYeoOvPR44xRxC+fD9E5zw=",
+        "owner": "purplenoodlesoop",
+        "repo": "core-flake",
+        "rev": "e23bcac54d40816b6a86b11fda541e82ad47ca58",
+        "type": "github"
+      },
+      "original": {
+        "owner": "purplenoodlesoop",
+        "repo": "core-flake",
+        "type": "github"
+      }
+    },
     "flake-utils": {
       "inputs": {
         "systems": "systems"
@@ -99,21 +119,34 @@
         "type": "github"
       }
     },
-    "molt": {
+    "kelp_2": {
       "inputs": {
-        "core-flake": [
-          "core-flake"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
+        "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1798512990,
-        "narHash": "sha256-gTlmmO5b7khwFfZhNL101TC68PmMxpSEcqnACLDLj8o=",
+        "lastModified": 1798517500,
+        "narHash": "sha256-PAaqaHsA8BKa6sVmKWB4mielIF0aqiI900cqpDvhumE=",
+        "owner": "purplenoodlesoop",
+        "repo": "kelp",
+        "rev": "a9c4518749a67f2c68d9ca9a46d7c60a7de9a357",
+        "type": "github"
+      },
+      "original": {
+        "owner": "purplenoodlesoop",
+        "repo": "kelp",
+        "type": "github"
+      }
+    },
+    "molt": {
+      "inputs": {
+        "core-flake": "core-flake_3"
+      },
+      "locked": {
+        "lastModified": 1798551007,
+        "narHash": "sha256-AiRdPtghwvtMd1E7JWiBmkW6c0QcgT5FrEKL29BgenU=",
         "owner": "purplenoodlesoop",
         "repo": "molt",
-        "rev": "af9b061c01af6ced07e84a224e16042ac2602637",
+        "rev": "5079067e04fa1bff979f01f38401d80d01c0a82d",
         "type": "github"
       },
       "original": {
@@ -140,6 +173,54 @@
     },
     "nixpkgs_2": {
       "locked": {
+        "lastModified": 1797493581,
+        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_3": {
+      "locked": {
+        "lastModified": 1797024251,
+        "narHash": "sha256-9VCZAHS3oQT7vzDKhjNkBHUmtvBx/83xRaDsR0+qYyc=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "5845f98838c97f955775009bea141c8e442b692c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1798117420,
+        "narHash": "sha256-3JbMOm22c9+edqJPdHHyrNy2zn7h1H2W5NJuYBT8C/M=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "c6886d43ba48ee635b6fdd0959ce725b4d72efd2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_5": {
+      "locked": {
         "lastModified": 1789370336,
         "narHash": "sha256-6RSEDHIWQtesQKWSu5qRai8L2h4KgCgMEfJHstW99G4=",
         "owner": "NixOS",
@@ -154,12 +235,30 @@
         "type": "github"
       }
     },
+    "protoc-gen-dart-adt": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_4"
+      },
+      "locked": {
+        "lastModified": 1798505743,
+        "narHash": "sha256-0vptCs9itYOqCW94ovtdfcsDQMvHNpLMdoGRvf8+D14=",
+        "owner": "purplenoodlesoop",
+        "repo": "protoc-gen-dart-adt",
+        "rev": "a6c89b1d837f174cd63e9806419e3a8e7f33c158",
+        "type": "github"
+      },
+      "original": {
+        "owner": "purplenoodlesoop",
+        "repo": "protoc-gen-dart-adt",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "core-flake": "core-flake",
         "kelp": "kelp",
         "molt": "molt",
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs_5"
       }
     },
     "systems": {

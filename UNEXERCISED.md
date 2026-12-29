@@ -494,6 +494,19 @@ the menu, the refusal of an image too large and the tap that shows it; that
 a phone's camera opens, and that the picture it takes comes back as the
 field's image, wants the phone.
 
+## The downloaded Mac app opens without a warning
+
+**The claim.** The app from `ownsecret-macos.zip` opens on a Mac that has never
+seen it with no more than the question every download gets, and can be turned on
+in the system's settings to fill in passwords.
+
+**What the code asks Apple's tools for.** `macos-release` (`nix/macos.nix`)
+builds the app for the team, and Xcode signs it with a Developer ID, sends it to
+Apple and fetches Apple's ticket. `publish-update` refuses an app without it.
+
+**What cannot be run here.** Apple notarizes for an account and signs for one,
+and the checks have none.
+
 ## A one-time code is read from a QR code before the camera
 
 **The claim.** On a phone, "Read a QR code" at an empty one-time code offers

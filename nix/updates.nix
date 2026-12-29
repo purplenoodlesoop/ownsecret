@@ -24,7 +24,7 @@ in
   '';
 
   tasks.publish-update = {
-    description = "On a Mac: sign the published APK, and the Mac app that macos-app built, as updates of the app, and put them onto the release; with a folder, into that instead";
+    description = "On a Mac: sign the published APK, and the Mac app that macos-release made, as updates of the app, and put them onto the release; with a folder, into that instead";
     body = ''
       set -euo pipefail
       asked=("$@")
