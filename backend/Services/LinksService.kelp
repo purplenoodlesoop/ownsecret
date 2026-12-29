@@ -1,0 +1,47 @@
+/// The service `Links`.
+
+import Answers
+import Callers (Answering, Caller, Serving, Settings)
+import Ids
+import Lib.Rpc.Server (Route)
+import Lib.Sqlite
+import Links
+import Moment
+import Ownsecret.V1.Link as Contract
+
+Array<Route<[Serving, r]>> routes(Settings settings) {
+  [
+    Answers.one(settings, Contract.linksMakeLink, makeLink),
+    Answers.one(settings, Contract.linksRevokeLink, revokeLink),
+    Answers.one(settings, Contract.linksOpenLink, openLink)
+  ]
+}
+
+Contract.MakeLinkResponse makeLink[Answering](Caller caller, Contract.MakeLinkRequest request) {
+  session = caller.device()
+  Ids.checkLink(request.linkId)
+  Ids.checkEntry(request.entryId)
+  now = Moment.now()
+  Answers.changing(() -> {
+    (link, told) = Links.make(session.account, request, now)
+    (Contract.MakeLinkResponse(link = Some(link)), told)
+  })
+}
+
+Contract.RevokeLinkResponse revokeLink[Answering](
+  Caller caller,
+  Contract.RevokeLinkRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  Ids.checkLink(request.linkId)
+  now = Moment.now()
+  Answers.changing(() -> (Contract.RevokeLinkResponse, Links.revoke(session.account, request, now)))
+}
+
+/// The one way to an entry without an account.
+Contract.OpenLinkResponse openLink[Answering](Caller caller, Contract.OpenLinkRequest request) {
+  caller.checkPace([])
+  Ids.checkLink(request.linkId)
+  Sqlite.transaction(() -> Links.open(request.linkId))
+}

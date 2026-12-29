@@ -1,0 +1,24 @@
+/// Who may make an account on this server. One that is there goes on working whatever this says.
+
+import Address (Address)
+import Lib.Rpc (RpcError)
+import Refusals
+import Std.Set (Set)
+
+type Registration = OpenToAll | OnlyListed(Set<Address>)
+
+Bool takes(Registration registration, Address address) {
+  match registration {
+    OpenToAll -> True,
+    OnlyListed(listed) -> listed.contains(address)
+  }
+}
+
+/// What somebody is told whose address is taken or not listed. With a list both are told the same, so
+/// that nobody finds out who has an account.
+RpcError refusal(Registration registration) {
+  match registration {
+    OpenToAll -> Refusals.addressTaken,
+    OnlyListed(_) -> Refusals.addressNotTakenIn
+  }
+}

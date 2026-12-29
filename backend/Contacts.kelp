@@ -1,0 +1,41 @@
+/// Whom an account knows, which only its devices can read. Each write follows on the one before.
+
+import Address (Address)
+import Ids (AccountId)
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (Stored)
+import Ownsecret.V1.Common (SealedContacts)
+import Refusals
+import Rows
+import Std.Array
+import Std.Bytes
+import Std.Int
+import Std.Set
+import Std.UInt64
+
+/// Version 0 and nothing when none were written.
+SealedContacts read[Stored](AccountId account) {
+  match Rows.contacts.get(account) {
+    Some(row) ->
+      SealedContacts(version = UInt64.fromInt(row.version).getOr(0), sealed = row.sealed),
+    None -> SealedContacts(version = 0, sealed = Empty.empty())
+  }
+}
+
+/// Fails with `contactsStale` when another device has written since these were read.
+write[Stored, Fail<RpcError>](AccountId account, SealedContacts written) {
+  if written.sealed.isEmpty() { fail(Refusals.invalid("Sealed contacts hold something.")) }
+  held = Rows.contacts.get(account).map((row) -> row.version).getOr(0)
+  if Int.fromUInt64(written.version) != Some(held + 1) { fail(Refusals.contactsStale) }
+  Rows.contacts.put(Rows.Contacts(accountId = account, version = held + 1, sealed = written.sealed))
+}
+
+/// Every address that the account shares something with or has invited.
+Array<Address> invited[Stored](AccountId account) {
+  addresses = Rows.shares
+    .join(Rows.accounts, (share, other) -> other.accountId.equal(share.recipientId))
+    .where(((share, _)) -> share.ownerId.is(account))
+    .pick(((_, other)) -> other.email)
+    .all()
+  Set.fromArray(addresses).toArray().sort((address) -> address)
+}

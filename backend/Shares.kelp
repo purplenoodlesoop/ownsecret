@@ -1,0 +1,179 @@
+/// Sharing an entry with another account: an invitation, the digits that both compare, and who has
+/// the entry.
+
+import Accounts
+import Acts (Outcome)
+import Address (Address)
+import Contacts
+import Devices (Session)
+import Entries
+import Holders
+import Ids (AccountId, EntryId)
+import Lib.Base64
+import Lib.Hash
+import Lib.Protobuf
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (Condition, Stored)
+import Moment (Moment)
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Share (InviteShareRequest, RevokeShareRequest)
+import Refusals
+import Rows (Share)
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Told (Told)
+
+/// Invites the account with this address. The same request sent again does nothing more, unless its
+/// invitation has ended meanwhile: then the caller is told, and has to invite anew.
+Array<Told> invite[Stored, Fail<RpcError>](
+  AccountId owner,
+  Address address,
+  InviteShareRequest request,
+  Moment now
+) {
+  digest = Base64.encode(Hash.sha256(Protobuf.encode(request)))
+  key = "${Acts.keyOf("invite", request.idempotencyKey)}:${digest}"
+  entry = Entries.ofOwner(owner, request.entryId)
+  invited = Accounts.at(address)
+  there = invited.flatMap((account) -> _with(account.accountId, request.entryId))
+  isOwn = there.any((share) -> share.ownerId == owner)
+  if Acts.remembered(key, now) == Some(Invited) {
+    if !isOwn { fail(Refusals.invitationEnded) }
+    []
+  } else {
+    account = invited.orFail(Refusals.noSuchRecipient)
+    if account.accountId == owner { fail(Refusals.theOwner) }
+    there.forEach((share) -> fail(if !isOwn {
+      Refusals.entryNameTaken
+    } else if share.accepted {
+      Refusals.sharedAlready
+    } else {
+      Refusals.invitedAlready
+    }))
+    Accounts.checkSealedFor(account.accountId, [request.sealedEntryKey, request.sealedName])
+    request.contacts.forEach((contacts) -> Contacts.write(owner, contacts))
+    share = Share(
+      ownerId = owner,
+      entryId = entry.entryId,
+      recipientId = account.accountId,
+      sealedEntryKey = request.sealedEntryKey,
+      sealedName = request.sealedName,
+      accepted = False,
+      invitedAt = now,
+      listedAt = Moment(millis = 0),
+      shareCommitment = Accounts.given(request.shareCommitment),
+      shareAnswer = None,
+      shareOpening = None
+    )
+    Rows.shares.insert(share)
+    Acts.remember(key, now, Invited)
+    _invitationTold(share) ++ [Holders.written(owner, entry.entryId)]
+  }
+}
+
+/// Takes the entry in among the account's own.
+(Wire.Entry, Array<Told>) accept[Stored, Fail<RpcError>](Session session, EntryId id, Moment now) {
+  share = _waitingFor(session.account, id).orFail(Refusals.noInvitation)
+  entry = Entries.ofOwner(share.ownerId, id)
+  accepted = Share(...share, accepted = True, listedAt = now)
+  _ = Rows.shares.replace(accepted)
+  view = Entries.sharedView(accepted, entry)
+  (view, [Told.entryWritten(session.account, view), Holders.written(share.ownerId, id)])
+}
+
+/// Ends a share or an invitation. The entry is sealed with a new key, which whoever goes does not
+/// get.
+Array<Told> revoke[Stored, Fail<RpcError>](
+  AccountId owner,
+  Address address,
+  RevokeShareRequest request,
+  Moment now
+) {
+  before = Entries.ofOwner(owner, request.entryId)
+  recipient = Accounts.at(address).orFail(Refusals.noSuchRecipient).accountId
+  if Rows.shares.at(((owner, request.entryId), recipient)).delete() == 0 {
+    fail(Refusals.notShared)
+  }
+  entry = Entries.rewrite(
+    before,
+    Wire.ResealedEntry(
+      entryId = request.entryId,
+      version = request.version,
+      sealedContent = request.sealedContent,
+      entryKeys = request.entryKeys,
+      linkKeys = request.linkKeys
+    ),
+    now
+  )
+  [Told.entryGone(recipient, request.entryId, True), Holders.written(owner, request.entryId)] ++
+    Entries.written(entry) ++
+    Entries.invitationsRefreshed(entry)
+}
+
+/// Gives up an entry that somebody shared, or an invitation to one.
+Array<Told> drop[Stored, Fail<RpcError>](Session session, EntryId id) {
+  share = _with(session.account, id).orFail(Refusals.notShared)
+  _delete(share)
+  [Told.entryGone(session.account, id, True), Holders.written(share.ownerId, id)]
+}
+
+/// The invited account's part of the digits. The first one counts.
+Array<Told> answer[Stored, Fail<RpcError>](Session session, EntryId id, Bytes shareAnswer) {
+  share = _waitingFor(session.account, id).orFail(Refusals.noInvitationToAnswer)
+  if share.shareCommitment == None { fail(Refusals.noInvitationToAnswer) }
+  if share.shareAnswer != None {
+    []
+  } else {
+    _ = Rows.shares.replace(Share(...share, shareAnswer = Some(shareAnswer)))
+    [Holders.written(share.ownerId, id)]
+  }
+}
+
+/// Opens the owner's commitment, once the invited account has answered.
+Array<Told> reveal[Stored, Fail<RpcError>](
+  AccountId owner,
+  Address address,
+  EntryId id,
+  Bytes opening
+) {
+  _ = Entries.ofOwner(owner, id)
+  recipient = Accounts.at(address).orFail(Refusals.noSuchRecipient).accountId
+  share = match _waitingFor(recipient, id) {
+    Some(waiting) if waiting.ownerId == owner -> waiting,
+    else -> fail(Refusals.noCommitment)
+  }
+  commitment = share.shareCommitment.orFail(Refusals.noCommitment)
+  if share.shareAnswer == None { fail(Refusals.unanswered) }
+  if !Signed.opensShare(opening, commitment) { fail(Refusals.doesNotOpen) }
+  if share.shareOpening != None {
+    []
+  } else {
+    opened = Share(...share, shareOpening = Some(opening))
+    _ = Rows.shares.replace(opened)
+    _invitationTold(opened) ++ [Holders.written(owner, id)]
+  }
+}
+
+/// What an account has of somebody else's under this id. There is at most one.
+Option<Share> _with[Stored](AccountId account, EntryId entry) {
+  Rows.shares.where((row) -> All([row.recipientId.is(account), row.entryId.is(entry)])).first()
+}
+
+Option<Share> _waitingFor[Stored](AccountId account, EntryId entry) {
+  match _with(account, entry) {
+    Some(share) if !share.accepted -> Some(share),
+    else -> None
+  }
+}
+
+_delete[Stored](Share share) {
+  _ = Rows.shares.at(((share.ownerId, share.entryId), share.recipientId)).delete()
+}
+
+Array<Told> _invitationTold[Stored](Share share) {
+  owner = Rows.accounts.get(share.ownerId)
+  owner.fold([], (_, one) ->
+    [Told.invitationWaiting(share.recipientId, Entries.invitation(share, one))]
+  )
+}

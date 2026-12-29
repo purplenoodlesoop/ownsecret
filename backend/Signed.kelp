@@ -1,0 +1,81 @@
+/// The bytes that keys sign and digests are made over. The apps lay them out in the same way, and
+/// `vectors/` holds both to it.
+
+import Lib.Ed25519
+import Forms
+import Lib.Hash
+import Lib.MlDsa
+import Std.Array
+import Std.Bits (Bits)
+import Std.Bytes (Bytes)
+import Std.UInt8
+
+/// What the bytes are for, then their parts, each behind its length in eight bytes. So bytes made for
+/// one purpose, or of other parts, are never those of another.
+Bytes tagged(String purpose, Array<Bytes> parts) {
+  _laid("ownsecret/v2/${purpose}", parts)
+}
+
+/// The same for what the former form signs, and for what never changed.
+Bytes taggedBefore(String purpose, Array<Bytes> parts) {
+  _laid("ownsecret/v1/${purpose}", parts)
+}
+
+Bytes _laid(String label, Array<Bytes> parts) {
+  all = [Bytes.fromString(label)] ++ parts
+  all.fold(Empty.empty(), (before, part) -> before ++ eightBytes(part.length()) ++ part)
+}
+
+/// The most significant first.
+Bytes eightBytes(Int number) {
+  Bytes.fromArray(Array.range(0, 8).map((place) ->
+    UInt8.fromInt(number.shiftRight(8 * (7 - place)).and(0xFF)).getOr(0)
+  ))
+}
+
+/// What a device signs for one call.
+Bytes callProof(Bytes server, String method, Int madeAt, Bytes nonce, Bytes body) {
+  taggedBefore("call-proof", [server, Bytes.fromString(method), eightBytes(madeAt), nonce, body])
+}
+
+/// What the key of a recovery phrase signs to let a device in.
+Bytes recovery(String challenge, Bytes sealingKey, Bytes signingKey) {
+  tagged("recovery", [Bytes.fromString(challenge), sealingKey, signingKey])
+}
+
+/// What the key of a recovery phrase signs to say that an account's key is the account's own.
+/// Both are of the same form.
+Bytes accountKeyProof(Bytes identityKey, Bytes accountKey) {
+  tag = if Forms.isFormerIdentity(identityKey) { taggedBefore } else { tagged }
+  tag("account-key-proof", [identityKey, accountKey])
+}
+
+Bool provesAccountKey(Bytes identityKey, Bytes accountKey, Bytes proof) {
+  signed = accountKeyProof(identityKey, accountKey)
+  if Forms.isFormerIdentity(identityKey) {
+    isSignedBy(identityKey, signed, proof)
+  } else {
+    isSignedByIdentity(identityKey, signed, proof)
+  }
+}
+
+/// Whether both keys of an identity have signed the message. One alone is nothing.
+Bool isSignedByIdentity(Bytes identityKey, Bytes message, Bytes signature) {
+  (classical, lattice) = Forms.halves(identityKey)
+  first = signature.slice(0, _classicalSignature)
+  second = signature.slice(_classicalSignature, signature.length())
+  isSignedBy(classical, message, first) &&
+    lattice.flatMap(MlDsa.parse).any((key) -> key.isSigned(message, second))
+}
+
+Int _classicalSignature = 64
+
+/// Whether this opens the commitment of an owner who shares, in either form.
+Bool opensShare(Bytes opening, Bytes commitment) {
+  [tagged, taggedBefore].any((tag) -> Hash.sha256(tag("share-commitment", [opening])) == commitment)
+}
+
+/// False for a key that is none, too.
+Bool isSignedBy(Bytes key, Bytes message, Bytes signature) {
+  Ed25519.parse(key).any((one) -> one.isSigned(message, signature))
+}

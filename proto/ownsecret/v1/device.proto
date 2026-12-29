@@ -1,0 +1,173 @@
+syntax = "proto3";
+
+package ownsecret.v1;
+
+import "ownsecret/v1/common.proto";
+
+service Devices {
+  rpc RequestJoin(RequestJoinRequest) returns (RequestJoinResponse);
+  rpc WatchJoin(WatchJoinRequest) returns (stream WatchJoinResponse);
+  rpc OfferJoin(OfferJoinRequest) returns (OfferJoinResponse);
+  rpc RevealJoin(RevealJoinRequest) returns (RevealJoinResponse);
+  rpc CancelJoin(CancelJoinRequest) returns (CancelJoinResponse);
+  rpc ApproveJoin(ApproveJoinRequest) returns (ApproveJoinResponse);
+  rpc RefuseJoin(RefuseJoinRequest) returns (RefuseJoinResponse);
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+  // Leaves entries sealed afresh for a cut-off that is to come, for an account
+  // whose entries do not fit into one message. Nothing changes until
+  // CutOffDevice names the same cut_off_id.
+  rpc StageCutOff(StageCutOffRequest) returns (StageCutOffResponse);
+  // Seals everything of the account afresh, for the devices that remain. With
+  // no device_id nobody is cut off, and the account only moves to keys of the
+  // present form.
+  rpc CutOffDevice(CutOffDeviceRequest) returns (CutOffDeviceResponse);
+  // Gives the calling device a sealing key of the present form, or its vouch.
+  rpc RenewDevice(RenewDeviceRequest) returns (RenewDeviceResponse);
+  // Hands the account's key material to a device that was away as the account
+  // moved.
+  rpc WelcomeDevice(WelcomeDeviceRequest) returns (WelcomeDeviceResponse);
+  rpc SignOut(SignOutRequest) returns (SignOutResponse);
+}
+
+message RequestJoinRequest {
+  string idempotency_key = 1;
+  string email = 2;
+  NewDevice device = 3;
+  bytes join_commitment = 4;
+}
+
+message RequestJoinResponse {
+  string join_request_id = 1;
+  reserved 2;
+  reserved "code";
+  int64 expires_at_millis = 3;
+  reserved 4;
+  reserved "join_secret";
+}
+
+message WatchJoinRequest {
+  string join_request_id = 1;
+  reserved 2;
+  reserved "join_secret";
+}
+
+message WatchJoinResponse {
+  oneof event {
+    JoinPending pending = 1;
+    JoinApproved approved = 2;
+    JoinEnded ended = 3;
+  }
+}
+
+message JoinPending {
+  bytes account_offer = 1;
+}
+
+message JoinApproved {
+  string account_id = 1;
+  string device_id = 2;
+  reserved 3;
+  reserved "device_token";
+  bytes sealed_key_material = 4;
+}
+
+message JoinEnded {
+  JoinOutcome outcome = 1;
+}
+
+message OfferJoinRequest {
+  string join_request_id = 1;
+  bytes account_offer = 2;
+}
+
+message OfferJoinResponse {}
+
+message RevealJoinRequest {
+  string join_request_id = 1;
+  bytes join_opening = 2;
+  bytes join_answer = 3;
+}
+
+message RevealJoinResponse {}
+
+message CancelJoinRequest {
+  string join_request_id = 1;
+  reserved 2;
+  reserved "join_secret";
+}
+
+message CancelJoinResponse {}
+
+message ApproveJoinRequest {
+  string join_request_id = 1;
+  bytes sealed_key_material = 2;
+  bytes vouch = 3;
+}
+
+message ApproveJoinResponse {}
+
+message RefuseJoinRequest {
+  string join_request_id = 1;
+}
+
+message RefuseJoinResponse {}
+
+message ListDevicesRequest {}
+
+message ListDevicesResponse {
+  repeated Device devices = 1;
+  string current_device_id = 2;
+}
+
+message StageCutOffRequest {
+  // Made up by the device for this one cut-off. What is staged is that
+  // device's own, and is dropped an hour after it was sent.
+  string cut_off_id = 1;
+  // An entry sent again takes the place of the one sent before.
+  repeated ResealedEntry entries = 2;
+}
+
+message StageCutOffResponse {}
+
+message CutOffDeviceRequest {
+  string device_id = 1;
+  bytes account_key = 2;
+  repeated SealedKeyMaterial key_material = 3;
+  bytes recovery_sealed_key_material = 4;
+  repeated ResealedEntry entries = 5;
+  repeated HeldEntry held = 6;
+  bytes account_key_proof = 7;
+  SealedContacts contacts = 8;
+  repeated Link links = 9;
+  // The entries staged under this id are written in the same step as those
+  // above. Empty when nothing was staged.
+  string cut_off_id = 10;
+  // How many entries were staged. When the server has another number, nothing
+  // is cut off and all of them have to be sent again.
+  uint32 staged_entries = 11;
+  // The recovery phrase's identity in the present form.
+  AccountIdentity identity = 12;
+  // The account's key that this was made from. When the server holds another
+  // one, or an entry, a link or a share that is not named here, nothing is
+  // written: the device reads again and repeats.
+  bytes standing_account_key = 13;
+}
+
+message CutOffDeviceResponse {}
+
+message RenewDeviceRequest {
+  bytes sealing_key = 1;
+  bytes vouch = 2;
+}
+
+message RenewDeviceResponse {}
+
+message WelcomeDeviceRequest {
+  SealedKeyMaterial key_material = 1;
+}
+
+message WelcomeDeviceResponse {}
+
+message SignOutRequest {}
+
+message SignOutResponse {}

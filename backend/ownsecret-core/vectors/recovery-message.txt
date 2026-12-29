@@ -1,0 +1,9 @@
+# The bytes a recovery is signed over. The server verifies a signature against
+# these and the app makes one over them, so both are held to this file.
+#
+# One line per case: the challenge, the device's public key as lowercase
+# hexadecimal, and the signed bytes as lowercase hexadecimal. A blank
+# challenge is written as a single dash.
+challenge-0 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f 00000000000000156f776e7365637265742f76312f7265636f76657279000000000000000b6368616c6c656e67652d300000000000000020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+- ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff 00000000000000156f776e7365637265742f76312f7265636f7665727900000000000000000000000000000020ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+nønce 616263 00000000000000156f776e7365637265742f76312f7265636f7665727900000000000000066ec3b86e63650000000000000003616263

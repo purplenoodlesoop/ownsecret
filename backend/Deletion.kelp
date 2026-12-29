@@ -1,0 +1,26 @@
+/// Deleting an account.
+
+import Devices
+import Holders
+import Ids (AccountId)
+import Lib.Sqlite (Condition, Stored)
+import Moment (Moment)
+import Rows
+import Std.Array
+import Told (Told)
+
+/// Deletes the account with all that it holds, and takes its entries from whom they were shared with.
+Array<Told> run[Stored](AccountId account, Moment now) {
+  sharedOut = Rows.shares.where((row) -> row.ownerId.is(account)).all()
+  sharedIn = Rows.shares.where((row) -> row.recipientId.is(account)).all()
+  Devices.removeAll(account, now)
+  _ =
+    Rows.shares.where((row) -> Any([row.ownerId.is(account), row.recipientId.is(account)])).delete()
+  _ = Rows.links.where((row) -> row.ownerId.is(account)).delete()
+  _ = Rows.entries.where((row) -> row.ownerId.is(account)).delete()
+  _ = Rows.joinRequests.where((row) -> row.accountId.is(Some(account))).delete()
+  _ = Rows.contacts.at(account).delete()
+  _ = Rows.accounts.at(account).delete()
+  sharedOut.map((share) -> Told.entryGone(share.recipientId, share.entryId, True)) ++
+    sharedIn.map((share) -> Holders.written(share.ownerId, share.entryId))
+}

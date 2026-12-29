@@ -1,0 +1,158 @@
+/// The devices of an account. A device is known by the key that it signs its calls with.
+
+import Forms
+import Ids (AccountId, DeviceId)
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (Stored)
+import Moment (Moment)
+import Ownsecret.V1.Common as Wire
+import Refusals
+import Rows (Device)
+import Std.Bytes (Bytes)
+import Told (Told)
+
+/// A device that calls, and whose it is.
+type Session(AccountId account, DeviceId device)
+
+/// Whose key this is. A device that was removed is told so, and erases itself. One that nobody knows
+/// is told that, and keeps what it has: the database may be a new or an older one.
+Session sessionOf[Stored, Fail<RpcError>](Bytes signingKey) {
+  match _byKey(signingKey) {
+    Some(device) -> Session(account = device.accountId, device = device.deviceId),
+    None -> fail(if Rows.removedDevices.get(signingKey) == None {
+      Refusals.unknownDevice
+    } else {
+      Refusals.removed
+    })
+  }
+}
+
+/// The device of the account that has this key.
+Option<Session> of[Stored](AccountId account, Bytes signingKey) {
+  match _byKey(signingKey) {
+    Some(device) if device.accountId == account -> Some(Session(account, device = device.deviceId)),
+    else -> None
+  }
+}
+
+/// Fails when the device, which was there before, has been removed since.
+checkThere[Stored, Fail<RpcError>](Session session) {
+  if Rows.devices.get(session.device) == None { fail(Refusals.removed) }
+}
+
+/// Fails for a device with a key of the former form whose account has moved: nothing that is there
+/// opens for it any more, and what it would write would open for nobody.
+checkUpToDate[Stored, Fail<RpcError>](Session session) {
+  isFormer = Rows.devices.get(session.device).any((device) -> Forms.isFormerKey(device.publicKey))
+  if isFormer && Rows.accounts.get(session.account).any(Rows.hasMoved) { fail(Refusals.appTooOld) }
+}
+
+/// Takes a sealing key of the present form from a device that is there, with its vouch. While the
+/// account has not moved, the former key stays beside it, for the devices that seal to that.
+Array<Told> renew[Stored, Fail<RpcError>](Session session, Bytes sealingKey, Bytes vouch) {
+  if !Forms.isSealingKey(sealingKey) { fail(Refusals.notASealingKey) }
+  device = Rows.devices.get(session.device).orFail(Refusals.removed)
+  account = Rows.accounts.get(session.account).orFail(Refusals.accountGone)
+  isFormer = Forms.isFormerKey(device.publicKey)
+  if !isFormer && device.publicKey != sealingKey { fail(Refusals.otherKey) }
+  renewed = if isFormer && !account.hasMoved() {
+    Device(...device, renewedKey = Some(sealingKey), vouch = Some(vouch))
+  } else {
+    Device(...device, publicKey = sealingKey, renewedKey = None, vouch = Some(vouch))
+  }
+  if renewed == device {
+    []
+  } else {
+    _ = Rows.devices.replace(renewed)
+    [Told.devicesWritten(session.account, list(session.account))]
+  }
+}
+
+/// Hands the account's key material to a device that was away as the account moved. One that has it
+/// keeps what it has.
+Array<Told> welcome[Stored, Fail<RpcError>](Session session, Wire.SealedKeyMaterial material) {
+  device = Rows.devices.get(material.deviceId).orFail(Refusals.noSuchDevice)
+  if device.accountId != session.account { fail(Refusals.noSuchDevice) }
+  if !Rows.accounts.get(session.account).any(Rows.hasMoved) ||
+    !Forms.isSealingKey(device.publicKey) {
+    fail(Refusals.appTooOld)
+  }
+  if !Forms.isSealed(material.sealedKeyMaterial) { fail(Refusals.formerlySealed) }
+  if device.sealedKeyMaterial != None {
+    []
+  } else {
+    _ = Rows.devices.replace(Device(
+      ...device,
+      sealedKeyMaterial = Some(material.sealedKeyMaterial),
+      vouch = Some(material.vouch)
+    ))
+    [
+      Told.keyMaterialWritten(session.account, [material]),
+      Told.devicesWritten(session.account, list(session.account))
+    ]
+  }
+}
+
+/// Fails when a device has this key already.
+checkNew[Stored, Fail<RpcError>](Bytes signingKey) {
+  if _byKey(signingKey) != None { fail(Refusals.keyKnown) }
+}
+
+Option<Device> _byKey[Stored](Bytes signingKey) {
+  Rows.devices.where((row) -> row.signingKey.is(signingKey)).first()
+}
+
+/// Lets a device in, with the account's key material sealed to it when it has it from another device.
+add[Stored](Session session, Wire.NewDevice new, Option<Bytes> sealedKeyMaterial, Moment now) {
+  Rows.devices.insert(Device(
+    deviceId = session.device,
+    accountId = session.account,
+    name = new.name,
+    publicKey = new.publicKey,
+    renewedKey = None,
+    vouch = if new.vouch.isEmpty() { None } else { Some(new.vouch) },
+    signingKey = new.signingKey,
+    sealedKeyMaterial,
+    joinedAt = now
+  ))
+}
+
+/// The one that joined first stands first.
+Array<Wire.Device> list[Stored](AccountId account) {
+  Rows.devices
+    .where((row) -> row.accountId.is(account))
+    .sortedBy((row) -> [row.joinedAt.ascending()])
+    .all()
+    .map((row) -> Wire.Device(
+      deviceId = row.deviceId.toText(),
+      name = row.name,
+      publicKey = row.publicKey,
+      joinedAtMillis = row.joinedAt.millis,
+      signingKey = row.signingKey,
+      renewedKey = row.renewedKey.getOr(Empty.empty()),
+      vouch = row.vouch.getOr(Empty.empty())
+    ))
+}
+
+/// Removes one device of the account, and remembers its key.
+Array<Told> remove[Stored](Session session, Moment now) {
+  _removeWhere(session.account, Some(session.device), now)
+  [Told.devicesWritten(session.account, list(session.account))]
+}
+
+/// Removes every device of an account that goes.
+removeAll[Stored](AccountId account, Moment now) {
+  _removeWhere(account, None, now)
+}
+
+_removeWhere[Stored](AccountId account, Option<DeviceId> only, Moment now) {
+  gone = Rows.devices
+    .where((row) -> row.accountId.is(account))
+    .all()
+    .filter((row) -> only.all((device) -> row.deviceId == device))
+  gone.forEach((row) -> {
+    Rows.removedDevices.put(Rows.RemovedDevice(signingKey = row.signingKey, removedAt = now))
+    _ = Rows.stagedEntries.where((staged) -> staged.deviceId.is(row.deviceId)).delete()
+    _ = Rows.devices.at(row.deviceId).delete()
+  })
+}

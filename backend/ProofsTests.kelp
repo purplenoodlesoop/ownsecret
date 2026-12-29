@@ -1,0 +1,240 @@
+// What a call proves, and what a device is told when it proves nothing. A device erases itself on
+// `Unauthenticated`, so only one that was removed may get that.
+
+import Ids (AccountId, DeviceId, EntryId)
+import Lib.Base64
+import Lib.Rpc (Status)
+import Lib.Sqlite
+import Moment (Moment)
+import Ownsecret.V1.Account as Account
+import Ownsecret.V1.Device as Joining
+import Ownsecret.V1.Entry as Entry
+import Ownsecret.V1.Server as Naming
+import Ownsecret.V1.Sync
+import Registration (Registration)
+import Rows
+import Lib.Protobuf
+import Std.Bytes (Bytes)
+import Std.Array
+import Std.File
+import Std.String
+import Std.Time
+import TestServer (Server, SignedUp, Trying, Who)
+
+aProofSentAgainProvesNothing[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  proof = listProof(ann.who, "first-proof-aaaa")
+  Test.assertEqual(None, listedWith(ann.who, proof))
+  Test.assertEqual(Some(PermissionDenied), listedWith(ann.who, proof))
+  Test.assertEqual(None, ann.who.standing())
+}
+
+aProofIsForOneMethodAndOneMessage[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  mine = createRequest("one")
+  proofOver = (Bytes body, String nonce) -> server.proof(
+    TestServer.keyOf("ann@example.org"),
+    "/ownsecret.v1.Entries/CreateEntry",
+    body,
+    TestServer.start,
+    TestServer.text(nonce)
+  )
+  send = (String proof, Entry.CreateEntryRequest request) ->
+    TestServer.refusal(() -> ann.who.callWith(proof, Entry.entriesCreateEntry, request))
+  Test.assertEqual(Some(PermissionDenied), send(listProof(ann.who, "list-proof-aaaaa"), mine))
+  message = Protobuf.encode(mine)
+  Test.assertEqual(None, send(proofOver(message, "body-proof-aaaaa"), mine))
+  Test.assertEqual(
+    Some(PermissionDenied),
+    send(proofOver(message, "body-proof-bbbbb"), createRequest("two"))
+  )
+}
+
+aProofForAnotherServerIsAskedForAgain[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  elsewhere = Server(...server, name = TestServer.text("another server altogether"))
+  Test.assertEqual(Some(Aborted), Who(...ann.who, server = elsewhere).standing())
+}
+
+/// A server that starts again has another name, so nothing from before proves anything.
+aProofFromBeforeAStartProvesNothing[Test, Go, Async]() {
+  with path = TestServer.inAFile()
+  before = TestServer.runningOn(path, OpenToAll, (server) -> {
+    ann = server.signUp("ann@example.org")
+    listProof(ann.who, "before-proof-aaa")
+  })
+  with server = TestServer.runningOn(path, OpenToAll)
+  ann = server.device("ann@example.org")
+  Test.assertEqual(Some(Aborted), listedWith(ann, before))
+  Test.assertEqual(None, ann.standing())
+}
+
+/// A device whose clock is wrong, or whose server's is, must not be told that it was removed: it
+/// would erase itself.
+aWrongClockRemovesNobody[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  proofAt = (Int millis, String nonce) -> server.proof(
+    TestServer.keyOf("ann@example.org"),
+    listing,
+    Empty.empty(),
+    Moment(millis = TestServer.start.millis + millis),
+    TestServer.text(nonce)
+  )
+  minutes = 5 * 60 * 1000
+  Test.assertEqual(None, listedWith(ann.who, proofAt(minutes, "ahead-proof-aaaa")))
+  Test.assertEqual(None, listedWith(ann.who, proofAt(-minutes, "stale-proof-aaaa")))
+  Test.assertEqual([Some(PermissionDenied), Some(PermissionDenied)], [
+    listedWith(ann.who, proofAt(minutes + 1, "ahead-proof-bbbb")),
+    listedWith(ann.who, proofAt(-minutes - 1, "stale-proof-bbbb"))
+  ])
+  // The server's clock that is wrong, and right again.
+  waiting = proofAt(0, "waiting-proof-aa")
+  TestServer.later(Time.hours(24 * 365))
+  Test.assertEqual(Some(PermissionDenied), listedWith(ann.who, waiting))
+  TestServer.later(Time.hours(-24 * 365))
+  Test.assertEqual(None, ann.who.standing())
+}
+
+/// A server whose database is empty, or older than the device, does not know it, and
+/// must not make it erase itself.
+aServerThatDoesNotKnowADeviceSaysSo[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  _ = server.signUp("ann@example.org")
+  stranger = server.device("a device from another database")
+  Test.assertEqual(Some(PermissionDenied), stranger.standing())
+  Test.assertEqual(
+    Some(PermissionDenied),
+    stranger.following(Sync.syncWatch, Sync.WatchRequest, TestServer.ending)
+  )
+}
+
+anOlderDatabaseRemovesNobody[Test, Go, Async]() {
+  with path = TestServer.inAFile()
+  TestServer.runningOn(path, OpenToAll, (server) -> { _ = server.signUp("ann@example.org") })
+  older = TestServer.files(() -> File.readBytes(path))
+  TestServer.runningOn(path, OpenToAll, (server) -> {
+    ann = SignedUp(
+      account = AccountId(""),
+      device = DeviceId(""),
+      who = server.device("ann@example.org")
+    )
+    _ = ann.letIn("ann@example.org", "the phone")
+    Test.assertEqual(None, server.device("the phone").standing())
+  })
+  TestServer.files(() -> File.writeBytes(path, older))
+  with server = TestServer.runningOn(path, OpenToAll)
+  Test.assertEqual(Some(PermissionDenied), server.device("the phone").standing())
+  Test.assertEqual(None, server.device("ann@example.org").standing())
+}
+
+/// A device that was removed is told so, also after the server has started again.
+aRemovedDeviceIsToldSo[Test, Go, Async]() {
+  with path = TestServer.inAFile()
+  TestServer.runningOn(path, OpenToAll, (server) -> {
+    ann = server.signUp("ann@example.org")
+    phone = ann.letIn("ann@example.org", "the phone")
+    _ = ann.letIn("ann@example.org", "the tablet")
+    _ =
+      ann.who.call(Joining.devicesCutOffDevice, TestServer.cutOffRequest("ann@example.org", phone))
+    _ = server.device("the tablet").call(Joining.devicesSignOut, Joining.SignOutRequest)
+    bob = server.signUp("bob@example.org")
+    _ = bob.who.call(Account.accountsDeleteAccount, Account.DeleteAccountRequest)
+  })
+  with server = TestServer.runningOn(path, OpenToAll)
+  gone = ["the phone", "the tablet", "bob@example.org"]
+  Test.assertEqual(
+    [Some(Unauthenticated), Some(Unauthenticated), Some(Unauthenticated)],
+    gone.map((name) -> server.device(name).standing())
+  )
+  Test.assertEqual(None, server.device("ann@example.org").standing())
+}
+
+whatIsNoProofProvesNothing[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  Test.assertEqual(Some(PermissionDenied), listedWith(ann.who, "not a proof at all"))
+  Test.assertEqual(Some(PermissionDenied), server.nobody().standing())
+  // Signed with another key than it names.
+  forged = server.proof(
+    TestServer.keyOf("somebody else"),
+    listing,
+    TestServer.text("another message"),
+    TestServer.start,
+    TestServer.text("forged-proof-aaa")
+  )
+  Test.assertEqual(Some(PermissionDenied), listedWith(ann.who, forged))
+}
+
+/// The padding of base64 may be missing: some clients send headers with bytes without it.
+aProofMayComeWithoutPadding[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  proof = listProof(ann.who, "plain-proof-aaaa").replace("=", "")
+  Test.assertEqual(None, listedWith(ann.who, proof))
+}
+
+/// Calls under keys that nobody has do not push out what a device has sent.
+anUnknownKeySpendsNothing[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  _ = server.signUp("ann@example.org")
+  stranger = server.device("a key nobody let in")
+  proof = listProof(stranger, "stranger-proof-a")
+  // A proof that is spent would be refused for that the second time, in other words.
+  Test.assertEqual(listedWith(stranger, proof), listedWith(stranger, proof))
+  Test.assertEqual([], Rows.removedDevices.all().map((row) -> row.signingKey))
+}
+
+theServerSaysWhatItIsCalled[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  Naming.ServerNameResponse(name, form) =
+    server.nobody().call(Naming.serverServerName, Naming.ServerNameRequest)
+  Test.assertEqual((server.name, 2), (name, form))
+}
+
+/// Nothing that the database holds can be sent back as what a device proves itself with.
+nothingStoredProvesADevice[Test, Go, Async]() {
+  with path = TestServer.inAFile()
+  TestServer.runningOn(path, OpenToAll, (server) ->
+    server.signUp("ann@example.org").create("one", TestServer.sealed("swordfish"))
+  )
+  stored = TestServer.files(() -> File.readBytes(path)).toArray()
+  readable = stored.map((byte) -> if byte > 0x20 && byte < 0x7F { byte } else { 0x20 })
+  words = String.fromBytes(Bytes.fromArray(readable))
+    .getOr("")
+    .split(" ")
+    .filter((word) -> word.length() > 3)
+  Test.assert(words.contains("ann@example.org"))
+  with server = TestServer.runningOn(path, OpenToAll)
+  ann = server.device("ann@example.org")
+  told = words.map((word) -> listedWith(ann, Base64.encode(TestServer.text(word))))
+  // Some of it reads as a proof for another server.
+  refused = [Some(PermissionDenied), Some(Aborted)]
+  Test.assertEqual([], told.filter((status) -> !refused.contains(status)))
+  Test.assertEqual(None, ann.standing())
+}
+
+String listing = "/ownsecret.v1.Entries/ListEntries"
+
+String listProof(Who who, String nonce) {
+  match who.key {
+    Some(key) ->
+      who.server.proof(key, listing, Empty.empty(), TestServer.start, TestServer.text(nonce)),
+    None -> ""
+  }
+}
+
+Option<Status> listedWith[Trying](Who who, String proof) {
+  TestServer.refusal(() -> who.callWith(proof, Entry.entriesListEntries, Entry.ListEntriesRequest))
+}
+
+Entry.CreateEntryRequest createRequest(String entry) {
+  Entry.CreateEntryRequest(
+    entryId = EntryId(entry),
+    sealedContent = TestServer.text("sealed"),
+    sealedEntryKey = TestServer.kept("key")
+  )
+}

@@ -1,0 +1,94 @@
+/// `ownsecret-server`: keeps the sealed entries of its accounts and hands them to their devices.
+
+import Callers (Settings)
+import Lib.Key
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (Sqlite, SqliteError)
+import Moment
+import Operator (Removal, Terminal)
+import Options (Database, Request)
+import Rows
+import Serving
+import Std.File (FileError)
+import Std.Log (Log, LogLevel)
+import Std.Process
+import Std.Task
+import Std.Time (Clock)
+
+main[Go, Async]() {
+  request = Options.commandLine.run()
+  with Log.run(LogInfo)
+  with Time.runClock()
+  match request {
+    Serve(serving) -> {
+      with _opened(serving.database)
+      _serve(serving)
+    },
+    List(database) -> {
+      with _opened(database)
+      _terminal(Operator.list)
+    },
+    Remove(from, address) -> {
+      with _opened(from)
+      now = Moment.now()
+      if _terminal(() -> Operator.remove(address, now)) == NoSuchAddress { Process.exit(1) }
+    }
+  }
+}
+
+// Serves until the program is told to stop.
+_serve[Go, Async, Sqlite, Clock, Log, Fail<SqliteError>](Options.Serving serving) {
+  settings = Settings(
+    serverName = Key.random().toBytes().expose(),
+    registration = serving.registration,
+    isBehindProxy = serving.isBehindProxy,
+    heartbeat = Time.seconds(20)
+  )
+  Result<RpcError, ()> ended = try(() ->
+    Serving.serve(serving.endpoint, settings, serving.page, (_) -> {
+      address = "${serving.endpoint}"
+      Log.info("server-listening", [("address", address)])
+      if !["127.0.0.1", "::1"].contains("${serving.endpoint.ip}") {
+        Log.info("server-exposed", [("address", address)])
+      }
+      Task.forever()
+    })
+  )
+  match ended {
+    Ok(_) -> (),
+    Err(error) -> _stop("cannot listen on ${serving.endpoint}: ${error.message}")
+  }
+}
+
+// Runs the action with the database, which is there and fits before anything else happens.
+a _opened[Go, Async, Log, r](Database database, a fn[Sqlite, Fail<SqliteError>, Log, r]() action) {
+  path = database.path
+  Result<FileError, Option<File.FileInfo>> found = try(() -> File.info(path))
+  isThere = match found {
+    Ok(file) -> file != None,
+    Err(error) -> _stop(error.errorMessage())
+  }
+  if !isThere {
+    if database.isThere { _stop("there is no database at ${path}") }
+    Log.warning("database-created", [("path", path)])
+  }
+  match try(() -> Sqlite.open(path, Rows.schema, action)) {
+    Ok(result) -> result,
+    Err(error) -> _stop("the database ${path}: ${Sqlite.errorMessage(error)}")
+  }
+}
+
+a _terminal[Go, Async, r](a fn[Terminal, r]() action) {
+  match action() {
+    Terminal.say(line) -> Process.print(line),
+    Terminal.ask(question) -> {
+      Process.print(question)
+      Process.readLine()
+    }
+  }
+}
+
+a _stop[Go](String why) {
+  Process.printError("ownsecret-server: ${why}")
+  Process.exit(1)
+}

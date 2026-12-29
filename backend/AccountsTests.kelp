@@ -1,0 +1,318 @@
+import Accounts
+import Address (Address)
+import Devices
+import Ids (AccountId, DeviceId)
+import Lib.Rpc (RpcError, Status)
+import Ownsecret.V1.Account as Contract
+import Ownsecret.V1.Common (AddressAvailability, NewDevice)
+import Ownsecret.V1.Device as Joining
+import Ownsecret.V1.Share as Share
+import Registration (Registration)
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Set
+import Std.String
+import Std.Time
+import TestServer (Server, SignedUp, Trying, Who)
+
+aTakenAddressIsRefusedAtBothMoments[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  Test.assertEqual(AddressAvailabilityAvailable, availability(server, "ann@example.org"))
+  _ = server.signUp("Ann@Example.ORG")
+  Test.assertEqual(AddressAvailabilityTaken, availability(server, "ann@example.org"))
+  Test.assertEqual(
+    Err((AlreadyExists, "An account already holds that address.")),
+    creating(server, "ANN@EXAMPLE.ORG")
+  )
+  Test.assertEqual(["ann@example.org"], Accounts.addresses().map(Address.format))
+}
+
+aCheckLeavesTheAddressFree[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  Test.assertEqual(AddressAvailabilityAvailable, availability(server, "ann@example.org"))
+  Test.assertEqual([], Accounts.addresses())
+}
+
+whatIsNoAddressIsRefused[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  checked = TestServer.refusal(() -> availability(server, "ann"))
+  Test.assertEqual(Some(InvalidArgument), checked)
+  why = "An address is a local part, an at sign and a domain."
+  Test.assertEqual(Err((InvalidArgument, why)), creating(server, "ann"))
+}
+
+/// With a list, taken and not listed are told apart by nobody, and neither is
+/// told that they have an account.
+aListRefusesTheUnlistedAsTheTaken[Test, Go, Async]() {
+  with server = TestServer.running(listed(["ann@example.org"]))
+  Test.assertEqual(AddressAvailabilityAvailable, availability(server, "ann@example.org"))
+  Test.assertEqual(AddressAvailabilityTaken, availability(server, "bob@example.org"))
+  unlisted = creating(server, "bob@example.org")
+  Test.assertEqual([], Accounts.addresses())
+  _ = server.signUp("ann@example.org")
+  Test.assertEqual(AddressAvailabilityTaken, availability(server, "ann@example.org"))
+  Test.assertEqual(creating(server, "ann@example.org"), unlisted)
+  match unlisted {
+    Err((status, why)) -> {
+      Test.assertEqual(AlreadyExists, status)
+      Test.assert(why.startsWith("This server does not take that address."))
+    },
+    Ok(_) -> Test.assert(False)
+  }
+}
+
+anAccountThatIsTakenOffTheListGoesOn[Test, Go, Async]() {
+  with path = TestServer.inAFile()
+  both = listed(["ann@example.org", "bob@example.org"])
+  TestServer.runningOn(path, both, (server) -> {
+    _ = server.signUp("ann@example.org")
+    _ = server.signUp("bob@example.org")
+  })
+  with server = TestServer.runningOn(path, listed(["bob@example.org"]))
+  ann =
+    SignedUp(account = AccountId(""), device = DeviceId(""), who = server.device("ann@example.org"))
+  ann.create("one", TestServer.text("sealed"))
+  ann.invite("one", "bob@example.org")
+  _ = ann.letIn("ann@example.org", "a further device")
+  Test.assertEqual(None, server.device("a further device").standing())
+}
+
+/// An answer that was lost: the device asks again and has its account.
+aSignUpSentAgainIsTheSameAccount[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  first = server.signUp("ann@example.org")
+  TestServer.later(Time.hours(1))
+  again = server.signUp("ann@example.org")
+  Test.assertEqual((first.account, first.device), (again.account, again.device))
+  // Not so when the account is gone meanwhile: then there is a new one.
+  _ = first.who.call(Contract.accountsDeleteAccount, Contract.DeleteAccountRequest)
+  anew = server.signUp("ann@example.org")
+  Test.assertNotEqual(first.account, anew.account)
+  Test.assertEqual(None, anew.who.standing())
+}
+
+aSignUpUnderAnotherKeyMakesNoAccount[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  request = TestServer.signUpRequest("ann@example.org")
+  refused = TestServer.refusal(() ->
+    server.device("somebody else").call(Contract.accountsCreateAccount, request)
+  )
+  Test.assertEqual(Some(PermissionDenied), refused)
+  Test.assertEqual([], Accounts.addresses())
+}
+
+// The proof that an account's key is its own
+
+aProofIsKeptAndShown[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  bob = server.signUp("bob@example.org")
+  proof = heldProof(ann)
+  key = TestServer.accountKey("ann@example.org")
+  identityKey = TestServer.identity("ann@example.org").signingKey
+  Test.assert(Signed.provesAccountKey(identityKey, key, proof))
+  Test.assertEqual(
+    Share.LookupRecipientResponse(
+      accountKey = TestServer.accountKey("ann@example.org"),
+      identityKey,
+      accountKeyProof = proof
+    ),
+    lookUp(bob, "ann@example.org")
+  )
+}
+
+aProofOfAnotherKeyMakesNoAccount[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  proof = TestServer.accountKeyProof("ann@example.org", TestServer.sealingKey("another"))
+  request = Contract.CreateAccountRequest(
+    ...TestServer.signUpRequest("ann@example.org"),
+    accountKeyProof = proof
+  )
+  refused = TestServer.refusal(() ->
+    server.device("ann@example.org").call(Contract.accountsCreateAccount, request)
+  )
+  Test.assertEqual(Some(InvalidArgument), refused)
+  Test.assertEqual([], Accounts.addresses())
+}
+
+aCutOffTakesAProofOnlyOfTheNewKey[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  second = ann.letIn("ann@example.org", "the second")
+  request = TestServer.cutOffRequest("ann@example.org", second)
+  cutOff = (Joining.CutOffDeviceRequest asked) ->
+    TestServer.refusal(() -> ann.who.call(Joining.devicesCutOffDevice, asked))
+  before = heldProof(ann)
+  older = TestServer.accountKeyProof("ann@example.org", TestServer.sealingKey("an older one"))
+  [older, Empty.empty()].forEach((wrong) -> Test.assertEqual(
+    Some(InvalidArgument),
+    cutOff(Joining.CutOffDeviceRequest(...request, accountKeyProof = wrong))
+  ))
+  Test.assertEqual(before, heldProof(ann))
+  Test.assertEqual(None, cutOff(request))
+  Test.assertEqual(request.accountKeyProof, heldProof(ann))
+}
+
+/// Both signatures count, and neither is enough.
+oneSignatureOfTheTwoMakesNoAccount[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  request = TestServer.signUpRequest("ann@example.org")
+  proof = request.accountKeyProof
+  others = TestServer.accountKeyProof("bob@example.org", request.accountKey)
+  [
+    proof.slice(0, 64) ++ others.slice(64, others.length()),
+    others.slice(0, 64) ++ proof.slice(64, proof.length()),
+    proof.slice(0, 64)
+  ].forEach((half) -> Test.assertEqual(
+    Some(InvalidArgument),
+    TestServer.refusal(() -> server.signUpWith(
+      "ann@example.org",
+      Contract.CreateAccountRequest(...request, accountKeyProof = half)
+    ))
+  ))
+  Test.assertEqual([], Accounts.addresses())
+}
+
+/// An app from before makes no account and lets no device in, whoever it asks for.
+keysOfTheFormerFormLetNobodyIn[Test, Go, Async]() {
+  with server = TestServer.running(OnlyListed(Empty.empty()))
+  former =
+    NewDevice(...TestServer.newDevice("old"), publicKey = Bytes.fromArray(Array.repeat(7, 32)))
+  asked = Joining.RequestJoinRequest(
+    ...TestServer.joinRequest("nobody@example.org", "old"),
+    device = Some(former)
+  )
+  Test.assertEqual(
+    Some(FailedPrecondition),
+    TestServer.refusal(() -> server.device("old").call(Joining.devicesRequestJoin, asked))
+  )
+  request = Contract.CreateAccountRequest(
+    ...TestServer.signUpRequest("old"),
+    email = "ann@example.org",
+    device = Some(former)
+  )
+  Test.assertEqual(
+    Some(FailedPrecondition),
+    TestServer.refusal(() -> server.signUpWith("old", request))
+  )
+}
+
+// Coming back with the recovery phrase
+
+thePhraseBringsTheEntriesBack[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  ann.create("one", TestServer.sealed("swordfish"))
+  back = server.device("fresh").call(Contract.accountsRecover, recovery(server, "ann@example.org"))
+  Test.assertEqual(TestServer.box("recovery-ann@example.org"), back.recoverySealedKeyMaterial)
+  Test.assertEqual("ann@example.org", back.email.format())
+  Test.assertEqual(ann.account, back.accountId)
+  Test.assertEqual(1, server.device("fresh").list().entries.length())
+}
+
+aRecoverySentAgainRecoversNothing[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  request = recovery(server, "ann@example.org")
+  recover = () ->
+    TestServer.refusal(() -> server.device("fresh").call(Contract.accountsRecover, request))
+  Test.assertEqual(None, recover())
+  Test.assertEqual(Some(PermissionDenied), recover())
+  Test.assertEqual(2, Devices.list(ann.account).length())
+}
+
+aRecoveryHasToBeSignedByThePhraseAndTheDevice[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  recover = (Who who, Contract.RecoverRequest request) ->
+    TestServer.refusal(() -> who.call(Contract.accountsRecover, request))
+  request = recovery(server, "ann@example.org")
+  forged = TestServer.signedByPhrase(
+    "ann@example.org",
+    Signed.recovery(
+      request.challenge,
+      TestServer.sealingKey("another"),
+      TestServer.publicOf("fresh")
+    )
+  )
+  Test.assertEqual(
+    Some(PermissionDenied),
+    recover(server.device("fresh"), Contract.RecoverRequest(...request, deviceSignature = forged))
+  )
+  Test.assertEqual(Some(PermissionDenied), recover(server.device("somebody else"), request))
+  unknown = recovery(server, "nobody@example.org")
+  Test.assertEqual(Some(NotFound), recover(server.device("fresh"), unknown))
+  Test.assertEqual(1, Devices.list(ann.account).length())
+  // None of these has used the challenge up.
+  Test.assertEqual(None, recover(server.device("fresh"), request))
+}
+
+aChallengeIsOverAfterFiveMinutes[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  _ = server.signUp("ann@example.org")
+  request = recovery(server, "ann@example.org")
+  TestServer.later(Accounts.challengeLifetime)
+  Test.assertEqual(
+    Some(PermissionDenied),
+    TestServer.refusal(() -> server.device("fresh").call(Contract.accountsRecover, request))
+  )
+}
+
+Registration listed(Array<String> addresses) {
+  OnlyListed(Set.fromArray(addresses.filterMap(Textual.parse)))
+}
+
+AddressAvailability availability[Trying](Server server, String email) {
+  server
+    .nobody()
+    .call(Contract.accountsCheckAddress, Contract.CheckAddressRequest(email)).availability
+}
+
+// Signs up from another device, and says what it is told.
+Result<(Status, String), ()> creating[Trying](Server server, String email) {
+  name = "another device for ${email}"
+  request = Contract.CreateAccountRequest(
+    ...TestServer.signUpRequest(email),
+    idempotencyKey = "another-sign-up",
+    device = Some(TestServer.newDevice(name))
+  )
+  Result<RpcError, Contract.CreateAccountResponse> made =
+    try(() -> server.device(name).call(Contract.accountsCreateAccount, request))
+  match made {
+    Ok(_) -> Ok(()),
+    Err(error) -> Err((error.status, error.message))
+  }
+}
+
+Contract.RecoverRequest recovery[Trying](Server server, String email) {
+  challenge =
+    server.nobody().call(Contract.accountsBeginRecovery, Contract.BeginRecoveryRequest).challenge
+  device = TestServer.newDevice("fresh")
+  Contract.RecoverRequest(
+    idempotencyKey = "recovery",
+    identity = Some(TestServer.identity(email)),
+    device = Some(device),
+    deviceSignature = TestServer.signedByPhrase(
+      email,
+      Signed.recovery(challenge, device.publicKey, device.signingKey)
+    ),
+    challenge
+  )
+}
+
+Bytes heldProof[Trying](SignedUp who) {
+  who.who.call(
+    Contract.accountsGetAccountKeyProof,
+    Contract.GetAccountKeyProofRequest
+  ).accountKeyProof
+}
+
+proveKey[Trying](SignedUp who, Bytes accountKeyProof) {
+  _ =
+    who.who.call(Contract.accountsProveAccountKey, Contract.ProveAccountKeyRequest(accountKeyProof))
+}
+
+Share.LookupRecipientResponse lookUp[Trying](SignedUp who, String email) {
+  who.who.call(Share.sharesLookupRecipient, Share.LookupRecipientRequest(email))
+}

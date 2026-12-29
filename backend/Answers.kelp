@@ -1,0 +1,70 @@
+/// How a method is answered, whatever it does.
+
+import Callers (Answering, Caller, Serving, Settings)
+import Lib.Protobuf (Described, Message)
+import Lib.Rpc (Calling, Streaming, Unary)
+import Lib.Rpc.Server (Route)
+import Lib.Sqlite (SqliteError)
+import Pace (Pace)
+import Refusals
+import Std.Log (Log)
+import Told (Told)
+
+/// Answers a method with one message.
+Route<[Serving, r]> one[Message<q>, Described<q>, Message<a>, Described<a>](
+  Settings settings,
+  Unary<q, a> method,
+  a fn[Answering](Caller, q) answer
+) {
+  Unary(path) = method
+  Server.unary(method, (call, request) -> {
+    caller = Caller(settings, call, method = path, message = () -> Protobuf.encode(request))
+    with _answered(caller)
+    answer(caller, request)
+  })
+}
+
+/// Answers a method with a stream, which ends when the function returns.
+Route<[Serving, r]> many[Message<q>, Described<q>, Message<a>, Described<a>](
+  Settings settings,
+  Streaming<q, a> method,
+  fn[Answering](Caller, q, fn[Calling](a)) answer
+) {
+  Streaming(path) = method
+  Server.streaming(method, (call, request, send) -> {
+    caller = Caller(settings, call, method = path, message = () -> Protobuf.encode(request))
+    with _answered(caller)
+    answer(caller, request, send)
+  })
+}
+
+/// Changes the database in one step, and then tells whom it concerns. The action gives the answer and
+/// what there is to tell.
+a changing[Answering]((a, Array<Told>) fn[Answering]() action) {
+  (answer, told) = Sqlite.transaction(action)
+  Told.all(told)
+  answer
+}
+
+// Answers within what one caller may have going at once. What went wrong in the server is for the log
+// alone.
+a _answered[Calling, Serving](Caller caller, a fn[Answering]() answer) {
+  result = match caller.address() {
+    None -> try(answer),
+    Some(address) -> using(
+      () -> State.modify((Pace pace) -> pace.enter(address)),
+      (isIn) -> if isIn { State.update((Pace pace) -> pace.leave(address)) },
+      (isIn) -> {
+        if !isIn { fail(Refusals.tooMany) }
+        try(answer)
+      }
+    )
+  }
+  match result {
+    Ok(value) -> value,
+    Err(error) -> {
+      Log.error("call-failed", [("method", caller.method), ("why", Sqlite.errorMessage(error))])
+      fail(Refusals.broken)
+    }
+  }
+}

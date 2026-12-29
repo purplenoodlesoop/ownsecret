@@ -1,0 +1,51 @@
+import "package:caffeine/caffeine.dart";
+import "package:ownsecret/cipher/store/cipher.dart";
+import "package:ownsecret/client/store/connection.dart";
+import "package:ownsecret/entries/model/entry.dart";
+import "package:ownsecret/entries/model/opening.dart";
+import "package:ownsecret/entries/model/vault.dart";
+import "package:ownsecret/session/store/session.dart";
+
+extension Rewriting on StateSource {
+  static const attempts = 5;
+
+  Future<T> rewriting<T>(
+    VaultEntry standing,
+    Future<T> Function(VaultEntry standing) attempt,
+  ) => _attempting(standing, attempt, attempts);
+
+  Future<T> _attempting<T>(
+    VaultEntry standing,
+    Future<T> Function(VaultEntry standing) attempt,
+    int left,
+  ) async {
+    try {
+      return await attempt(standing);
+    } on VaultFailure catch (failure) {
+      if (failure.problem != VaultProblem.overtaken || left <= 1) {
+        rethrow;
+      }
+      return _attempting(
+        await standingAfresh(standing.entryId),
+        attempt,
+        left - 1,
+      );
+    }
+  }
+
+  Future<VaultEntry> standingAfresh(String entryId) async {
+    final material = read(session).held;
+    final listed = await read(vault)?.list();
+    final sealed = listed?.entries
+        .where((entry) => entry.entryId == entryId && !entry.shared)
+        .firstOrNull;
+    if (sealed == null || material == null) {
+      throw const VaultFailure(VaultProblem.gone, VaultFailure.goneReason);
+    }
+    return await read(cipher).openedEntry(material, sealed) ??
+        (throw const VaultFailure(
+          VaultProblem.gone,
+          VaultFailure.unopenedReason,
+        ));
+  }
+}

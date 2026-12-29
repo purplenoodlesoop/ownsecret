@@ -1,0 +1,80 @@
+import Accounts
+import Address (Address)
+import Lib.Rpc
+import Moment (Moment)
+import Operator (Removal, Terminal)
+import Refusals
+import Registration (Registration)
+import Std.Log (Log)
+import TestServer (SignedUp, Trying)
+
+theListIsAddressesAndNothingElse[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  _ = server.signUp("bob@example.org")
+  _ = server.signUp("ann@example.org")
+  Test.assertEqual(((), ["ann@example.org", "bob@example.org"]), answering("", Operator.list))
+}
+
+aRemovalIsAskedForFirst[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  _ = server.signUp("ann@example.org")
+  question = "Remove ann@example.org and everything it holds? [y/N] "
+  Test.assertEqual(
+    (Declined, [question, "Nothing was removed."]),
+    answering("n", () -> removing("ann@example.org"))
+  )
+  Test.assertEqual(["ann@example.org"], Accounts.addresses().map(Address.format))
+  Test.assertEqual(
+    (Removed, [question, "Removed ann@example.org."]),
+    answering(" Yes ", () -> removing("ann@example.org"))
+  )
+  Test.assertEqual([], Accounts.addresses())
+}
+
+/// It does what the owner's own deletion does, to everybody it was shared with as well.
+aRemovalIsADeletion[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  bob = server.signUp("bob@example.org")
+  ann.create("one", TestServer.text("sealed"))
+  ann.invite("one", "bob@example.org")
+  (removal, _) = answering("y", () -> removing("ann@example.org"))
+  Test.assertEqual(Removed, removal)
+  Test.assertEqual([], bob.who.list().invitations)
+  Test.assertEqual(Some(Rpc.Unauthenticated), ann.who.standing())
+  // The address is free again.
+  Test.assertNotEqual(ann.account, server.signUp("ann@example.org").account)
+}
+
+anAddressThatNobodyHasRemovesNothing[Test, Go, Async]() {
+  with _ = TestServer.running(OpenToAll)
+  Test.assertEqual(
+    (NoSuchAddress, ["No account holds nobody@example.org."]),
+    answering("y", () -> removing("nobody@example.org"))
+  )
+}
+
+aRemovalIsLogged[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  _ = server.signUp("ann@example.org")
+  (_, logged) = runState([], () -> match answering("y", () -> removing("ann@example.org")) {
+    Log.write(_, message, values) -> State.update((all) -> all ++ [(message, values)])
+  })
+  Test.assertEqual([("account-removed", [("address", "ann@example.org")])], logged)
+}
+
+Removal removing[Trying, Terminal](String email) {
+  Address address = Textual.parse(email).orFail(Refusals.noSuchAccount)
+  Operator.remove(address, Moment.now())
+}
+
+// Runs the action with somebody who answers this to every question, and gives what they see.
+(a, Array<String>) answering[r](String answer, a fn[Terminal, r]() action) {
+  runState([], () -> match action() {
+    Terminal.say(line) -> State.update((all) -> all ++ [line]),
+    Terminal.ask(question) -> {
+      State.update((all) -> all ++ [question])
+      Some(answer)
+    }
+  })
+}

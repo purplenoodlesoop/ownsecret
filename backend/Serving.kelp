@@ -1,0 +1,76 @@
+/// The running server: every service, and the page, on one port.
+
+import Callers (Settings)
+import Hub (Hub)
+import Ids (AccountId, JoinId)
+import Lib.Ip (Endpoint)
+import Lib.Rpc (Address, Calling)
+import Lib.Rpc.Server (Caller, Limits, Listen)
+import Lib.Sqlite (Sqlite)
+import Nonces (Nonces)
+import Ownsecret.V1.Sync (Change)
+import Pace (Pace)
+import Page
+import Services.AccountsService
+import Services.DevicesService
+import Services.EntriesService
+import Services.LinksService
+import Services.SharesService
+import Services.SyncService
+import Std.Log (Log)
+import Std.Time (Clock)
+
+/// Bytes in one message. An app sends what is larger in parts, or refuses it.
+Int largestMessage = 16 * 1024 * 1024
+
+Limits _limitsAt(Endpoint endpoint) {
+  Limits(
+    ...Server.usual,
+    // Told to listen on every IPv4 address, the system listens on those of IPv6 as well.
+    admits = (caller) -> match caller {
+      Remote(from) -> from.ip.isV4() || !endpoint.ip.isV4(),
+      Local -> True
+    },
+    message = largestMessage,
+    // Every device that watches has one, and a server in front opens one for each call.
+    connections = 4096,
+    arrival = Time.minutes(2)
+  )
+}
+
+/// Serves while the action runs, which gets the address. The database has to be open by then: nobody
+/// is answered before.
+a serve[Calling, Sqlite, Clock, Log, r](
+  Endpoint endpoint,
+  Settings settings,
+  Option<String> page,
+  a fn[Calling, Sqlite, Clock, Log, r](Address) action
+) {
+  routes =
+    AccountsService.routes(settings) ++
+    DevicesService.routes(settings) ++
+    EntriesService.routes(settings) ++
+    LinksService.routes(settings) ++
+    SharesService.routes(settings) ++
+    SyncService.routes(settings) ++
+    page.fold([], (_, folder) -> [Server.web(Page.route(folder))])
+  // All this the server knows only for as long as it runs.
+  with _keeping(_pace)
+  with _keeping(_nonces)
+  with _keeping(_accounts)
+  with _keeping(_joins)
+  Server.serve(Plain(endpoint), _limitsAt(endpoint), routes, action)
+}
+
+a _keeping[r](s state, a fn[State<s>, r]() action) {
+  (result, _) = runState(state, action)
+  result
+}
+
+Pace _pace = Empty.empty()
+
+Nonces _nonces = Empty.empty()
+
+Hub<AccountId, Change> _accounts = Empty.empty()
+
+Hub<JoinId, ()> _joins = Empty.empty()

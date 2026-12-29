@@ -1,0 +1,67 @@
+/// The services `Sync` and `Server`: what changes while a device watches, and what the server calls
+/// itself.
+
+import Answers
+import Callers (Answering, Caller, Serving, Settings)
+import Devices (Session)
+import Forms
+import Hub
+import Joins
+import Lib.Rpc (Calling)
+import Lib.Rpc.Server (Route)
+import Lib.Sqlite
+import Moment
+import Ownsecret.V1.Server as Naming
+import Ownsecret.V1.Sync as Contract (Change, WatchResponse)
+import Refusals
+import Std.Chan (Chan)
+import Std.Time (Duration)
+import Told
+
+Array<Route<[Serving, r]>> routes(Settings settings) {
+  [
+    Answers.many(settings, Contract.syncWatch, watch),
+    Answers.one(settings, Naming.serverServerName, serverName)
+  ]
+}
+
+/// What a caller has to know before it can prove anything.
+Naming.ServerNameResponse serverName[Answering](Caller caller, Naming.ServerNameRequest _) {
+  caller.checkPace([])
+  Naming.ServerNameResponse(name = caller.settings.serverName, form = Forms.newest)
+}
+
+/// Sends what changes for the account until the device leaves or is removed. The first message comes
+/// at once, so that the device knows that it is heard.
+watch[Answering](Caller caller, Contract.WatchRequest _, fn[Calling](WatchResponse) send) {
+  session = caller.device()
+  with news = Hub.listening(session.account)
+  say = (Change change) -> send(WatchResponse(change = Some(change)))
+  say(ChangeHeartbeat(heartbeat = Contract.Heartbeat))
+  Joins.waiting(session.account, Moment.now()).forEach((request) -> say(Told.joinChange(request)))
+  _carry(caller.settings.heartbeat, session, news, say)
+}
+
+type _Heard = _News(Change) | _Nothing | _LetGo
+
+_carry[Answering](Duration heartbeat, Session session, Chan<Change> news, fn[Calling](Change) say) {
+  heard = Chan.select([
+    news.onReceive((change) -> change.map(_News).getOr(_LetGo)),
+    Chan.onTimeout(heartbeat, () -> _Nothing)
+  ])
+  match heard {
+    _News(change) -> {
+      session.checkUpToDate()
+      say(change)
+    },
+    _Nothing -> {
+      now = Moment.now()
+      Told.all(Sqlite.transaction(() -> Joins.sweep(now)))
+      session.checkThere()
+      session.checkUpToDate()
+      say(ChangeHeartbeat(heartbeat = Contract.Heartbeat))
+    },
+    _LetGo -> fail(Refusals.fellBehind)
+  }
+  _carry(heartbeat, session, news, say)
+}

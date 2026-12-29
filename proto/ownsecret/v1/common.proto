@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package ownsecret.v1;
+
+message CallProof {
+  bytes signing_key = 1;
+  string method = 2;
+  int64 made_at_millis = 3;
+  bytes nonce = 4;
+  bytes signature = 5;
+  bytes server_name = 6;
+}
+
+// A sealing key is X25519 and ML-KEM-768 together, 1,216 bytes. One of 32 bytes
+// is X25519 alone: the former form, which devices and accounts from before have
+// until they move. SPEC.md has every form byte by byte.
+message Device {
+  string device_id = 1;
+  string name = 2;
+  bytes public_key = 3;
+  int64 joined_at_millis = 4;
+  bytes signing_key = 5;
+  // The sealing key that this device takes with it when its account moves.
+  // Empty for one that has nothing left to move.
+  bytes renewed_key = 6;
+  // Made with the account's seed over the device's keys, so that the others
+  // know the device from one that the server made up.
+  bytes vouch = 7;
+}
+
+message NewDevice {
+  string name = 1;
+  bytes public_key = 2;
+  bytes signing_key = 3;
+  // Only from a device that has the account's seed: the first one.
+  bytes vouch = 4;
+}
+
+message Entry {
+  string entry_id = 1;
+  bytes sealed_content = 2;
+  bytes sealed_entry_key = 3;
+  int64 listed_at_millis = 4;
+  int64 updated_at_millis = 5;
+  bool shared = 6;
+  uint64 version = 7;
+  string owner_account_id = 8;
+}
+
+message SealedKeyMaterial {
+  string device_id = 1;
+  bytes sealed_key_material = 2;
+  bytes vouch = 3;
+}
+
+message SealedEntryKey {
+  string email = 1;
+  bytes sealed_entry_key = 2;
+}
+
+message ResealedEntry {
+  string entry_id = 1;
+  uint64 version = 2;
+  // Empty for an entry that the device cannot open. It stays as it is.
+  bytes sealed_content = 3;
+  repeated SealedEntryKey entry_keys = 4;
+  repeated SealedLinkKey link_keys = 5;
+}
+
+message HeldEntry {
+  string entry_id = 1;
+  bytes sealed_entry_key = 2;
+  bytes sealed_name = 3;
+}
+
+message Invitation {
+  string entry_id = 1;
+  string from_email = 2;
+  bytes sealed_name = 3;
+  bytes sealed_entry_key = 4;
+  int64 invited_at_millis = 5;
+  bytes from_identity_key = 6;
+  bytes share_commitment = 7;
+  bytes share_opening = 8;
+}
+
+message Recipient {
+  string email = 1;
+  int64 shared_at_millis = 2;
+  bool accepted = 3;
+  bytes account_key = 4;
+  bytes identity_key = 5;
+  bytes account_key_proof = 6;
+  bytes share_answer = 7;
+}
+
+message JoinRequest {
+  string join_request_id = 1;
+  NewDevice device = 2;
+  reserved 3;
+  reserved "code";
+  int64 expires_at_millis = 4;
+  bytes join_commitment = 5;
+  bytes join_opening = 6;
+  // An encapsulation to the account's offer, which comes with the opening.
+  bytes join_answer = 7;
+}
+
+enum JoinOutcome {
+  JOIN_OUTCOME_UNSPECIFIED = 0;
+  JOIN_OUTCOME_REFUSED = 1;
+  JOIN_OUTCOME_CANCELLED = 2;
+  JOIN_OUTCOME_EXPIRED = 3;
+}
+
+enum AddressAvailability {
+  ADDRESS_AVAILABILITY_UNSPECIFIED = 0;
+  ADDRESS_AVAILABILITY_AVAILABLE = 1;
+  ADDRESS_AVAILABILITY_TAKEN = 2;
+  ADDRESS_AVAILABILITY_NOT_PERMITTED = 3;
+}
+
+// `signing_key` is Ed25519 and ML-DSA-65 together, 1,984 bytes, and a signature
+// by it both signatures, 3,373 bytes. The former form is Ed25519 alone.
+message AccountIdentity {
+  bytes signing_key = 1;
+  bytes sealing_key = 2;
+}
+
+message SealedContacts {
+  uint64 version = 1;
+  bytes sealed = 2;
+}
+
+message Link {
+  string link_id = 1;
+  int64 made_at_millis = 2;
+  bytes sealed_secret = 3;
+}
+
+message SealedLinkKey {
+  string link_id = 1;
+  bytes sealed_entry_key = 2;
+}

@@ -1,0 +1,418 @@
+import Accounts
+import CutOffs
+import Devices
+import Ids (DeviceId, EntryId, JoinId, LinkId)
+import Joins
+import Lib.Rpc (Status)
+import Ownsecret.V1.Common as Wire (JoinOutcome)
+import Ownsecret.V1.Device as Contract (Event, WatchJoinResponse)
+import Ownsecret.V1.Entry as Entry
+import Ownsecret.V1.Link as Link
+import Ownsecret.V1.Share as Share
+import Ownsecret.V1.Sync (Change)
+import Registration (Registration)
+import Rows
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Set
+import Std.Time
+import TestServer (Heard, Server, SignedUp, Trying, Who)
+
+String annsMail = "ann@example.org"
+
+// Joining
+
+anAddressThatNobodyHasIsRefusedOnlyWhereAllMayRegister[Test, Go, Async]() {
+  TestServer.running(OpenToAll, (server) -> {
+    refused = TestServer.refusal(() -> server.asking("nobody@example.org", "the phone"))
+    Test.assertEqual(Some(NotFound), refused)
+  })
+  with server = TestServer.running(OnlyListed(Empty.empty()))
+  request = server.asking("nobody@example.org", "the phone")
+  outcome = following(server.device("the phone"), request, (heard) -> {
+    heard.one()
+    TestServer.later(Joins.lifetime)
+    heard.awaiting(ended)
+  })
+  Test.assertEqual(Some(JoinOutcomeExpired), outcome)
+}
+
+/// What every device of the account sees, the id, is no way to the request.
+theIdAloneFollowsNothing[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  _ = server.signUp(annsMail)
+  request = server.asking(annsMail, "the phone")
+  Test.assertEqual(Some(PermissionDenied), following(server.nobody(), request, TestServer.ending))
+  Test.assertEqual(
+    Some(NotFound),
+    following(server.device("somebody else"), request, TestServer.ending)
+  )
+  Test.assertEqual(Some(NotFound), cancelling(server.device("somebody else"), request))
+  Test.assertEqual(None, cancelling(server.device("the phone"), request))
+}
+
+approvingLetsTheDeviceIn[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  ann.create("one", TestServer.text("sealed"))
+  request = server.asking(annsMail, "the phone")
+  material = following(server.device("the phone"), request, (heard) -> {
+    heard.one()
+    Test.assertEqual(None, approving(ann, request))
+    heard.awaiting((answer) -> match answer.event {
+      Some(Approved(approved)) -> Some(approved.sealedKeyMaterial),
+      else -> None
+    })
+  })
+  Test.assertEqual(Some(TestServer.box("sealed to the phone")), material)
+  Test.assertEqual(1, server.device("the phone").list().entries.length())
+  Test.assertEqual(Some(FailedPrecondition), approving(ann, request))
+}
+
+theTwoPartsTravelBetweenTheDevices[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  phone = server.device("the phone")
+  request = server.asking(annsMail, "the phone")
+  Test.assertEqual(Some(FailedPrecondition), revealing(phone, request))
+  with approver = ann.who.following(Sync.syncWatch, Sync.WatchRequest)
+  asked = (Bytes fn(Wire.JoinRequest) part) -> approver.awaiting((answer) -> match answer.change {
+    Some(ChangeJoinWaiting(joinWaiting = waiting)) ->
+      waiting.joinRequest.map(part).flatMap(Accounts.given),
+    else -> None
+  })
+  Test.assertEqual(
+    Some(TestServer.text("commitment-the phone")),
+    asked((one) -> one.joinCommitment)
+  )
+  with watching = following(phone, request)
+  Test.assertEqual(None, offering(ann.who, request, "the first offer"))
+  // The first part counts.
+  Test.assertEqual(None, offering(ann.who, request, "another offer"))
+  offer = watching.awaiting((answer) -> match answer.event {
+    Some(Pending(pending)) -> Accounts.given(pending.accountOffer),
+    else -> None
+  })
+  Test.assertEqual(Some(TestServer.text("the first offer")), offer)
+  Test.assertEqual(Some(NotFound), revealing(ann.who, request))
+  Test.assertEqual(None, revealing(phone, request))
+  Test.assertEqual(
+    Some(TestServer.text("the opening") ++ TestServer.text("the encapsulation")),
+    asked((one) -> one.joinOpening ++ one.joinAnswer)
+  )
+}
+
+onlyTheAccountMayAnswer[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  _ = server.signUp(annsMail)
+  bob = server.signUp("bob@example.org")
+  request = server.asking(annsMail, "the phone")
+  Test.assertEqual(Some(PermissionDenied), offering(bob.who, request, "an offer"))
+  Test.assertEqual(Some(PermissionDenied), approving(bob, request))
+  Test.assertEqual(Some(PermissionDenied), refusing(bob, request))
+}
+
+aRequestEndsInThreeWays[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  outcomes = ["one", "two", "three"].map((name) -> {
+    request = server.asking(annsMail, name)
+    following(server.device(name), request, (heard) -> {
+      heard.one()
+      match name {
+        "one" -> Test.assertEqual(None, refusing(ann, request)),
+        "two" -> Test.assertEqual(None, cancelling(server.device(name), request)),
+        else -> TestServer.later(Joins.lifetime)
+      }
+      heard.awaiting(ended)
+    })
+  })
+  Test.assertEqual(
+    [Some(JoinOutcomeRefused), Some(JoinOutcomeCancelled), Some(JoinOutcomeExpired)],
+    outcomes
+  )
+}
+
+onlySoManyWaitForOneAccount[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  _ = server.signUp(annsMail)
+  ask = (Int number) -> TestServer.refusal(() -> server.asking(annsMail, "device ${number}"))
+  Test.assertEqual(
+    Array.repeat(None, Joins.mostWaiting),
+    Array.range(0, Joins.mostWaiting).map(ask)
+  )
+  Test.assertEqual(Some(ResourceExhausted), ask(5))
+  // Asking again for one that waits is no other one.
+  first = server.asking(annsMail, "device 0")
+  Test.assertEqual(None, cancelling(server.device("device 0"), first))
+  Test.assertEqual(None, ask(6))
+}
+
+// The devices
+
+aDeviceSeesTheOthersAndItself[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  TestServer.later(Time.seconds(1))
+  phone = ann.letIn(annsMail, "the phone")
+  Contract.ListDevicesResponse(devices, currentDeviceId) =
+    server.device("the phone").call(Contract.devicesListDevices, Contract.ListDevicesRequest)
+  Test.assertEqual(phone, currentDeviceId)
+  Test.assertEqual(
+    [(annsMail, TestServer.publicOf(annsMail)), ("the phone", TestServer.publicOf("the phone"))],
+    devices.map((one) -> (one.name, one.signingKey))
+  )
+}
+
+noDeviceCutsItselfOff[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  Test.assertEqual(
+    Some(FailedPrecondition),
+    cuttingOff(ann, TestServer.cutOffRequest(annsMail, ann.device))
+  )
+}
+
+aCutOffSealsTheAccountAfreshInOneStep[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  bob = server.signUp("bob@example.org")
+  ann.create("one", TestServer.text("sealed"))
+  ann.invite("one", "bob@example.org")
+  bob.accept("one")
+  bob.create("two", TestServer.text("bob's"))
+  bob.invite("two", annsMail)
+  _ = ann.who.call(
+    Link.linksMakeLink,
+    Link.MakeLinkRequest(
+      linkId = LinkId("link"),
+      entryId = EntryId("one"),
+      sealedEntryKey = TestServer.box("the key"),
+      sealedSecret = TestServer.kept("the secret")
+    )
+  )
+  phone = ann.letIn(annsMail, "the phone")
+  request = Contract.CutOffDeviceRequest(
+    ...TestServer.cutOffRequest(annsMail, phone),
+    keyMaterial = [
+      Wire.SealedKeyMaterial(
+        deviceId = ann.device,
+        sealedKeyMaterial = TestServer.box("new"),
+        vouch = TestServer.text("a vouch")
+      ),
+      Wire.SealedKeyMaterial(
+        deviceId = bob.device,
+        sealedKeyMaterial = TestServer.box("not his"),
+        vouch = TestServer.text("no vouch")
+      )
+    ],
+    entries = [resealed("one", 2)],
+    held = [
+      Wire.HeldEntry(
+        entryId = EntryId("two"),
+        sealedEntryKey = TestServer.box("bob's key, afresh"),
+        sealedName = TestServer.box("bob's name, afresh")
+      )
+    ],
+    contacts = Some(Wire.SealedContacts(version = 1, sealed = TestServer.text("contacts"))),
+    links = [
+      Wire.Link(
+        linkId = "link",
+        madeAtMillis = 0,
+        sealedSecret = TestServer.kept("the secret, afresh")
+      )
+    ]
+  )
+  Test.assertEqual(None, cuttingOff(ann, request))
+  Entry.ListEntriesResponse(entries, invitations, sealedKeyMaterial) = ann.who.list()
+  Test.assertEqual(TestServer.box("new"), sealedKeyMaterial)
+  Test.assertEqual(
+    [(TestServer.text("one, afresh"), 2, TestServer.kept("for ann"))],
+    entries.map((one) -> (one.sealedContent, one.version, one.sealedEntryKey))
+  )
+  Test.assertEqual(
+    [(TestServer.box("bob's key, afresh"), TestServer.box("bob's name, afresh"))],
+    invitations.map((one) -> (one.sealedEntryKey, one.sealedName))
+  )
+  Test.assertEqual(
+    [TestServer.kept("the secret, afresh")],
+    ann.sharing("one").links.map((one) -> one.sealedSecret)
+  )
+  Test.assertEqual(Empty.empty(), bob.who.list().sealedKeyMaterial)
+  Test.assertEqual([Some(Unauthenticated)], [server.device("the phone").standing()])
+}
+
+aRefusedCutOffChangesNothing[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  bob = server.signUp("bob@example.org")
+  ann.create("one", TestServer.text("sealed"))
+  phone = ann.letIn(annsMail, "the phone")
+  told = [
+    // Not a device of the account.
+    Contract.CutOffDeviceRequest(
+      ...TestServer.cutOffRequest(annsMail, bob.device),
+      entries = [resealed("one", 2)]
+    ),
+    // Made from an entry that was saved since.
+    Contract.CutOffDeviceRequest(
+      ...TestServer.cutOffRequest(annsMail, phone),
+      entries = [resealed("one", 5)]
+    ),
+    Contract.CutOffDeviceRequest(
+      ...TestServer.cutOffRequest(annsMail, phone),
+      entries = [resealed("one", 2)],
+      contacts = Some(Wire.SealedContacts(version = 2, sealed = TestServer.text("stale")))
+    )
+  ].map((request) -> cuttingOff(ann, request))
+  Test.assertEqual([Some(NotFound), Some(FailedPrecondition), Some(Aborted)], told)
+  Test.assertEqual(
+    [TestServer.text("sealed")],
+    ann.who.list().entries.map((one) -> one.sealedContent)
+  )
+  Test.assertEqual(None, server.device("the phone").standing())
+  Test.assertEqual(2, Devices.list(ann.account).length())
+}
+
+// Cut-offs in parts
+
+/// An account may have more than 16 MB of entries, and has to be able to cut a device off.
+moreEntriesThanOneMessageHolds[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  names = Array.range(0, 5).map((number) -> "photo ${number}".replace(" ", "-"))
+  names.forEach((name) -> ann.create(name, photo(1)))
+  phone = ann.letIn(annsMail, "the phone")
+  entries = names.map((name) -> Wire.ResealedEntry(...resealed(name, 2), sealedContent = photo(2)))
+  whole = Contract.CutOffDeviceRequest(...TestServer.cutOffRequest(annsMail, phone), entries)
+  Test.assertEqual(Some(ResourceExhausted), cuttingOff(ann, whole))
+  entries.forEach((entry) -> Test.assertEqual(None, staging(ann.who, "a cut-off", [entry])))
+  // Nothing has changed so far.
+  Test.assertEqual(
+    [photo(1)],
+    Set.fromArray(ann.who.list().entries.map((one) -> one.sealedContent)).toArray()
+  )
+  Test.assertEqual(None, server.device("the phone").standing())
+  Test.assertEqual(None, cuttingOff(ann, staged(phone, "a cut-off", 5)))
+  Test.assertEqual(
+    [photo(2)],
+    Set.fromArray(ann.who.list().entries.map((one) -> one.sealedContent)).toArray()
+  )
+  Test.assertEqual(Some(Unauthenticated), server.device("the phone").standing())
+  Test.assertEqual(0, Rows.stagedEntries.count())
+}
+
+/// A part that is missing would leave its entry behind under the key that is taken away.
+aCutOffWithoutOneOfItsPartsIsRefused[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  ann.create("one", TestServer.text("sealed"))
+  ann.create("two", TestServer.text("sealed"))
+  phone = ann.letIn(annsMail, "the phone")
+  Test.assertEqual(None, staging(ann.who, "cut", [resealed("one", 2)]))
+  // Of another device, or under another id, they are other parts.
+  Test.assertEqual(None, staging(server.device("the phone"), "cut", [resealed("two", 2)]))
+  Test.assertEqual(None, staging(ann.who, "other", [resealed("two", 2)]))
+  Test.assertEqual(Some(FailedPrecondition), cuttingOff(ann, staged(phone, "cut", 2)))
+  Test.assertEqual(None, server.device("the phone").standing())
+  // One that is sent twice counts once.
+  Test.assertEqual(None, staging(ann.who, "cut", [resealed("one", 2), resealed("two", 2)]))
+  Test.assertEqual(None, cuttingOff(ann, staged(phone, "cut", 2)))
+  Test.assertEqual([2, 2], ann.who.list().entries.map((one) -> one.version))
+}
+
+partsAreForgottenAfterAnHour[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  ann.create("one", TestServer.text("sealed"))
+  phone = ann.letIn(annsMail, "the phone")
+  Test.assertEqual(None, staging(ann.who, "cut", [resealed("one", 2)]))
+  TestServer.later(CutOffs.patience)
+  Test.assertEqual(Some(FailedPrecondition), cuttingOff(ann, staged(phone, "cut", 1)))
+  Test.assertEqual(None, staging(ann.who, "cut", [resealed("one", 2)]))
+  Test.assertEqual(None, cuttingOff(ann, staged(phone, "cut", 1)))
+}
+
+Wire.ResealedEntry resealed(String entry, UInt64 version) {
+  Wire.ResealedEntry(
+    entryId = EntryId(entry),
+    version,
+    sealedContent = TestServer.text("${entry}, afresh"),
+    entryKeys = if entry == "one" && version == 2 {
+      [TestServer.ownKey(annsMail, "for ann"), TestServer.keyFor("bob@example.org", "for bob")]
+    } else {
+      []
+    },
+    linkKeys = []
+  )
+}
+
+// Four megabytes of the same.
+Bytes photo(Byte byte) {
+  Bytes.fromArray(Array.repeat(byte, 4 * 1024 * 1024))
+}
+
+Contract.CutOffDeviceRequest staged[Go](DeviceId device, String cutOffId, UInt32 stagedEntries) {
+  Contract.CutOffDeviceRequest(
+    ...TestServer.cutOffRequest(annsMail, device),
+    cutOffId = cutOffId.replace(" ", "-"),
+    stagedEntries
+  )
+}
+
+Option<Status> staging[Trying](Who who, String cutOffId, Array<Wire.ResealedEntry> entries) {
+  request = Contract.StageCutOffRequest(cutOffId = cutOffId.replace(" ", "-"), entries)
+  TestServer.refusal(() -> who.call(Contract.devicesStageCutOff, request))
+}
+
+Option<Status> cuttingOff[Trying](SignedUp who, Contract.CutOffDeviceRequest request) {
+  TestServer.refusal(() -> who.who.call(Contract.devicesCutOffDevice, request))
+}
+
+b following[Trying, r](Who who, JoinId request, b fn[Trying, r](Heard<WatchJoinResponse>) action) {
+  who.following(
+    Contract.devicesWatchJoin,
+    Contract.WatchJoinRequest(joinRequestId = request),
+    action
+  )
+}
+
+Option<JoinOutcome> ended(WatchJoinResponse answer) {
+  match answer.event {
+    Some(Ended(ended)) -> Some(ended.outcome),
+    else -> None
+  }
+}
+
+Option<Status> offering[Trying](Who who, JoinId request, String offer) {
+  asked = Contract.OfferJoinRequest(joinRequestId = request, accountOffer = TestServer.text(offer))
+  TestServer.refusal(() -> who.call(Contract.devicesOfferJoin, asked))
+}
+
+Option<Status> revealing[Trying](Who who, JoinId request) {
+  asked = Contract.RevealJoinRequest(
+    joinRequestId = request,
+    joinOpening = TestServer.text("the opening"),
+    joinAnswer = TestServer.text("the encapsulation")
+  )
+  TestServer.refusal(() -> who.call(Contract.devicesRevealJoin, asked))
+}
+
+Option<Status> cancelling[Trying](Who who, JoinId request) {
+  asked = Contract.CancelJoinRequest(joinRequestId = request)
+  TestServer.refusal(() -> who.call(Contract.devicesCancelJoin, asked))
+}
+
+Option<Status> refusing[Trying](SignedUp who, JoinId request) {
+  asked = Contract.RefuseJoinRequest(joinRequestId = request)
+  TestServer.refusal(() -> who.who.call(Contract.devicesRefuseJoin, asked))
+}
+
+Option<Status> approving[Trying](SignedUp who, JoinId request) {
+  asked = Contract.ApproveJoinRequest(
+    joinRequestId = request,
+    sealedKeyMaterial = TestServer.box("sealed to the phone"),
+    vouch = TestServer.text("a vouch for the phone")
+  )
+  TestServer.refusal(() -> who.who.call(Contract.devicesApproveJoin, asked))
+}

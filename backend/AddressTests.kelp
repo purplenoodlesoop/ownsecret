@@ -1,0 +1,32 @@
+import Address (Address)
+import Lib.Rpc (RpcError)
+import Std.String
+
+caseAndTheSpaceAroundItMeanNothing[Test]() {
+  Test.assertEqual(Some("ann@example.org"), read("  Ann@Example.ORG\t"))
+  Test.assertEqual(Some("ann@example.org"), read("ann@example.org"))
+}
+
+whatIsNotShapedLikeOneIsRefused[Test]() {
+  shaped = "An address is a local part, an at sign and a domain."
+  Test.assertEqual(shaped, refusal("ann"))
+  Test.assertEqual(shaped, refusal(""))
+  Test.assertEqual(shaped, refusal("ann@example.org@example.org"))
+  Test.assertEqual("An address has something before its at sign.", refusal("@example.org"))
+  Test.assertEqual("An address has a domain of more than one label.", refusal("ann@example"))
+  Test.assertEqual("An address has no empty label in its domain.", refusal("ann@example..org"))
+  Test.assertEqual("An address holds no space.", refusal("ann b@example.org"))
+  Test.assertEqual("An address holds no space.", refusal("ann@exam\tple.org"))
+}
+
+Option<String> read(String typed) {
+  try(() -> Address.parse(typed)).toOption().map(Address.format)
+}
+
+String refusal(String typed) {
+  Result<RpcError, Address> read = try(() -> Address.parse(typed))
+  match read {
+    Ok(address) -> "an address: ${address.format()}",
+    Err(error) -> error.message
+  }
+}

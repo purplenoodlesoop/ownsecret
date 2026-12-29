@@ -1,0 +1,169 @@
+/// Accounts: making one, and coming back to one with its recovery phrase.
+
+import Address (Address)
+import Devices (Session)
+import Forms
+import Ids (AccountId, DeviceId)
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (Stored)
+import Moment (Moment)
+import Ownsecret.V1.Account (CreateAccountRequest, RecoverRequest)
+import Ownsecret.V1.Common (AccountIdentity, NewDevice)
+import Refusals
+import Registration (Registration)
+import Rows (Account)
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Time (Duration)
+import Told (Told)
+
+/// For how long a recovery may take.
+Duration challengeLifetime = Time.minutes(5)
+
+Option<Account> at[Stored](Address address) {
+  Rows.accounts.where((row) -> row.email.is(address)).first()
+}
+
+Account own[Stored, Fail<RpcError>](Session session) {
+  Rows.accounts.get(session.account).orFail(Refusals.accountGone)
+}
+
+Array<Address> addresses[Stored]() {
+  Rows.accounts.pick((row) -> row.email).all().sort((address) -> address)
+}
+
+/// Makes the account with its first device. The same request sent again gives the same account,
+/// however late: a device that did not hear the answer has to come to its account somehow.
+Session create[Go, Stored, Fail<RpcError>](
+  Registration registration,
+  Address address,
+  CreateAccountRequest request,
+  NewDevice device,
+  Moment now
+) {
+  Ids.plain(request.idempotencyKey, "An idempotency key")
+  there = at(address)
+  match there.flatMap((account) -> Devices.of(account.accountId, device.signingKey)) {
+    Some(session) -> session,
+    None -> {
+      if there != None || !registration.takes(address) { fail(registration.refusal()) }
+      identity = request.identity.getOr(nobody)
+      (signingKey, latticeKey) = Forms.halves(identity.signingKey)
+      if latticeKey == None { fail(Refusals.appTooOld) }
+      checkKeys(identity, request.accountKey, request.accountKeyProof)
+      Devices.checkNew(device.signingKey)
+      account = AccountId(Ids.fresh())
+      Rows.accounts.insert(Account(
+        accountId = account,
+        email = address,
+        signingKey,
+        latticeKey,
+        sealingKey = identity.sealingKey,
+        accountKey = request.accountKey,
+        recoverySealedKeyMaterial = request.recoverySealedKeyMaterial,
+        createdAt = now,
+        accountKeyProof = Some(request.accountKeyProof)
+      ))
+      _admit(account, device, now)
+    }
+  }
+}
+
+/// Fails unless the identity has signed the account's key, both in the present form.
+checkKeys[Fail<RpcError>](AccountIdentity identity, Bytes accountKey, Bytes proof) {
+  if ![identity.sealingKey, accountKey].all(Forms.isSealingKey) { fail(Refusals.notASealingKey) }
+  if !Signed.provesAccountKey(identity.signingKey, accountKey, proof) {
+    fail(Refusals.proofNotTheKeys)
+  }
+}
+
+/// Whose recovery phrase gives this identity, which is of the present form. An account that has not
+/// moved is found by the key that it has already.
+Account ofPhrase[Stored, Fail<RpcError>](Bytes identityKey) {
+  (signingKey, latticeKey) = Forms.halves(identityKey)
+  if latticeKey == None { fail(Refusals.appTooOld) }
+  account = Rows.accounts
+    .where((row) -> row.signingKey.is(signingKey))
+    .first()
+    .orFail(Refusals.noSuchPhrase)
+  if account.hasMoved() && account.latticeKey != latticeKey { fail(Refusals.noSuchPhrase) }
+  account
+}
+
+/// Something new for a recovery to sign, which counts once.
+String challenge[Go, Stored](Moment now) {
+  _forgetChallenges(now)
+  challenge = "${Ids.fresh()}${Ids.fresh()}"
+  Rows.recoveryChallenges.insert(
+    Rows.RecoveryChallenge(challenge, expiresAt = now.after(challengeLifetime))
+  )
+  challenge
+}
+
+/// Lets a device in that has the recovery phrase, which the signature shows.
+(Session, Array<Told>) recover[Go, Stored, Fail<RpcError>](
+  Account account,
+  RecoverRequest request,
+  NewDevice device,
+  Moment now
+) {
+  Ids.plain(request.idempotencyKey, "An idempotency key")
+  identityKey = request.identity.getOr(nobody).signingKey
+  signed = Signed.recovery(request.challenge, device.publicKey, device.signingKey)
+  if !Signed.isSignedByIdentity(identityKey, signed, request.deviceSignature) {
+    fail(Refusals.notThePhrase)
+  }
+  _forgetChallenges(now)
+  if Rows.recoveryChallenges.at(request.challenge).delete() == 0 { fail(Refusals.challengeSpent) }
+  session = match Devices.of(account.accountId, device.signingKey) {
+    Some(before) -> before,
+    None -> {
+      Devices.checkNew(device.signingKey)
+      _admit(account.accountId, device, now)
+    }
+  }
+  (session, [Told.devicesWritten(account.accountId, Devices.list(account.accountId))])
+}
+
+/// Keeps the proof that the account's key is the account's own.
+prove[Stored, Fail<RpcError>](Session session, Bytes proof) {
+  account = own(session)
+  if !Signed.provesAccountKey(account.identityKey(), account.accountKey, proof) {
+    fail(Refusals.proofNotTheKeys)
+  }
+  _ = Rows.accounts.replace(Account(...account, accountKeyProof = Some(proof)))
+}
+
+/// Fails when the account has moved and something of these, which others seal to it, has the former
+/// form.
+checkSealedFor[Stored, Fail<RpcError>](AccountId account, Array<Bytes> sealed) {
+  if !sealed.all(Forms.isSealed) && _hasMoved(account) { fail(Refusals.formerlySealed) }
+}
+
+/// The same for what it keeps for itself.
+checkKeptBy[Stored, Fail<RpcError>](AccountId account, Array<Bytes> kept) {
+  if !kept.all(Forms.isKept) && _hasMoved(account) { fail(Refusals.formerlySealed) }
+}
+
+Bool _hasMoved[Stored](AccountId account) {
+  Rows.accounts.get(account).any(Rows.hasMoved)
+}
+
+/// An identity without keys, for a message that has none.
+AccountIdentity nobody = AccountIdentity(signingKey = Empty.empty(), sealingKey = Empty.empty())
+
+/// `None` for bytes that a message leaves out.
+Option<Bytes> given(Bytes bytes) {
+  if bytes.isEmpty() { None } else { Some(bytes) }
+}
+
+_forgetChallenges[Stored](Moment now) {
+  _ = Rows.recoveryChallenges.where((row) -> row.expiresAt.isAtMost(now)).delete()
+}
+
+Session _admit[Go, Stored](AccountId account, NewDevice device, Moment now) {
+  session = Session(account, device = DeviceId(Ids.fresh()))
+  session.add(device, None, now)
+  session
+}

@@ -1,0 +1,281 @@
+// The server as a browser reaches it: gRPC-Web in frames that are made and read here by hand, and the
+// page.
+
+import Lib.Http (Header, Http, NoAnswer, Patience, Request, Response, Status)
+import Lib.Protobuf (ProtobufError)
+import Lib.Rpc (Address)
+import Lib.Url (Url)
+import Ownsecret.V1.Account as Account (CheckAddressResponse)
+import Ownsecret.V1.Common (AddressAvailability)
+import Registration (Registration)
+import Serving
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.File
+import Std.Int
+import Std.String
+import Std.Time
+import Std.UInt8
+import TestServer (Server, Trying)
+
+type _Own(
+  Header<String> grpcStatus,
+  Header<String> grpcMessage,
+  Header<String> xGrpcWeb,
+  Header<String> cacheControl,
+  Header<String> contentType,
+  Header<String> etag,
+  Header<String> ifNoneMatch,
+  Header<String> xContentTypeOptions,
+  Header<String> xFrameOptions,
+  Header<String> accessControlAllowOrigin,
+  Header<String> origin
+)
+
+_Own _own = Http.headers()
+
+aWebCallIsAnswered[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  Answer(status, message, ...) = posting(server, framed(asking("ann@example.org")))
+  Test.assertEqual("0", status)
+  Test.assertEqual(
+    Ok(CheckAddressResponse(availability = AddressAvailabilityAvailable)),
+    read(message)
+  )
+}
+
+aRefusedWebCallSaysWhy[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  Answer(status, why, ...) = posting(server, framed(asking("not-an-address")))
+  Test.assertEqual("3", status)
+  Test.assertEqual("An address is a local part, an at sign and a domain.", why)
+}
+
+aBrokenBodyIsRefused[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  whole = framed(asking("ann@example.org"))
+  cut = [1, 4, 5, 10, whole.length() - 1].map((length) ->
+    posting(server, whole.slice(0, length)).status
+  )
+  Test.assertEqual([], cut.filter((status) -> status == "0"))
+  // Compressed, says the first byte, and it is not.
+  marked = Bytes.fromArray([1]) ++ whole.slice(1, whole.length())
+  Test.assertNotEqual("0", posting(server, marked).status)
+  Test.assertNotEqual("0", posting(server, whole ++ whole).status)
+}
+
+aMessageMayBeAsLargeAsTheLimitAndNoLarger[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  // A field that the server does not know, and passes over.
+  padded = (Int size) -> {
+    known = asking("ann@example.org")
+    rest = size - known.length() - 5
+    known ++ Bytes.fromArray([0x7A] ++ varint(rest)) ++ Bytes.fromArray(Array.repeat(0x61, rest))
+  }
+  Test.assertEqual(Serving.largestMessage, padded(Serving.largestMessage).length())
+  Test.assertEqual("0", posting(server, framed(padded(Serving.largestMessage))).status)
+  Test.assertEqual("8", posting(server, framed(padded(Serving.largestMessage + 1))).status)
+}
+
+/// A page from elsewhere gets no leave to read what this server answers.
+noOtherPageMayRead[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  request = webRequest(server, framed(asking("ann@example.org")))
+  answer = fetched(request.with(_own.origin, "https://elsewhere.example.org"))
+  Test.assertEqual(None, answer.valueOf(_own.accessControlAllowOrigin))
+}
+
+// The page
+
+String index = "<!DOCTYPE html><title>OwnSecret</title>"
+
+thePageStandsBesideTheCalls[Test, Go, Async]() {
+  with (server, _) = withPage()
+  root = getting(server, [], None)
+  Test.assertEqual(Some(index), Http.toText(root.content))
+  Test.assertEqual(Some("text/html; charset=utf-8"), root.valueOf(_own.contentType))
+  Test.assertEqual(Some(index), Http.toText(getting(server, ["index.html"], None).content))
+  Test.assertEqual("0", posting(server, framed(asking("ann@example.org"))).status)
+}
+
+/// Without a word about it, browsers would keep the page and run an old one for ever.
+aBrowserAsksEachTimeAndGetsTheNewPage[Test, Go, Async]() {
+  with (server, folder) = withPage()
+  first = getting(server, [], None)
+  Test.assertEqual(Some("no-cache"), first.valueOf(_own.cacheControl))
+  tag = first.valueOf(_own.etag)
+  Test.assert(tag.any((one) -> one.startsWith("\"") && one.endsWith("\"")))
+  same = getting(server, [], tag)
+  Test.assertEqual((Http.NotModified, tag), (same.status, same.valueOf(_own.etag)))
+  Test.assertEqual(Some("no-cache"), same.valueOf(_own.cacheControl))
+  Test.assertEqual(0, Http.toBytes(same.content).length())
+  weak = getting(server, [], tag.map((one) -> "\"other\", W/${one}"))
+  Test.assertEqual(Http.NotModified, weak.status)
+  // The next version is put in place.
+  TestServer.files(() -> File.write("${folder}/index.html", "<title>New</title>"))
+  next = getting(server, [], tag)
+  Test.assertEqual(
+    (Http.Okay, Some("<title>New</title>")),
+    (next.status, Http.toText(next.content))
+  )
+}
+
+everyFileSaysWhatItIs[Test, Go, Async]() {
+  with (server, _) = withPage()
+  kinds = ["main.dart.wasm", "main.dart.mjs", "data"].map((name) -> {
+    file = getting(server, ["assets", name], None)
+    (file.valueOf(_own.contentType), file.valueOf(_own.cacheControl))
+  })
+  Test.assertEqual(
+    [
+      (Some("application/wasm"), Some("no-cache")),
+      (Some("text/javascript; charset=utf-8"), Some("no-cache")),
+      (Some("application/octet-stream"), Some("no-cache"))
+    ],
+    kinds
+  )
+}
+
+/// What is named for its content never changes.
+aBrowserKeepsWhatIsNamedForItsContent[Test, Go, Async]() {
+  with (server, _) = withPage()
+  kept = [["0123456789abcdef", "main.js"], ["0123456789abcdeg", "main.js"]].map((path) ->
+    getting(server, path, None).valueOf(_own.cacheControl)
+  )
+  Test.assertEqual([Some("public, max-age=31536000, immutable"), Some("no-cache")], kept)
+}
+
+/// Nor can another page show this one inside itself.
+noPageShowsThisOneInside[Test, Go, Async]() {
+  with (server, _) = withPage()
+  root = getting(server, [], None)
+  Test.assertEqual(
+    (Some("DENY"), Some("nosniff")),
+    (root.valueOf(_own.xFrameOptions), root.valueOf(_own.xContentTypeOptions))
+  )
+}
+
+noPathLeadsOutOfTheFolder[Test, Go, Async]() {
+  with (server, _) = withPage()
+  paths = [
+    ["..", "secret"],
+    ["../secret"],
+    ["assets", "..", "..", "secret"],
+    [".hidden"],
+    ["none"],
+    ["assets"]
+  ]
+  Test.assertEqual(
+    paths.map((_) -> Http.NotFound),
+    paths.map((path) -> getting(server, path, None).status)
+  )
+}
+
+withoutAPageTheServerAnswersCallsAlone[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  Test.assertEqual(Http.NotFound, getting(server, [], None).status)
+}
+
+// Runs the action with a server that has a page, and the folder of the page.
+a withPage[Go, Async, r](a fn[Trying, r]((Server, String)) action) {
+  with TestServer.files()
+  with folder = File.temporary()
+  page = "${folder}/page"
+  File.createFolder("${page}/assets")
+  File.write("${folder}/secret", "secret")
+  ["0123456789abcdef", "0123456789abcdeg"].forEach((name) -> {
+    File.createFolder("${page}/${name}")
+    File.write("${page}/${name}/main.js", "main")
+  })
+  File.write("${page}/index.html", index)
+  File.write("${page}/.hidden", "hidden")
+  File.write("${page}/assets/main.dart.wasm", "wasm")
+  File.write("${page}/assets/main.dart.mjs", "mjs")
+  File.write("${page}/assets/data", "data")
+  TestServer.runningWith(TestServer.settings(OpenToAll), Some(page), (server) ->
+    action((server, page))
+  )
+}
+
+Response getting[Go, Async](Server server, Array<String> path, Option<String> known) {
+  request = Http.get(origin(server).to(path))
+  fetched(known.fold(request, (before, tag) -> before.with(_own.ifNoneMatch, tag)))
+}
+
+// The answer to a call: its status, and its message or why there is none.
+type Answer(String status, Bytes message, String why)
+
+Answer posting[Go, Async](Server server, Bytes body) {
+  answer = fetched(webRequest(server, body))
+  content = Http.toBytes(answer.content)
+  match answer.valueOf(_own.grpcStatus) {
+    Some(status) ->
+      Answer(status, message = Empty.empty(), why = answer.valueOf(_own.grpcMessage).getOr("")),
+    None -> {
+      (message, rest) = unframed(content)
+      // The trailers are a frame of their own, or the only one.
+      isAlone = content.get(0) == Some(0x80)
+      (last, _) = if isAlone { (message, rest) } else { unframed(rest) }
+      trailers = String.fromBytes(last).getOr("")
+      field = (String name) -> trailers
+        .lines()
+        .filterMap((line) -> line.trim().splitOnce(":"))
+        .find(((key, _)) -> key.toLower() == name)
+        .map(((_, value)) -> value.trim())
+        .getOr("")
+      Answer(status = field("grpc-status"), message, why = field("grpc-message"))
+    }
+  }
+}
+
+Request webRequest(Server server, Bytes body) {
+  url = origin(server).to(["ownsecret.v1.Accounts", "CheckAddress"])
+  Http.post(url, Http.bytes(Http.mediaType("application", "grpc-web+proto"), body)).with(
+    _own.xGrpcWeb,
+    "1"
+  )
+}
+
+Url origin(Server server) {
+  match server.address {
+    Host(host, port) -> Url.http(host, []).onPort(port),
+    Socket(_) -> unreachable("it listens on a port")
+  }
+}
+
+Response fetched[Go, Async](Request request) {
+  Result<NoAnswer, Response> asked =
+    try(() -> Http.usual.run(() -> request.fetch(Within(Time.seconds(20)))))
+  match asked {
+    Ok(response) -> response,
+    Err(why) -> unreachable(Http.noAnswerMessage(why))
+  }
+}
+
+Bytes asking(String email) {
+  Protobuf.encode(Account.CheckAddressRequest(email))
+}
+
+Result<ProtobufError, CheckAddressResponse> read(Bytes message) {
+  try(() -> Protobuf.decode(message))
+}
+
+// A byte that says what follows, its length in four, and itself.
+Bytes framed(Bytes message) {
+  Bytes.fromArray([0]) ++ Signed.eightBytes(message.length()).slice(4, 8) ++ message
+}
+
+(Bytes, Bytes) unframed(Bytes frames) {
+  length =
+    frames.slice(1, 5).toArray().fold(0, (before, byte) -> before * 256 + Int.fromUInt8(byte))
+  (frames.slice(5, 5 + length), frames.slice(5 + length, frames.length()))
+}
+
+// In four bytes, which numbers of these sizes have.
+Array<Byte> varint(Int number) {
+  Array.range(0, 4).map((place) -> {
+    part = number / [1, 128, 16_384, 2_097_152].get(place).getOr(1) % 128
+    UInt8.fromInt(if place < 3 { part + 128 } else { part }).getOr(0)
+  })
+}

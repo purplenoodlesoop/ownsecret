@@ -1,0 +1,104 @@
+syntax = "proto3";
+
+package ownsecret.v1;
+
+import "ownsecret/v1/common.proto";
+
+service Shares {
+  rpc LookupRecipient(LookupRecipientRequest) returns (LookupRecipientResponse);
+  rpc InviteShare(InviteShareRequest) returns (InviteShareResponse);
+  rpc AcceptInvitation(AcceptInvitationRequest) returns (AcceptInvitationResponse);
+  rpc ListShares(ListSharesRequest) returns (ListSharesResponse);
+  rpc RevokeShare(RevokeShareRequest) returns (RevokeShareResponse);
+  rpc DropShare(DropShareRequest) returns (DropShareResponse);
+  rpc AnswerInvitation(AnswerInvitationRequest) returns (AnswerInvitationResponse);
+  rpc RevealShare(RevealShareRequest) returns (RevealShareResponse);
+  rpc GetContacts(GetContactsRequest) returns (GetContactsResponse);
+  rpc WriteContacts(WriteContactsRequest) returns (WriteContactsResponse);
+}
+
+message LookupRecipientRequest {
+  string email = 1;
+}
+
+message LookupRecipientResponse {
+  reserved 1;
+  reserved "identity";
+  bytes account_key = 2;
+  bytes identity_key = 3;
+  bytes account_key_proof = 4;
+}
+
+message InviteShareRequest {
+  string idempotency_key = 1;
+  string entry_id = 2;
+  string email = 3;
+  bytes sealed_entry_key = 4;
+  bytes sealed_name = 5;
+  bytes share_commitment = 6;
+  SealedContacts contacts = 7;
+}
+
+message InviteShareResponse {}
+
+message AcceptInvitationRequest {
+  string entry_id = 1;
+}
+
+message AcceptInvitationResponse {
+  Entry entry = 1;
+}
+
+message ListSharesRequest {
+  string entry_id = 1;
+}
+
+message ListSharesResponse {
+  repeated Recipient recipients = 1;
+  repeated Link links = 2;
+}
+
+message RevokeShareRequest {
+  string entry_id = 1;
+  string email = 2;
+  uint64 version = 3;
+  bytes sealed_content = 4;
+  repeated SealedEntryKey entry_keys = 5;
+  repeated SealedLinkKey link_keys = 6;
+}
+
+message RevokeShareResponse {}
+
+message DropShareRequest {
+  string entry_id = 1;
+}
+
+message DropShareResponse {}
+
+message AnswerInvitationRequest {
+  string entry_id = 1;
+  bytes share_answer = 2;
+}
+
+message AnswerInvitationResponse {}
+
+message RevealShareRequest {
+  string entry_id = 1;
+  string email = 2;
+  bytes share_opening = 3;
+}
+
+message RevealShareResponse {}
+
+message GetContactsRequest {}
+
+message GetContactsResponse {
+  SealedContacts contacts = 1;
+  repeated string invited_emails = 2;
+}
+
+message WriteContactsRequest {
+  SealedContacts contacts = 1;
+}
+
+message WriteContactsResponse {}

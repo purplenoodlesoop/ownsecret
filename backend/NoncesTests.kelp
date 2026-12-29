@@ -1,0 +1,55 @@
+import Moment (Moment)
+import Nonces (Memory, Nonces, Whose)
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Set
+import Std.Time (Duration)
+
+aProofCountsOnce[Test]() {
+  (first, once) = nothing.spend(ADevice, bytes("sent"), start)
+  (again, _) = once.spend(ADevice, bytes("sent"), start)
+  (other, _) = once.spend(ADevice, bytes("another"), start)
+  Test.assertEqual((True, False, True), (first, again, other))
+}
+
+itIsRememberedForAsLongAsItCouldCount[Test]() {
+  (_, once) = nothing.spend(ADevice, bytes("sent"), start)
+  // One made as early as may be counts until twice the skew after it was sent.
+  Test.assertEqual(False, isNewAfter(once, Time.minutes(10)))
+  Test.assertEqual(True, isNewAfter(once, Time.minutes(30)))
+}
+
+whatIsKeptHasABound[Test]() {
+  flooded = flood(nothing, AStranger, 5 * Nonces.most)
+  Test.assert(size(flooded.strangers) <= 2 * Nonces.most)
+}
+
+aFloodPushesOutNothingOfADevice[Test]() {
+  (_, once) = nothing.spend(ADevice, bytes("sent"), start)
+  (isNew, _) = flood(once, AStranger, 2 * Nonces.most + 1).spend(ADevice, bytes("sent"), start)
+  Test.assertEqual(False, isNew)
+}
+
+Nonces nothing = Empty.empty()
+
+Moment start = Moment(millis = 1_700_000_000_000)
+
+Bytes bytes(String text) {
+  Bytes.fromString(text)
+}
+
+Bool isNewAfter(Nonces nonces, Duration duration) {
+  (isNew, _) = nonces.spend(ADevice, bytes("sent"), start.after(duration))
+  isNew
+}
+
+Nonces flood(Nonces nonces, Whose whose, Int count) {
+  Array.range(0, count).fold(nonces, (before, number) -> {
+    (_, after) = before.spend(whose, bytes("${number}"), start)
+    after
+  })
+}
+
+Int size(Memory memory) {
+  memory.newer.length() + memory.older.length()
+}

@@ -1,0 +1,11 @@
+version: v2
+modules:
+  - path: proto
+lint:
+  use: [STANDARD]
+  except:
+    # Services are named Accounts, Devices, Entries, Shares, Sync. A
+    # "Service" suffix would be noise on every one of them.
+    - SERVICE_SUFFIX
+breaking:
+  use: [FILE]

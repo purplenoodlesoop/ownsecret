@@ -1,0 +1,219 @@
+import Ids (EntryId, LinkId)
+import Lib.Rpc (Status)
+import Ownsecret.V1.Account as Account
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Entry as Entry
+import Ownsecret.V1.Link as Contract
+import Ownsecret.V1.Share as Share
+import Pace
+import Registration (Registration)
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.File
+import Std.Time
+import TestServer (Server, SignedUp, Trying, Who)
+
+String annsMail = "ann@example.org"
+
+theOwnerMakesALinkAndSeesIt[Test, Go, Async]() {
+  with ann = owner()
+  Test.assertEqual(None, making(ann, "one", "link-a"))
+  Test.assertEqual([("link-a", TestServer.kept("secret of link-a"))], listed(ann))
+}
+
+aLinkMadeAgainIsTheSame[Test, Go, Async]() {
+  with ann = owner()
+  ann.create("two", TestServer.text("sealed two"))
+  bob = ann.who.server.signUp("bob@example.org")
+  bob.create("one", TestServer.text("bob's"))
+  first = ann.who.call(Contract.linksMakeLink, linkRequest("one", "link-a"))
+  TestServer.later(Time.seconds(1))
+  Test.assertEqual(first, ann.who.call(Contract.linksMakeLink, linkRequest("one", "link-a")))
+  Test.assertEqual(Some(AlreadyExists), making(ann, "two", "link-a"))
+  Test.assertEqual(Some(AlreadyExists), making(bob, "one", "link-a"))
+}
+
+aLinkIsMadeOnlyWhole[Test, Go, Async]() {
+  with ann = owner()
+  whole = linkRequest("one", "link-a")
+  told = [
+    Contract.MakeLinkRequest(...whole, linkId = LinkId("")),
+    Contract.MakeLinkRequest(...whole, linkId = LinkId("a b")),
+    Contract.MakeLinkRequest(...whole, entryId = EntryId("")),
+    Contract.MakeLinkRequest(...whole, sealedEntryKey = Empty.empty()),
+    Contract.MakeLinkRequest(...whole, sealedSecret = Empty.empty())
+  ].map((request) -> TestServer.refusal(() -> ann.who.call(Contract.linksMakeLink, request)))
+  Test.assertEqual(Array.repeat(Some(InvalidArgument), 5), told)
+  Test.assertEqual(Some(NotFound), making(ann, "none", "link-a"))
+}
+
+nobodyButTheOwnerHasToDoWithLinks[Test, Go, Async]() {
+  with ann = owner()
+  bob = ann.who.server.signUp("bob@example.org")
+  ann.invite("one", "bob@example.org")
+  bob.accept("one")
+  Test.assertEqual(None, making(ann, "one", "link-a"))
+  Test.assertEqual(Some(NotFound), making(bob, "one", "link-b"))
+  Test.assertEqual(Some(NotFound), revoking(bob, "link-a", 2))
+  Test.assertEqual(None, opening(ann.who.server, "link-a"))
+}
+
+whoeverHasALinkOpensTheEntryAsItIs[Test, Go, Async]() {
+  with ann = owner()
+  Test.assertEqual(None, making(ann, "one", "link-a"))
+  open = () -> ann.who.server.nobody().call(Contract.linksOpenLink, openRequest("link-a"))
+  Test.assertEqual(
+    Contract.OpenLinkResponse(
+      entryId = EntryId("one"),
+      ownerAccountId = ann.account,
+      version = 1,
+      sealedContent = TestServer.sealed("swordfish"),
+      sealedEntryKey = TestServer.box("the entry's key, sealed to link-a")
+    ),
+    open()
+  )
+  _ = ann.who.call(
+    Entry.entriesUpdateEntry,
+    Entry.UpdateEntryRequest(
+      ...TestServer.updateRequest("one", TestServer.text("afresh"), 2),
+      linkKeys = [linkKey("link-a", "a new key"), linkKey("link-x", "nobody's")]
+    )
+  )
+  Contract.OpenLinkResponse(version, sealedContent, sealedEntryKey, ...) = open()
+  Test.assertEqual(
+    (2, TestServer.text("afresh"), TestServer.box("a new key")),
+    (version, sealedContent, sealedEntryKey)
+  )
+}
+
+revokingOneLinkLeavesTheOther[Test, Go, Async]() {
+  with ann = owner()
+  server = ann.who.server
+  Test.assertEqual(None, making(ann, "one", "link-a"))
+  Test.assertEqual(None, making(ann, "one", "link-b"))
+  // One that was made from an older entry changes nothing.
+  Test.assertEqual(Some(FailedPrecondition), revoking(ann, "link-a", 1))
+  Test.assertEqual(None, opening(server, "link-a"))
+  Test.assertEqual(None, revoking(ann, "link-a", 2))
+  Test.assertEqual(Some(NotFound), opening(server, "link-a"))
+  Test.assertEqual(Some(NotFound), revoking(ann, "link-a", 3))
+  opened = server.nobody().call(Contract.linksOpenLink, openRequest("link-b"))
+  Test.assertEqual(
+    (TestServer.text("sealed under a new key"), TestServer.box("link-b's new key")),
+    (opened.sealedContent, opened.sealedEntryKey)
+  )
+  Test.assertEqual(["link-b"], listed(ann).map(((link, _)) -> link))
+}
+
+aRevokedShareSealsTheLinksAfresh[Test, Go, Async]() {
+  with ann = owner()
+  _ = ann.who.server.signUp("bob@example.org")
+  ann.invite("one", "bob@example.org")
+  Test.assertEqual(None, making(ann, "one", "link-a"))
+  _ = ann.who.call(
+    Share.sharesRevokeShare,
+    Share.RevokeShareRequest(
+      ...TestServer.revokeRequest("one", "bob@example.org", 2, TestServer.text("without bob")),
+      linkKeys = [linkKey("link-a", "link-a's key without bob")]
+    )
+  )
+  opened = ann.who.server.nobody().call(Contract.linksOpenLink, openRequest("link-a"))
+  Test.assertEqual(TestServer.box("link-a's key without bob"), opened.sealedEntryKey)
+}
+
+linksEndWithTheirEntryAndTheirAccount[Test, Go, Async]() {
+  with ann = owner()
+  server = ann.who.server
+  Test.assertEqual(None, making(ann, "one", "link-a"))
+  _ = ann.who.call(Entry.entriesDeleteEntry, Entry.DeleteEntryRequest(entryId = EntryId("one")))
+  Test.assertEqual(Some(NotFound), opening(server, "link-a"))
+  ann.create("two", TestServer.text("sealed"))
+  Test.assertEqual(None, making(ann, "two", "link-b"))
+  _ = ann.who.call(Account.accountsDeleteAccount, Account.DeleteAccountRequest)
+  Test.assertEqual(Some(NotFound), opening(server, "link-b"))
+}
+
+/// The database has what a device sealed, and neither what a link opens with nor what is in an entry.
+theDatabaseHoldsNothingReadable[Test, Go, Async]() {
+  with path = TestServer.inAFile()
+  TestServer.runningOn(path, OpenToAll, (server) -> {
+    ann = server.signUp(annsMail)
+    ann.create("one", TestServer.sealed("swordfish"))
+    Test.assertEqual(None, making(ann, "one", "link-a"))
+    Test.assertEqual(None, opening(server, "link-a"))
+  })
+  stored = TestServer.files(() -> File.readBytes(path))
+  held = (Bytes part) -> stored.contains(part)
+  Test.assertEqual([True, True, False], [
+    held(TestServer.sealed("swordfish")),
+    held(TestServer.kept("secret of link-a")),
+    held(TestServer.text("swordfish"))
+  ])
+}
+
+whoeverOpensTooOftenIsRefusedAlone[Test, Go, Async]() {
+  with ann = owner()
+  server = ann.who.server
+  Test.assertEqual(None, making(ann, "one", "link-a"))
+  from = (String address) -> TestServer.refusal(() ->
+    server.nobody().callingFrom(address).call(Contract.linksOpenLink, openRequest("link-a"))
+  )
+  often = Pace.fromOneCaller.inAMinute
+  Test.assertEqual(
+    Array.repeat(None, often),
+    Array.range(0, often).map((_) -> from("198.51.100.7"))
+  )
+  Test.assertEqual(Some(ResourceExhausted), from("198.51.100.7"))
+  Test.assertEqual(None, from("198.51.100.8"))
+  Test.assertEqual(Some(NotFound), opening(server, "never-made"))
+  Test.assertEqual(Some(InvalidArgument), opening(server, ""))
+}
+
+// An account with an entry.
+a owner[Go, Async, r](a fn[Trying, r](SignedUp) action) {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  ann.create("one", TestServer.sealed("swordfish"))
+  action(ann)
+}
+
+Contract.MakeLinkRequest linkRequest(String entry, String link) {
+  Contract.MakeLinkRequest(
+    linkId = LinkId(link),
+    entryId = EntryId(entry),
+    sealedEntryKey = TestServer.box("the entry's key, sealed to ${link}"),
+    sealedSecret = TestServer.kept("secret of ${link}")
+  )
+}
+
+Contract.OpenLinkRequest openRequest(String link) {
+  Contract.OpenLinkRequest(linkId = LinkId(link))
+}
+
+Wire.SealedLinkKey linkKey(String link, String key) {
+  Wire.SealedLinkKey(linkId = LinkId(link), sealedEntryKey = TestServer.box(key))
+}
+
+Option<Status> making[Trying](SignedUp who, String entry, String link) {
+  TestServer.refusal(() -> who.who.call(Contract.linksMakeLink, linkRequest(entry, link)))
+}
+
+Option<Status> opening[Trying](Server server, String link) {
+  TestServer.refusal(() -> server.nobody().call(Contract.linksOpenLink, openRequest(link)))
+}
+
+Option<Status> revoking[Trying](SignedUp who, String link, UInt64 version) {
+  request = Contract.RevokeLinkRequest(
+    entryId = EntryId("one"),
+    linkId = LinkId(link),
+    version,
+    sealedContent = TestServer.text("sealed under a new key"),
+    entryKeys = [TestServer.ownKey(annsMail, "ann's new key")],
+    linkKeys = [linkKey("link-b", "link-b's new key"), linkKey("link-a", "too late")]
+  )
+  TestServer.refusal(() -> who.who.call(Contract.linksRevokeLink, request))
+}
+
+Array<(String, Bytes)> listed[Trying](SignedUp who) {
+  who.sharing("one").links.map((one) -> (one.linkId, one.sealedSecret))
+}

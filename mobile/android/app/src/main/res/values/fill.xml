@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="fills_forms">false</bool>
+    <bool name="provides_passwords">false</bool>
+
+    <string name="fill_name">OwnSecret</string>
+    <string name="fill_offer">Fill in from OwnSecret</string>
+    <string name="fill_arrivals">Passwords saved on this device</string>
+    <string name="fill_search">Search names, user names and sites</string>
+    <string name="fill_empty">No entry holds a password.</string>
+    <string name="fill_nothing">No entry belongs to %s. An entry is offered on the site its website field names.</string>
+    <string name="fill_unproven">Nothing proves which site %s belongs to. Pick an entry only if you trust it.</string>
+    <string name="fill_remembered">Your pick is remembered on this device.</string>
+    <string name="fill_not_saved">OwnSecret could not tell which app this password is for.</string>
+
+    <style name="FillTheme" parent="Theme.AppCompat.DayNight.Dialog">
+        <item name="android:windowCloseOnTouchOutside">true</item>
+    </style>
+    <style name="SaveTheme" parent="Theme.AppCompat.DayNight">
+        <item name="android:windowNoDisplay">true</item>
+    </style>
+</resources>

@@ -1,0 +1,223 @@
+/// The messages and methods of `ownsecret/v1/entry.proto`, written by protoc-gen-kelp. Do not edit.
+
+import Lib.Protobuf (Described, ProtoFile, ProtobufError, Schema, Value)
+import Lib.Rpc (Unary)
+import Std.Bytes (Bytes)
+import Ids
+import Ownsecret.V1.Common
+
+type ListEntriesRequest
+
+instance Described<ListEntriesRequest> {
+  schema() { Schema(name = "ownsecret.v1.ListEntriesRequest", file = protoFile) }
+}
+
+type ListEntriesResponse(
+  Array<Common.Entry> entries as "1",
+  Array<Common.Invitation> invitations as "2",
+  Bytes sealedKeyMaterial as "3"
+)
+
+instance Described<ListEntriesResponse> {
+  schema() { Schema(name = "ownsecret.v1.ListEntriesResponse", file = protoFile) }
+}
+
+type CreateEntryRequest(Ids.EntryId entryId, Bytes sealedContent, Bytes sealedEntryKey)
+
+// `CreateEntryRequest` as it is on the wire.
+
+type _WireCreateEntryRequest(
+  String entryId as "1",
+  Bytes sealedContent as "2",
+  Bytes sealedEntryKey as "3"
+)
+
+_WireCreateEntryRequest _toWireCreateEntryRequest(CreateEntryRequest message) {
+  _WireCreateEntryRequest(
+    entryId = message.entryId.toText(),
+    sealedContent = message.sealedContent,
+    sealedEntryKey = message.sealedEntryKey
+  )
+}
+
+CreateEntryRequest _ofWireCreateEntryRequest[Fail<ProtobufError>](_WireCreateEntryRequest wire) {
+  CreateEntryRequest(
+    entryId = Protobuf.textOf(
+      "CreateEntryRequest.entry_id",
+      Protobuf.required("CreateEntryRequest.entry_id", wire.entryId)
+    ),
+    sealedContent = wire.sealedContent,
+    sealedEntryKey = wire.sealedEntryKey
+  )
+}
+
+instance Protobuf.Message<CreateEntryRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireCreateEntryRequest()) },
+  fromBytes(bytes) { _ofWireCreateEntryRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<CreateEntryRequest> {
+  toWire(message, encoding) { message._toWireCreateEntryRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireCreateEntryRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireCreateEntryRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireCreateEntryRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<CreateEntryRequest> {
+  schema() { Schema(name = "ownsecret.v1.CreateEntryRequest", file = protoFile) }
+}
+
+type CreateEntryResponse(Option<Common.Entry> entry as "1")
+
+instance Described<CreateEntryResponse> {
+  schema() { Schema(name = "ownsecret.v1.CreateEntryResponse", file = protoFile) }
+}
+
+type UpdateEntryRequest(
+  Ids.EntryId entryId,
+  Bytes sealedContent,
+  UInt64 version,
+  Array<Common.SealedEntryKey> entryKeys,
+  Array<Common.SealedLinkKey> linkKeys
+)
+
+// `UpdateEntryRequest` as it is on the wire.
+
+type _WireUpdateEntryRequest(
+  String entryId as "1",
+  Bytes sealedContent as "2",
+  UInt64 version as "3",
+  Array<Common.SealedEntryKey> entryKeys as "4",
+  Array<Common.SealedLinkKey> linkKeys as "5"
+)
+
+_WireUpdateEntryRequest _toWireUpdateEntryRequest(UpdateEntryRequest message) {
+  _WireUpdateEntryRequest(
+    entryId = message.entryId.toText(),
+    sealedContent = message.sealedContent,
+    version = message.version,
+    entryKeys = message.entryKeys,
+    linkKeys = message.linkKeys
+  )
+}
+
+UpdateEntryRequest _ofWireUpdateEntryRequest[Fail<ProtobufError>](_WireUpdateEntryRequest wire) {
+  UpdateEntryRequest(
+    entryId = Protobuf.textOf(
+      "UpdateEntryRequest.entry_id",
+      Protobuf.required("UpdateEntryRequest.entry_id", wire.entryId)
+    ),
+    sealedContent = wire.sealedContent,
+    version = wire.version,
+    entryKeys = wire.entryKeys,
+    linkKeys = wire.linkKeys
+  )
+}
+
+instance Protobuf.Message<UpdateEntryRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireUpdateEntryRequest()) },
+  fromBytes(bytes) { _ofWireUpdateEntryRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<UpdateEntryRequest> {
+  toWire(message, encoding) { message._toWireUpdateEntryRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireUpdateEntryRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireUpdateEntryRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireUpdateEntryRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<UpdateEntryRequest> {
+  schema() { Schema(name = "ownsecret.v1.UpdateEntryRequest", file = protoFile) }
+}
+
+type UpdateEntryResponse(Option<Common.Entry> entry as "1")
+
+instance Described<UpdateEntryResponse> {
+  schema() { Schema(name = "ownsecret.v1.UpdateEntryResponse", file = protoFile) }
+}
+
+type DeleteEntryRequest(Ids.EntryId entryId)
+
+// `DeleteEntryRequest` as it is on the wire.
+
+type _WireDeleteEntryRequest(String entryId as "1")
+
+_WireDeleteEntryRequest _toWireDeleteEntryRequest(DeleteEntryRequest message) {
+  _WireDeleteEntryRequest(entryId = message.entryId.toText())
+}
+
+DeleteEntryRequest _ofWireDeleteEntryRequest[Fail<ProtobufError>](_WireDeleteEntryRequest wire) {
+  DeleteEntryRequest(entryId = Protobuf.textOf(
+    "DeleteEntryRequest.entry_id",
+    Protobuf.required("DeleteEntryRequest.entry_id", wire.entryId)
+  ))
+}
+
+instance Protobuf.Message<DeleteEntryRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireDeleteEntryRequest()) },
+  fromBytes(bytes) { _ofWireDeleteEntryRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<DeleteEntryRequest> {
+  toWire(message, encoding) { message._toWireDeleteEntryRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireDeleteEntryRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireDeleteEntryRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireDeleteEntryRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<DeleteEntryRequest> {
+  schema() { Schema(name = "ownsecret.v1.DeleteEntryRequest", file = protoFile) }
+}
+
+type DeleteEntryResponse
+
+instance Described<DeleteEntryResponse> {
+  schema() { Schema(name = "ownsecret.v1.DeleteEntryResponse", file = protoFile) }
+}
+
+Unary<ListEntriesRequest, ListEntriesResponse> entriesListEntries =
+  Unary(path = "/ownsecret.v1.Entries/ListEntries")
+
+Unary<CreateEntryRequest, CreateEntryResponse> entriesCreateEntry =
+  Unary(path = "/ownsecret.v1.Entries/CreateEntry")
+
+Unary<UpdateEntryRequest, UpdateEntryResponse> entriesUpdateEntry =
+  Unary(path = "/ownsecret.v1.Entries/UpdateEntry")
+
+Unary<DeleteEntryRequest, DeleteEntryResponse> entriesDeleteEntry =
+  Unary(path = "/ownsecret.v1.Entries/DeleteEntry")
+
+/// `ownsecret/v1/entry.proto` as protoc compiled it, for the JSON form.
+ProtoFile protoFile = ProtoFile(
+  content = """
+    Chhvd25zZWNyZXQvdjEvZW50cnkucHJvdG8SDG93bnNlY3JldC52MRoZb3duc2VjcmV0L3YxL2NvbW1vbi5wcm90byIU
+    ChJMaXN0RW50cmllc1JlcXVlc3QisAEKE0xpc3RFbnRyaWVzUmVzcG9uc2USLQoHZW50cmllcxgBIAMoCzITLm93bnNl
+    Y3JldC52MS5FbnRyeVIHZW50cmllcxI6CgtpbnZpdGF0aW9ucxgCIAMoCzIYLm93bnNlY3JldC52MS5JbnZpdGF0aW9u
+    UgtpbnZpdGF0aW9ucxIuChNzZWFsZWRfa2V5X21hdGVyaWFsGAMgASgMUhFzZWFsZWRLZXlNYXRlcmlhbCKAAQoSQ3Jl
+    YXRlRW50cnlSZXF1ZXN0EhkKCGVudHJ5X2lkGAEgASgJUgdlbnRyeUlkEiUKDnNlYWxlZF9jb250ZW50GAIgASgMUg1z
+    ZWFsZWRDb250ZW50EigKEHNlYWxlZF9lbnRyeV9rZXkYAyABKAxSDnNlYWxlZEVudHJ5S2V5IkAKE0NyZWF0ZUVudHJ5
+    UmVzcG9uc2USKQoFZW50cnkYASABKAsyEy5vd25zZWNyZXQudjEuRW50cnlSBWVudHJ5IucBChJVcGRhdGVFbnRyeVJl
+    cXVlc3QSGQoIZW50cnlfaWQYASABKAlSB2VudHJ5SWQSJQoOc2VhbGVkX2NvbnRlbnQYAiABKAxSDXNlYWxlZENvbnRl
+    bnQSGAoHdmVyc2lvbhgDIAEoBFIHdmVyc2lvbhI7CgplbnRyeV9rZXlzGAQgAygLMhwub3duc2VjcmV0LnYxLlNlYWxl
+    ZEVudHJ5S2V5UgllbnRyeUtleXMSOAoJbGlua19rZXlzGAUgAygLMhsub3duc2VjcmV0LnYxLlNlYWxlZExpbmtLZXlS
+    CGxpbmtLZXlzIkAKE1VwZGF0ZUVudHJ5UmVzcG9uc2USKQoFZW50cnkYASABKAsyEy5vd25zZWNyZXQudjEuRW50cnlS
+    BWVudHJ5Ii8KEkRlbGV0ZUVudHJ5UmVxdWVzdBIZCghlbnRyeV9pZBgBIAEoCVIHZW50cnlJZCIVChNEZWxldGVFbnRy
+    eVJlc3BvbnNlYgZwcm90bzM=
+    """,
+  imports = [Common.protoFile]
+)

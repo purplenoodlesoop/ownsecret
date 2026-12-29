@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package ownsecret.v1;
+
+// What the server calls itself, which every other call's proof is made for.
+service Server {
+  // The name this server is answering under. Whoever can reach the server
+  // may ask, and a caller asks before it proves anything: a proof is made
+  // for the server it is addressed to, so one made for another server, or
+  // for the name this one was answering under before it started afresh,
+  // proves nothing here.
+  rpc ServerName(ServerNameRequest) returns (ServerNameResponse);
+}
+
+message ServerNameRequest {}
+
+message ServerNameResponse {
+  // Minted when the server started. Neither side is configured with it, so
+  // there is nothing for an operator to keep in step; it never travels in
+  // anything a proxy in front of the server writes, so nothing standing
+  // there can rewrite it; and a server started afresh answers under another
+  // name, which is what leaves a proof made before it started proving
+  // nothing after it.
+  bytes name = 1;
+  // The newest form of keys that this server takes, 2 at present. A server
+  // from before says nothing.
+  uint32 form = 2;
+}

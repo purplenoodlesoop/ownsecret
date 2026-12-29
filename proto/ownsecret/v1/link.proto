@@ -1,0 +1,45 @@
+syntax = "proto3";
+
+package ownsecret.v1;
+
+import "ownsecret/v1/common.proto";
+
+service Links {
+  rpc MakeLink(MakeLinkRequest) returns (MakeLinkResponse);
+  rpc RevokeLink(RevokeLinkRequest) returns (RevokeLinkResponse);
+  rpc OpenLink(OpenLinkRequest) returns (OpenLinkResponse);
+}
+
+message MakeLinkRequest {
+  string link_id = 1;
+  string entry_id = 2;
+  bytes sealed_entry_key = 3;
+  bytes sealed_secret = 4;
+}
+
+message MakeLinkResponse {
+  Link link = 1;
+}
+
+message RevokeLinkRequest {
+  string entry_id = 1;
+  string link_id = 2;
+  uint64 version = 3;
+  bytes sealed_content = 4;
+  repeated SealedEntryKey entry_keys = 5;
+  repeated SealedLinkKey link_keys = 6;
+}
+
+message RevokeLinkResponse {}
+
+message OpenLinkRequest {
+  string link_id = 1;
+}
+
+message OpenLinkResponse {
+  string entry_id = 1;
+  string owner_account_id = 2;
+  uint64 version = 3;
+  bytes sealed_content = 4;
+  bytes sealed_entry_key = 5;
+}

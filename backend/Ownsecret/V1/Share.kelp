@@ -1,0 +1,498 @@
+/// The messages and methods of `ownsecret/v1/share.proto`, written by protoc-gen-kelp. Do not edit.
+
+import Lib.Protobuf (Described, ProtoFile, ProtobufError, Schema, Value)
+import Lib.Rpc (Unary)
+import Std.Bytes (Bytes)
+import Ids
+import Ownsecret.V1.Common
+
+type LookupRecipientRequest(String email as "1")
+
+instance Described<LookupRecipientRequest> {
+  schema() { Schema(name = "ownsecret.v1.LookupRecipientRequest", file = protoFile) }
+}
+
+type LookupRecipientResponse(
+  Bytes accountKey as "2",
+  Bytes identityKey as "3",
+  Bytes accountKeyProof as "4"
+)
+
+instance Described<LookupRecipientResponse> {
+  schema() { Schema(name = "ownsecret.v1.LookupRecipientResponse", file = protoFile) }
+}
+
+type InviteShareRequest(
+  String idempotencyKey,
+  Ids.EntryId entryId,
+  String email,
+  Bytes sealedEntryKey,
+  Bytes sealedName,
+  Bytes shareCommitment,
+  Option<Common.SealedContacts> contacts
+)
+
+// `InviteShareRequest` as it is on the wire.
+
+type _WireInviteShareRequest(
+  String idempotencyKey as "1",
+  String entryId as "2",
+  String email as "3",
+  Bytes sealedEntryKey as "4",
+  Bytes sealedName as "5",
+  Bytes shareCommitment as "6",
+  Option<Common.SealedContacts> contacts as "7"
+)
+
+_WireInviteShareRequest _toWireInviteShareRequest(InviteShareRequest message) {
+  _WireInviteShareRequest(
+    idempotencyKey = message.idempotencyKey,
+    entryId = message.entryId.toText(),
+    email = message.email,
+    sealedEntryKey = message.sealedEntryKey,
+    sealedName = message.sealedName,
+    shareCommitment = message.shareCommitment,
+    contacts = message.contacts
+  )
+}
+
+InviteShareRequest _ofWireInviteShareRequest[Fail<ProtobufError>](_WireInviteShareRequest wire) {
+  InviteShareRequest(
+    idempotencyKey = wire.idempotencyKey,
+    entryId = Protobuf.textOf(
+      "InviteShareRequest.entry_id",
+      Protobuf.required("InviteShareRequest.entry_id", wire.entryId)
+    ),
+    email = wire.email,
+    sealedEntryKey = wire.sealedEntryKey,
+    sealedName = wire.sealedName,
+    shareCommitment = wire.shareCommitment,
+    contacts = wire.contacts
+  )
+}
+
+instance Protobuf.Message<InviteShareRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireInviteShareRequest()) },
+  fromBytes(bytes) { _ofWireInviteShareRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<InviteShareRequest> {
+  toWire(message, encoding) { message._toWireInviteShareRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireInviteShareRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireInviteShareRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireInviteShareRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<InviteShareRequest> {
+  schema() { Schema(name = "ownsecret.v1.InviteShareRequest", file = protoFile) }
+}
+
+type InviteShareResponse
+
+instance Described<InviteShareResponse> {
+  schema() { Schema(name = "ownsecret.v1.InviteShareResponse", file = protoFile) }
+}
+
+type AcceptInvitationRequest(Ids.EntryId entryId)
+
+// `AcceptInvitationRequest` as it is on the wire.
+
+type _WireAcceptInvitationRequest(String entryId as "1")
+
+_WireAcceptInvitationRequest _toWireAcceptInvitationRequest(AcceptInvitationRequest message) {
+  _WireAcceptInvitationRequest(entryId = message.entryId.toText())
+}
+
+AcceptInvitationRequest _ofWireAcceptInvitationRequest[Fail<ProtobufError>](
+  _WireAcceptInvitationRequest wire
+) {
+  AcceptInvitationRequest(entryId = Protobuf.textOf(
+    "AcceptInvitationRequest.entry_id",
+    Protobuf.required("AcceptInvitationRequest.entry_id", wire.entryId)
+  ))
+}
+
+instance Protobuf.Message<AcceptInvitationRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireAcceptInvitationRequest()) },
+  fromBytes(bytes) { _ofWireAcceptInvitationRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<AcceptInvitationRequest> {
+  toWire(message, encoding) { message._toWireAcceptInvitationRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireAcceptInvitationRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireAcceptInvitationRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireAcceptInvitationRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<AcceptInvitationRequest> {
+  schema() { Schema(name = "ownsecret.v1.AcceptInvitationRequest", file = protoFile) }
+}
+
+type AcceptInvitationResponse(Option<Common.Entry> entry as "1")
+
+instance Described<AcceptInvitationResponse> {
+  schema() { Schema(name = "ownsecret.v1.AcceptInvitationResponse", file = protoFile) }
+}
+
+type ListSharesRequest(Ids.EntryId entryId)
+
+// `ListSharesRequest` as it is on the wire.
+
+type _WireListSharesRequest(String entryId as "1")
+
+_WireListSharesRequest _toWireListSharesRequest(ListSharesRequest message) {
+  _WireListSharesRequest(entryId = message.entryId.toText())
+}
+
+ListSharesRequest _ofWireListSharesRequest[Fail<ProtobufError>](_WireListSharesRequest wire) {
+  ListSharesRequest(entryId = Protobuf.textOf(
+    "ListSharesRequest.entry_id",
+    Protobuf.required("ListSharesRequest.entry_id", wire.entryId)
+  ))
+}
+
+instance Protobuf.Message<ListSharesRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireListSharesRequest()) },
+  fromBytes(bytes) { _ofWireListSharesRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<ListSharesRequest> {
+  toWire(message, encoding) { message._toWireListSharesRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireListSharesRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireListSharesRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireListSharesRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<ListSharesRequest> {
+  schema() { Schema(name = "ownsecret.v1.ListSharesRequest", file = protoFile) }
+}
+
+type ListSharesResponse(Array<Common.Recipient> recipients as "1", Array<Common.Link> links as "2")
+
+instance Described<ListSharesResponse> {
+  schema() { Schema(name = "ownsecret.v1.ListSharesResponse", file = protoFile) }
+}
+
+type RevokeShareRequest(
+  Ids.EntryId entryId,
+  String email,
+  UInt64 version,
+  Bytes sealedContent,
+  Array<Common.SealedEntryKey> entryKeys,
+  Array<Common.SealedLinkKey> linkKeys
+)
+
+// `RevokeShareRequest` as it is on the wire.
+
+type _WireRevokeShareRequest(
+  String entryId as "1",
+  String email as "2",
+  UInt64 version as "3",
+  Bytes sealedContent as "4",
+  Array<Common.SealedEntryKey> entryKeys as "5",
+  Array<Common.SealedLinkKey> linkKeys as "6"
+)
+
+_WireRevokeShareRequest _toWireRevokeShareRequest(RevokeShareRequest message) {
+  _WireRevokeShareRequest(
+    entryId = message.entryId.toText(),
+    email = message.email,
+    version = message.version,
+    sealedContent = message.sealedContent,
+    entryKeys = message.entryKeys,
+    linkKeys = message.linkKeys
+  )
+}
+
+RevokeShareRequest _ofWireRevokeShareRequest[Fail<ProtobufError>](_WireRevokeShareRequest wire) {
+  RevokeShareRequest(
+    entryId = Protobuf.textOf(
+      "RevokeShareRequest.entry_id",
+      Protobuf.required("RevokeShareRequest.entry_id", wire.entryId)
+    ),
+    email = wire.email,
+    version = wire.version,
+    sealedContent = wire.sealedContent,
+    entryKeys = wire.entryKeys,
+    linkKeys = wire.linkKeys
+  )
+}
+
+instance Protobuf.Message<RevokeShareRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireRevokeShareRequest()) },
+  fromBytes(bytes) { _ofWireRevokeShareRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<RevokeShareRequest> {
+  toWire(message, encoding) { message._toWireRevokeShareRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireRevokeShareRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireRevokeShareRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireRevokeShareRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<RevokeShareRequest> {
+  schema() { Schema(name = "ownsecret.v1.RevokeShareRequest", file = protoFile) }
+}
+
+type RevokeShareResponse
+
+instance Described<RevokeShareResponse> {
+  schema() { Schema(name = "ownsecret.v1.RevokeShareResponse", file = protoFile) }
+}
+
+type DropShareRequest(Ids.EntryId entryId)
+
+// `DropShareRequest` as it is on the wire.
+
+type _WireDropShareRequest(String entryId as "1")
+
+_WireDropShareRequest _toWireDropShareRequest(DropShareRequest message) {
+  _WireDropShareRequest(entryId = message.entryId.toText())
+}
+
+DropShareRequest _ofWireDropShareRequest[Fail<ProtobufError>](_WireDropShareRequest wire) {
+  DropShareRequest(entryId = Protobuf.textOf(
+    "DropShareRequest.entry_id",
+    Protobuf.required("DropShareRequest.entry_id", wire.entryId)
+  ))
+}
+
+instance Protobuf.Message<DropShareRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireDropShareRequest()) },
+  fromBytes(bytes) { _ofWireDropShareRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<DropShareRequest> {
+  toWire(message, encoding) { message._toWireDropShareRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireDropShareRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireDropShareRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireDropShareRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<DropShareRequest> {
+  schema() { Schema(name = "ownsecret.v1.DropShareRequest", file = protoFile) }
+}
+
+type DropShareResponse
+
+instance Described<DropShareResponse> {
+  schema() { Schema(name = "ownsecret.v1.DropShareResponse", file = protoFile) }
+}
+
+type AnswerInvitationRequest(Ids.EntryId entryId, Bytes shareAnswer)
+
+// `AnswerInvitationRequest` as it is on the wire.
+
+type _WireAnswerInvitationRequest(String entryId as "1", Bytes shareAnswer as "2")
+
+_WireAnswerInvitationRequest _toWireAnswerInvitationRequest(AnswerInvitationRequest message) {
+  _WireAnswerInvitationRequest(
+    entryId = message.entryId.toText(),
+    shareAnswer = message.shareAnswer
+  )
+}
+
+AnswerInvitationRequest _ofWireAnswerInvitationRequest[Fail<ProtobufError>](
+  _WireAnswerInvitationRequest wire
+) {
+  AnswerInvitationRequest(
+    entryId = Protobuf.textOf(
+      "AnswerInvitationRequest.entry_id",
+      Protobuf.required("AnswerInvitationRequest.entry_id", wire.entryId)
+    ),
+    shareAnswer = wire.shareAnswer
+  )
+}
+
+instance Protobuf.Message<AnswerInvitationRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireAnswerInvitationRequest()) },
+  fromBytes(bytes) { _ofWireAnswerInvitationRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<AnswerInvitationRequest> {
+  toWire(message, encoding) { message._toWireAnswerInvitationRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireAnswerInvitationRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireAnswerInvitationRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireAnswerInvitationRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<AnswerInvitationRequest> {
+  schema() { Schema(name = "ownsecret.v1.AnswerInvitationRequest", file = protoFile) }
+}
+
+type AnswerInvitationResponse
+
+instance Described<AnswerInvitationResponse> {
+  schema() { Schema(name = "ownsecret.v1.AnswerInvitationResponse", file = protoFile) }
+}
+
+type RevealShareRequest(Ids.EntryId entryId, String email, Bytes shareOpening)
+
+// `RevealShareRequest` as it is on the wire.
+
+type _WireRevealShareRequest(String entryId as "1", String email as "2", Bytes shareOpening as "3")
+
+_WireRevealShareRequest _toWireRevealShareRequest(RevealShareRequest message) {
+  _WireRevealShareRequest(
+    entryId = message.entryId.toText(),
+    email = message.email,
+    shareOpening = message.shareOpening
+  )
+}
+
+RevealShareRequest _ofWireRevealShareRequest[Fail<ProtobufError>](_WireRevealShareRequest wire) {
+  RevealShareRequest(
+    entryId = Protobuf.textOf(
+      "RevealShareRequest.entry_id",
+      Protobuf.required("RevealShareRequest.entry_id", wire.entryId)
+    ),
+    email = wire.email,
+    shareOpening = wire.shareOpening
+  )
+}
+
+instance Protobuf.Message<RevealShareRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireRevealShareRequest()) },
+  fromBytes(bytes) { _ofWireRevealShareRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<RevealShareRequest> {
+  toWire(message, encoding) { message._toWireRevealShareRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireRevealShareRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireRevealShareRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireRevealShareRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<RevealShareRequest> {
+  schema() { Schema(name = "ownsecret.v1.RevealShareRequest", file = protoFile) }
+}
+
+type RevealShareResponse
+
+instance Described<RevealShareResponse> {
+  schema() { Schema(name = "ownsecret.v1.RevealShareResponse", file = protoFile) }
+}
+
+type GetContactsRequest
+
+instance Described<GetContactsRequest> {
+  schema() { Schema(name = "ownsecret.v1.GetContactsRequest", file = protoFile) }
+}
+
+type GetContactsResponse(
+  Option<Common.SealedContacts> contacts as "1",
+  Array<String> invitedEmails as "2"
+)
+
+instance Described<GetContactsResponse> {
+  schema() { Schema(name = "ownsecret.v1.GetContactsResponse", file = protoFile) }
+}
+
+type WriteContactsRequest(Option<Common.SealedContacts> contacts as "1")
+
+instance Described<WriteContactsRequest> {
+  schema() { Schema(name = "ownsecret.v1.WriteContactsRequest", file = protoFile) }
+}
+
+type WriteContactsResponse
+
+instance Described<WriteContactsResponse> {
+  schema() { Schema(name = "ownsecret.v1.WriteContactsResponse", file = protoFile) }
+}
+
+Unary<LookupRecipientRequest, LookupRecipientResponse> sharesLookupRecipient =
+  Unary(path = "/ownsecret.v1.Shares/LookupRecipient")
+
+Unary<InviteShareRequest, InviteShareResponse> sharesInviteShare =
+  Unary(path = "/ownsecret.v1.Shares/InviteShare")
+
+Unary<AcceptInvitationRequest, AcceptInvitationResponse> sharesAcceptInvitation =
+  Unary(path = "/ownsecret.v1.Shares/AcceptInvitation")
+
+Unary<ListSharesRequest, ListSharesResponse> sharesListShares =
+  Unary(path = "/ownsecret.v1.Shares/ListShares")
+
+Unary<RevokeShareRequest, RevokeShareResponse> sharesRevokeShare =
+  Unary(path = "/ownsecret.v1.Shares/RevokeShare")
+
+Unary<DropShareRequest, DropShareResponse> sharesDropShare =
+  Unary(path = "/ownsecret.v1.Shares/DropShare")
+
+Unary<AnswerInvitationRequest, AnswerInvitationResponse> sharesAnswerInvitation =
+  Unary(path = "/ownsecret.v1.Shares/AnswerInvitation")
+
+Unary<RevealShareRequest, RevealShareResponse> sharesRevealShare =
+  Unary(path = "/ownsecret.v1.Shares/RevealShare")
+
+Unary<GetContactsRequest, GetContactsResponse> sharesGetContacts =
+  Unary(path = "/ownsecret.v1.Shares/GetContacts")
+
+Unary<WriteContactsRequest, WriteContactsResponse> sharesWriteContacts =
+  Unary(path = "/ownsecret.v1.Shares/WriteContacts")
+
+/// `ownsecret/v1/share.proto` as protoc compiled it, for the JSON form.
+ProtoFile protoFile = ProtoFile(
+  content = """
+    Chhvd25zZWNyZXQvdjEvc2hhcmUucHJvdG8SDG93bnNlY3JldC52MRoZb3duc2VjcmV0L3YxL2NvbW1vbi5wcm90byIu
+    ChZMb29rdXBSZWNpcGllbnRSZXF1ZXN0EhQKBWVtYWlsGAEgASgJUgVlbWFpbCKJAQoXTG9va3VwUmVjaXBpZW50UmVz
+    cG9uc2USHwoLYWNjb3VudF9rZXkYAiABKAxSCmFjY291bnRLZXkSIQoMaWRlbnRpdHlfa2V5GAMgASgMUgtpZGVudGl0
+    eUtleRIqChFhY2NvdW50X2tleV9wcm9vZhgEIAEoDFIPYWNjb3VudEtleVByb29mIp4CChJJbnZpdGVTaGFyZVJlcXVl
+    c3QSJwoPaWRlbXBvdGVuY3lfa2V5GAEgASgJUg5pZGVtcG90ZW5jeUtleRIZCghlbnRyeV9pZBgCIAEoCVIHZW50cnlJ
+    ZBIUCgVlbWFpbBgDIAEoCVIFZW1haWwSKAoQc2VhbGVkX2VudHJ5X2tleRgEIAEoDFIOc2VhbGVkRW50cnlLZXkSHwoL
+    c2VhbGVkX25hbWUYBSABKAxSCnNlYWxlZE5hbWUSKQoQc2hhcmVfY29tbWl0bWVudBgGIAEoDFIPc2hhcmVDb21taXRt
+    ZW50EjgKCGNvbnRhY3RzGAcgASgLMhwub3duc2VjcmV0LnYxLlNlYWxlZENvbnRhY3RzUghjb250YWN0cyIVChNJbnZp
+    dGVTaGFyZVJlc3BvbnNlIjQKF0FjY2VwdEludml0YXRpb25SZXF1ZXN0EhkKCGVudHJ5X2lkGAEgASgJUgdlbnRyeUlk
+    IkUKGEFjY2VwdEludml0YXRpb25SZXNwb25zZRIpCgVlbnRyeRgBIAEoCzITLm93bnNlY3JldC52MS5FbnRyeVIFZW50
+    cnkiLgoRTGlzdFNoYXJlc1JlcXVlc3QSGQoIZW50cnlfaWQYASABKAlSB2VudHJ5SWQidwoSTGlzdFNoYXJlc1Jlc3Bv
+    bnNlEjcKCnJlY2lwaWVudHMYASADKAsyFy5vd25zZWNyZXQudjEuUmVjaXBpZW50UgpyZWNpcGllbnRzEigKBWxpbmtz
+    GAIgAygLMhIub3duc2VjcmV0LnYxLkxpbmtSBWxpbmtzIv0BChJSZXZva2VTaGFyZVJlcXVlc3QSGQoIZW50cnlfaWQY
+    ASABKAlSB2VudHJ5SWQSFAoFZW1haWwYAiABKAlSBWVtYWlsEhgKB3ZlcnNpb24YAyABKARSB3ZlcnNpb24SJQoOc2Vh
+    bGVkX2NvbnRlbnQYBCABKAxSDXNlYWxlZENvbnRlbnQSOwoKZW50cnlfa2V5cxgFIAMoCzIcLm93bnNlY3JldC52MS5T
+    ZWFsZWRFbnRyeUtleVIJZW50cnlLZXlzEjgKCWxpbmtfa2V5cxgGIAMoCzIbLm93bnNlY3JldC52MS5TZWFsZWRMaW5r
+    S2V5UghsaW5rS2V5cyIVChNSZXZva2VTaGFyZVJlc3BvbnNlIi0KEERyb3BTaGFyZVJlcXVlc3QSGQoIZW50cnlfaWQY
+    ASABKAlSB2VudHJ5SWQiEwoRRHJvcFNoYXJlUmVzcG9uc2UiVwoXQW5zd2VySW52aXRhdGlvblJlcXVlc3QSGQoIZW50
+    cnlfaWQYASABKAlSB2VudHJ5SWQSIQoMc2hhcmVfYW5zd2VyGAIgASgMUgtzaGFyZUFuc3dlciIaChhBbnN3ZXJJbnZp
+    dGF0aW9uUmVzcG9uc2UiagoSUmV2ZWFsU2hhcmVSZXF1ZXN0EhkKCGVudHJ5X2lkGAEgASgJUgdlbnRyeUlkEhQKBWVt
+    YWlsGAIgASgJUgVlbWFpbBIjCg1zaGFyZV9vcGVuaW5nGAMgASgMUgxzaGFyZU9wZW5pbmciFQoTUmV2ZWFsU2hhcmVS
+    ZXNwb25zZSIUChJHZXRDb250YWN0c1JlcXVlc3QidgoTR2V0Q29udGFjdHNSZXNwb25zZRI4Cghjb250YWN0cxgBIAEo
+    CzIcLm93bnNlY3JldC52MS5TZWFsZWRDb250YWN0c1IIY29udGFjdHMSJQoOaW52aXRlZF9lbWFpbHMYAiADKAlSDWlu
+    dml0ZWRFbWFpbHMiUAoUV3JpdGVDb250YWN0c1JlcXVlc3QSOAoIY29udGFjdHMYASABKAsyHC5vd25zZWNyZXQudjEu
+    U2VhbGVkQ29udGFjdHNSCGNvbnRhY3RzIhcKFVdyaXRlQ29udGFjdHNSZXNwb25zZWIGcHJvdG8z
+    """,
+  imports = [Common.protoFile]
+)

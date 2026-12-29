@@ -1,0 +1,545 @@
+/// The messages and methods of `ownsecret/v1/common.proto`, written by protoc-gen-kelp. Do not edit.
+
+import Lib.Protobuf (Described, ProtoFile, ProtobufError, Schema, Value)
+import Std.Bytes (Bytes)
+import Address
+import Ids
+
+type JoinOutcome =
+  | JoinOutcomeUnspecified
+  | JoinOutcomeRefused
+  | JoinOutcomeCancelled
+  | JoinOutcomeExpired
+  | UnknownJoinOutcome(Int32)
+
+type AddressAvailability =
+  | AddressAvailabilityUnspecified
+  | AddressAvailabilityAvailable
+  | AddressAvailabilityTaken
+  | AddressAvailabilityNotPermitted
+  | UnknownAddressAvailability(Int32)
+
+type CallProof(
+  Bytes signingKey as "1",
+  String method as "2",
+  Int madeAtMillis as "3",
+  Bytes nonce as "4",
+  Bytes signature as "5",
+  Bytes serverName as "6"
+)
+
+instance Described<CallProof> {
+  schema() { Schema(name = "ownsecret.v1.CallProof", file = protoFile) }
+}
+
+/// A sealing key is X25519 and ML-KEM-768 together, 1,216 bytes. One of 32 bytes
+/// is X25519 alone: the former form, which devices and accounts from before have
+/// until they move. SPEC.md has every form byte by byte.
+type Device(
+  String deviceId as "1",
+  String name as "2",
+  Bytes publicKey as "3",
+  Int joinedAtMillis as "4",
+  Bytes signingKey as "5",
+  /// The sealing key that this device takes with it when its account moves.
+  /// Empty for one that has nothing left to move.
+  Bytes renewedKey as "6",
+  /// Made with the account's seed over the device's keys, so that the others
+  /// know the device from one that the server made up.
+  Bytes vouch as "7"
+)
+
+instance Described<Device> {
+  schema() { Schema(name = "ownsecret.v1.Device", file = protoFile) }
+}
+
+type NewDevice(
+  String name as "1",
+  Bytes publicKey as "2",
+  Bytes signingKey as "3",
+  /// Only from a device that has the account's seed: the first one.
+  Bytes vouch as "4"
+)
+
+instance Described<NewDevice> {
+  schema() { Schema(name = "ownsecret.v1.NewDevice", file = protoFile) }
+}
+
+type Entry(
+  String entryId as "1",
+  Bytes sealedContent as "2",
+  Bytes sealedEntryKey as "3",
+  Int listedAtMillis as "4",
+  Int updatedAtMillis as "5",
+  Bool shared as "6",
+  UInt64 version as "7",
+  String ownerAccountId as "8"
+)
+
+instance Described<Entry> {
+  schema() { Schema(name = "ownsecret.v1.Entry", file = protoFile) }
+}
+
+type SealedKeyMaterial(Ids.DeviceId deviceId, Bytes sealedKeyMaterial, Bytes vouch)
+
+// `SealedKeyMaterial` as it is on the wire.
+
+type _WireSealedKeyMaterial(
+  String deviceId as "1",
+  Bytes sealedKeyMaterial as "2",
+  Bytes vouch as "3"
+)
+
+_WireSealedKeyMaterial _toWireSealedKeyMaterial(SealedKeyMaterial message) {
+  _WireSealedKeyMaterial(
+    deviceId = message.deviceId.toText(),
+    sealedKeyMaterial = message.sealedKeyMaterial,
+    vouch = message.vouch
+  )
+}
+
+SealedKeyMaterial _ofWireSealedKeyMaterial[Fail<ProtobufError>](_WireSealedKeyMaterial wire) {
+  SealedKeyMaterial(
+    deviceId = Protobuf.textOf(
+      "SealedKeyMaterial.device_id",
+      Protobuf.required("SealedKeyMaterial.device_id", wire.deviceId)
+    ),
+    sealedKeyMaterial = wire.sealedKeyMaterial,
+    vouch = wire.vouch
+  )
+}
+
+instance Protobuf.Message<SealedKeyMaterial> {
+  toBytes(message) { Protobuf.encode(message._toWireSealedKeyMaterial()) },
+  fromBytes(bytes) { _ofWireSealedKeyMaterial(Protobuf.decode(bytes)) }
+}
+
+instance Value<SealedKeyMaterial> {
+  toWire(message, encoding) { message._toWireSealedKeyMaterial().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireSealedKeyMaterial(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireSealedKeyMaterial().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireSealedKeyMaterial(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<SealedKeyMaterial> {
+  schema() { Schema(name = "ownsecret.v1.SealedKeyMaterial", file = protoFile) }
+}
+
+type SealedEntryKey(String email as "1", Bytes sealedEntryKey as "2")
+
+instance Described<SealedEntryKey> {
+  schema() { Schema(name = "ownsecret.v1.SealedEntryKey", file = protoFile) }
+}
+
+type ResealedEntry(
+  Ids.EntryId entryId,
+  UInt64 version,
+  /// Empty for an entry that the device cannot open. It stays as it is.
+  Bytes sealedContent,
+  Array<SealedEntryKey> entryKeys,
+  Array<SealedLinkKey> linkKeys
+)
+
+// `ResealedEntry` as it is on the wire.
+
+type _WireResealedEntry(
+  String entryId as "1",
+  UInt64 version as "2",
+  Bytes sealedContent as "3",
+  Array<SealedEntryKey> entryKeys as "4",
+  Array<SealedLinkKey> linkKeys as "5"
+)
+
+_WireResealedEntry _toWireResealedEntry(ResealedEntry message) {
+  _WireResealedEntry(
+    entryId = message.entryId.toText(),
+    version = message.version,
+    sealedContent = message.sealedContent,
+    entryKeys = message.entryKeys,
+    linkKeys = message.linkKeys
+  )
+}
+
+ResealedEntry _ofWireResealedEntry[Fail<ProtobufError>](_WireResealedEntry wire) {
+  ResealedEntry(
+    entryId = Protobuf.textOf(
+      "ResealedEntry.entry_id",
+      Protobuf.required("ResealedEntry.entry_id", wire.entryId)
+    ),
+    version = wire.version,
+    sealedContent = wire.sealedContent,
+    entryKeys = wire.entryKeys,
+    linkKeys = wire.linkKeys
+  )
+}
+
+instance Protobuf.Message<ResealedEntry> {
+  toBytes(message) { Protobuf.encode(message._toWireResealedEntry()) },
+  fromBytes(bytes) { _ofWireResealedEntry(Protobuf.decode(bytes)) }
+}
+
+instance Value<ResealedEntry> {
+  toWire(message, encoding) { message._toWireResealedEntry().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireResealedEntry(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireResealedEntry().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireResealedEntry(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<ResealedEntry> {
+  schema() { Schema(name = "ownsecret.v1.ResealedEntry", file = protoFile) }
+}
+
+type HeldEntry(Ids.EntryId entryId, Bytes sealedEntryKey, Bytes sealedName)
+
+// `HeldEntry` as it is on the wire.
+
+type _WireHeldEntry(String entryId as "1", Bytes sealedEntryKey as "2", Bytes sealedName as "3")
+
+_WireHeldEntry _toWireHeldEntry(HeldEntry message) {
+  _WireHeldEntry(
+    entryId = message.entryId.toText(),
+    sealedEntryKey = message.sealedEntryKey,
+    sealedName = message.sealedName
+  )
+}
+
+HeldEntry _ofWireHeldEntry[Fail<ProtobufError>](_WireHeldEntry wire) {
+  HeldEntry(
+    entryId =
+      Protobuf.textOf("HeldEntry.entry_id", Protobuf.required("HeldEntry.entry_id", wire.entryId)),
+    sealedEntryKey = wire.sealedEntryKey,
+    sealedName = wire.sealedName
+  )
+}
+
+instance Protobuf.Message<HeldEntry> {
+  toBytes(message) { Protobuf.encode(message._toWireHeldEntry()) },
+  fromBytes(bytes) { _ofWireHeldEntry(Protobuf.decode(bytes)) }
+}
+
+instance Value<HeldEntry> {
+  toWire(message, encoding) { message._toWireHeldEntry().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireHeldEntry(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireHeldEntry().toFields(format) },
+  fromFields(fields, format, depth) { _ofWireHeldEntry(Value.fromFields(fields, format, depth)) }
+}
+
+instance Described<HeldEntry> {
+  schema() { Schema(name = "ownsecret.v1.HeldEntry", file = protoFile) }
+}
+
+type Invitation(
+  Ids.EntryId entryId,
+  Address.Address fromEmail,
+  Bytes sealedName,
+  Bytes sealedEntryKey,
+  Int invitedAtMillis,
+  Bytes fromIdentityKey,
+  Bytes shareCommitment,
+  Bytes shareOpening
+)
+
+// `Invitation` as it is on the wire.
+
+type _WireInvitation(
+  String entryId as "1",
+  String fromEmail as "2",
+  Bytes sealedName as "3",
+  Bytes sealedEntryKey as "4",
+  Int invitedAtMillis as "5",
+  Bytes fromIdentityKey as "6",
+  Bytes shareCommitment as "7",
+  Bytes shareOpening as "8"
+)
+
+_WireInvitation _toWireInvitation(Invitation message) {
+  _WireInvitation(
+    entryId = message.entryId.toText(),
+    fromEmail = message.fromEmail.toText(),
+    sealedName = message.sealedName,
+    sealedEntryKey = message.sealedEntryKey,
+    invitedAtMillis = message.invitedAtMillis,
+    fromIdentityKey = message.fromIdentityKey,
+    shareCommitment = message.shareCommitment,
+    shareOpening = message.shareOpening
+  )
+}
+
+Invitation _ofWireInvitation[Fail<ProtobufError>](_WireInvitation wire) {
+  Invitation(
+    entryId = Protobuf.textOf(
+      "Invitation.entry_id",
+      Protobuf.required("Invitation.entry_id", wire.entryId)
+    ),
+    fromEmail = Protobuf.textOf(
+      "Invitation.from_email",
+      Protobuf.required("Invitation.from_email", wire.fromEmail)
+    ),
+    sealedName = wire.sealedName,
+    sealedEntryKey = wire.sealedEntryKey,
+    invitedAtMillis = wire.invitedAtMillis,
+    fromIdentityKey = wire.fromIdentityKey,
+    shareCommitment = wire.shareCommitment,
+    shareOpening = wire.shareOpening
+  )
+}
+
+instance Protobuf.Message<Invitation> {
+  toBytes(message) { Protobuf.encode(message._toWireInvitation()) },
+  fromBytes(bytes) { _ofWireInvitation(Protobuf.decode(bytes)) }
+}
+
+instance Value<Invitation> {
+  toWire(message, encoding) { message._toWireInvitation().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireInvitation(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireInvitation().toFields(format) },
+  fromFields(fields, format, depth) { _ofWireInvitation(Value.fromFields(fields, format, depth)) }
+}
+
+instance Described<Invitation> {
+  schema() { Schema(name = "ownsecret.v1.Invitation", file = protoFile) }
+}
+
+type Recipient(
+  Address.Address email,
+  Int sharedAtMillis,
+  Bool accepted,
+  Bytes accountKey,
+  Bytes identityKey,
+  Bytes accountKeyProof,
+  Bytes shareAnswer
+)
+
+// `Recipient` as it is on the wire.
+
+type _WireRecipient(
+  String email as "1",
+  Int sharedAtMillis as "2",
+  Bool accepted as "3",
+  Bytes accountKey as "4",
+  Bytes identityKey as "5",
+  Bytes accountKeyProof as "6",
+  Bytes shareAnswer as "7"
+)
+
+_WireRecipient _toWireRecipient(Recipient message) {
+  _WireRecipient(
+    email = message.email.toText(),
+    sharedAtMillis = message.sharedAtMillis,
+    accepted = message.accepted,
+    accountKey = message.accountKey,
+    identityKey = message.identityKey,
+    accountKeyProof = message.accountKeyProof,
+    shareAnswer = message.shareAnswer
+  )
+}
+
+Recipient _ofWireRecipient[Fail<ProtobufError>](_WireRecipient wire) {
+  Recipient(
+    email = Protobuf.textOf("Recipient.email", Protobuf.required("Recipient.email", wire.email)),
+    sharedAtMillis = wire.sharedAtMillis,
+    accepted = wire.accepted,
+    accountKey = wire.accountKey,
+    identityKey = wire.identityKey,
+    accountKeyProof = wire.accountKeyProof,
+    shareAnswer = wire.shareAnswer
+  )
+}
+
+instance Protobuf.Message<Recipient> {
+  toBytes(message) { Protobuf.encode(message._toWireRecipient()) },
+  fromBytes(bytes) { _ofWireRecipient(Protobuf.decode(bytes)) }
+}
+
+instance Value<Recipient> {
+  toWire(message, encoding) { message._toWireRecipient().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireRecipient(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireRecipient().toFields(format) },
+  fromFields(fields, format, depth) { _ofWireRecipient(Value.fromFields(fields, format, depth)) }
+}
+
+instance Described<Recipient> {
+  schema() { Schema(name = "ownsecret.v1.Recipient", file = protoFile) }
+}
+
+type JoinRequest(
+  Ids.JoinId joinRequestId,
+  Option<NewDevice> device,
+  Int expiresAtMillis,
+  Bytes joinCommitment,
+  Bytes joinOpening,
+  /// An encapsulation to the account's offer, which comes with the opening.
+  Bytes joinAnswer
+)
+
+// `JoinRequest` as it is on the wire.
+
+type _WireJoinRequest(
+  String joinRequestId as "1",
+  Option<NewDevice> device as "2",
+  Int expiresAtMillis as "4",
+  Bytes joinCommitment as "5",
+  Bytes joinOpening as "6",
+  Bytes joinAnswer as "7"
+)
+
+_WireJoinRequest _toWireJoinRequest(JoinRequest message) {
+  _WireJoinRequest(
+    joinRequestId = message.joinRequestId.toText(),
+    device = message.device,
+    expiresAtMillis = message.expiresAtMillis,
+    joinCommitment = message.joinCommitment,
+    joinOpening = message.joinOpening,
+    joinAnswer = message.joinAnswer
+  )
+}
+
+JoinRequest _ofWireJoinRequest[Fail<ProtobufError>](_WireJoinRequest wire) {
+  JoinRequest(
+    joinRequestId = Protobuf.textOf(
+      "JoinRequest.join_request_id",
+      Protobuf.required("JoinRequest.join_request_id", wire.joinRequestId)
+    ),
+    device = wire.device,
+    expiresAtMillis = wire.expiresAtMillis,
+    joinCommitment = wire.joinCommitment,
+    joinOpening = wire.joinOpening,
+    joinAnswer = wire.joinAnswer
+  )
+}
+
+instance Protobuf.Message<JoinRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireJoinRequest()) },
+  fromBytes(bytes) { _ofWireJoinRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<JoinRequest> {
+  toWire(message, encoding) { message._toWireJoinRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireJoinRequest(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireJoinRequest().toFields(format) },
+  fromFields(fields, format, depth) { _ofWireJoinRequest(Value.fromFields(fields, format, depth)) }
+}
+
+instance Described<JoinRequest> {
+  schema() { Schema(name = "ownsecret.v1.JoinRequest", file = protoFile) }
+}
+
+/// `signing_key` is Ed25519 and ML-DSA-65 together, 1,984 bytes, and a signature
+/// by it both signatures, 3,373 bytes. The former form is Ed25519 alone.
+type AccountIdentity(Bytes signingKey as "1", Bytes sealingKey as "2")
+
+instance Described<AccountIdentity> {
+  schema() { Schema(name = "ownsecret.v1.AccountIdentity", file = protoFile) }
+}
+
+type SealedContacts(UInt64 version as "1", Bytes sealed as "2")
+
+instance Described<SealedContacts> {
+  schema() { Schema(name = "ownsecret.v1.SealedContacts", file = protoFile) }
+}
+
+type Link(String linkId as "1", Int madeAtMillis as "2", Bytes sealedSecret as "3")
+
+instance Described<Link> {
+  schema() { Schema(name = "ownsecret.v1.Link", file = protoFile) }
+}
+
+type SealedLinkKey(Ids.LinkId linkId, Bytes sealedEntryKey)
+
+// `SealedLinkKey` as it is on the wire.
+
+type _WireSealedLinkKey(String linkId as "1", Bytes sealedEntryKey as "2")
+
+_WireSealedLinkKey _toWireSealedLinkKey(SealedLinkKey message) {
+  _WireSealedLinkKey(linkId = message.linkId.toText(), sealedEntryKey = message.sealedEntryKey)
+}
+
+SealedLinkKey _ofWireSealedLinkKey[Fail<ProtobufError>](_WireSealedLinkKey wire) {
+  SealedLinkKey(
+    linkId = Protobuf.textOf(
+      "SealedLinkKey.link_id",
+      Protobuf.required("SealedLinkKey.link_id", wire.linkId)
+    ),
+    sealedEntryKey = wire.sealedEntryKey
+  )
+}
+
+instance Protobuf.Message<SealedLinkKey> {
+  toBytes(message) { Protobuf.encode(message._toWireSealedLinkKey()) },
+  fromBytes(bytes) { _ofWireSealedLinkKey(Protobuf.decode(bytes)) }
+}
+
+instance Value<SealedLinkKey> {
+  toWire(message, encoding) { message._toWireSealedLinkKey().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireSealedLinkKey(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireSealedLinkKey().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireSealedLinkKey(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<SealedLinkKey> {
+  schema() { Schema(name = "ownsecret.v1.SealedLinkKey", file = protoFile) }
+}
+
+/// `ownsecret/v1/common.proto` as protoc compiled it, for the JSON form.
+ProtoFile protoFile = ProtoFile(
+  content = """
+    Chlvd25zZWNyZXQvdjEvY29tbW9uLnByb3RvEgxvd25zZWNyZXQudjEivwEKCUNhbGxQcm9vZhIfCgtzaWduaW5nX2tl
+    eRgBIAEoDFIKc2lnbmluZ0tleRIWCgZtZXRob2QYAiABKAlSBm1ldGhvZBIkCg5tYWRlX2F0X21pbGxpcxgDIAEoA1IM
+    bWFkZUF0TWlsbGlzEhQKBW5vbmNlGAQgASgMUgVub25jZRIcCglzaWduYXR1cmUYBSABKAxSCXNpZ25hdHVyZRIfCgtz
+    ZXJ2ZXJfbmFtZRgGIAEoDFIKc2VydmVyTmFtZSLaAQoGRGV2aWNlEhsKCWRldmljZV9pZBgBIAEoCVIIZGV2aWNlSWQS
+    EgoEbmFtZRgCIAEoCVIEbmFtZRIdCgpwdWJsaWNfa2V5GAMgASgMUglwdWJsaWNLZXkSKAoQam9pbmVkX2F0X21pbGxp
+    cxgEIAEoA1IOam9pbmVkQXRNaWxsaXMSHwoLc2lnbmluZ19rZXkYBSABKAxSCnNpZ25pbmdLZXkSHwoLcmVuZXdlZF9r
+    ZXkYBiABKAxSCnJlbmV3ZWRLZXkSFAoFdm91Y2gYByABKAxSBXZvdWNoInUKCU5ld0RldmljZRISCgRuYW1lGAEgASgJ
+    UgRuYW1lEh0KCnB1YmxpY19rZXkYAiABKAxSCXB1YmxpY0tleRIfCgtzaWduaW5nX2tleRgDIAEoDFIKc2lnbmluZ0tl
+    eRIUCgV2b3VjaBgEIAEoDFIFdm91Y2gipQIKBUVudHJ5EhkKCGVudHJ5X2lkGAEgASgJUgdlbnRyeUlkEiUKDnNlYWxl
+    ZF9jb250ZW50GAIgASgMUg1zZWFsZWRDb250ZW50EigKEHNlYWxlZF9lbnRyeV9rZXkYAyABKAxSDnNlYWxlZEVudHJ5
+    S2V5EigKEGxpc3RlZF9hdF9taWxsaXMYBCABKANSDmxpc3RlZEF0TWlsbGlzEioKEXVwZGF0ZWRfYXRfbWlsbGlzGAUg
+    ASgDUg91cGRhdGVkQXRNaWxsaXMSFgoGc2hhcmVkGAYgASgIUgZzaGFyZWQSGAoHdmVyc2lvbhgHIAEoBFIHdmVyc2lv
+    bhIoChBvd25lcl9hY2NvdW50X2lkGAggASgJUg5vd25lckFjY291bnRJZCJ2ChFTZWFsZWRLZXlNYXRlcmlhbBIbCglk
+    ZXZpY2VfaWQYASABKAlSCGRldmljZUlkEi4KE3NlYWxlZF9rZXlfbWF0ZXJpYWwYAiABKAxSEXNlYWxlZEtleU1hdGVy
+    aWFsEhQKBXZvdWNoGAMgASgMUgV2b3VjaCJQCg5TZWFsZWRFbnRyeUtleRIUCgVlbWFpbBgBIAEoCVIFZW1haWwSKAoQ
+    c2VhbGVkX2VudHJ5X2tleRgCIAEoDFIOc2VhbGVkRW50cnlLZXki4gEKDVJlc2VhbGVkRW50cnkSGQoIZW50cnlfaWQY
+    ASABKAlSB2VudHJ5SWQSGAoHdmVyc2lvbhgCIAEoBFIHdmVyc2lvbhIlCg5zZWFsZWRfY29udGVudBgDIAEoDFINc2Vh
+    bGVkQ29udGVudBI7CgplbnRyeV9rZXlzGAQgAygLMhwub3duc2VjcmV0LnYxLlNlYWxlZEVudHJ5S2V5UgllbnRyeUtl
+    eXMSOAoJbGlua19rZXlzGAUgAygLMhsub3duc2VjcmV0LnYxLlNlYWxlZExpbmtLZXlSCGxpbmtLZXlzInEKCUhlbGRF
+    bnRyeRIZCghlbnRyeV9pZBgBIAEoCVIHZW50cnlJZBIoChBzZWFsZWRfZW50cnlfa2V5GAIgASgMUg5zZWFsZWRFbnRy
+    eUtleRIfCgtzZWFsZWRfbmFtZRgDIAEoDFIKc2VhbGVkTmFtZSK5AgoKSW52aXRhdGlvbhIZCghlbnRyeV9pZBgBIAEo
+    CVIHZW50cnlJZBIdCgpmcm9tX2VtYWlsGAIgASgJUglmcm9tRW1haWwSHwoLc2VhbGVkX25hbWUYAyABKAxSCnNlYWxl
+    ZE5hbWUSKAoQc2VhbGVkX2VudHJ5X2tleRgEIAEoDFIOc2VhbGVkRW50cnlLZXkSKgoRaW52aXRlZF9hdF9taWxsaXMY
+    BSABKANSD2ludml0ZWRBdE1pbGxpcxIqChFmcm9tX2lkZW50aXR5X2tleRgGIAEoDFIPZnJvbUlkZW50aXR5S2V5EikK
+    EHNoYXJlX2NvbW1pdG1lbnQYByABKAxSD3NoYXJlQ29tbWl0bWVudBIjCg1zaGFyZV9vcGVuaW5nGAggASgMUgxzaGFy
+    ZU9wZW5pbmci+gEKCVJlY2lwaWVudBIUCgVlbWFpbBgBIAEoCVIFZW1haWwSKAoQc2hhcmVkX2F0X21pbGxpcxgCIAEo
+    A1IOc2hhcmVkQXRNaWxsaXMSGgoIYWNjZXB0ZWQYAyABKAhSCGFjY2VwdGVkEh8KC2FjY291bnRfa2V5GAQgASgMUgph
+    Y2NvdW50S2V5EiEKDGlkZW50aXR5X2tleRgFIAEoDFILaWRlbnRpdHlLZXkSKgoRYWNjb3VudF9rZXlfcHJvb2YYBiAB
+    KAxSD2FjY291bnRLZXlQcm9vZhIhCgxzaGFyZV9hbnN3ZXIYByABKAxSC3NoYXJlQW5zd2VyIv8BCgtKb2luUmVxdWVz
+    dBImCg9qb2luX3JlcXVlc3RfaWQYASABKAlSDWpvaW5SZXF1ZXN0SWQSLwoGZGV2aWNlGAIgASgLMhcub3duc2VjcmV0
+    LnYxLk5ld0RldmljZVIGZGV2aWNlEioKEWV4cGlyZXNfYXRfbWlsbGlzGAQgASgDUg9leHBpcmVzQXRNaWxsaXMSJwoP
+    am9pbl9jb21taXRtZW50GAUgASgMUg5qb2luQ29tbWl0bWVudBIhCgxqb2luX29wZW5pbmcYBiABKAxSC2pvaW5PcGVu
+    aW5nEh8KC2pvaW5fYW5zd2VyGAcgASgMUgpqb2luQW5zd2VyIlMKD0FjY291bnRJZGVudGl0eRIfCgtzaWduaW5nX2tl
+    eRgBIAEoDFIKc2lnbmluZ0tleRIfCgtzZWFsaW5nX2tleRgCIAEoDFIKc2VhbGluZ0tleSJCCg5TZWFsZWRDb250YWN0
+    cxIYCgd2ZXJzaW9uGAEgASgEUgd2ZXJzaW9uEhYKBnNlYWxlZBgCIAEoDFIGc2VhbGVkImoKBExpbmsSFwoHbGlua19p
+    ZBgBIAEoCVIGbGlua0lkEiQKDm1hZGVfYXRfbWlsbGlzGAIgASgDUgxtYWRlQXRNaWxsaXMSIwoNc2VhbGVkX3NlY3Jl
+    dBgDIAEoDFIMc2VhbGVkU2VjcmV0IlIKDVNlYWxlZExpbmtLZXkSFwoHbGlua19pZBgBIAEoCVIGbGlua0lkEigKEHNl
+    YWxlZF9lbnRyeV9rZXkYAiABKAxSDnNlYWxlZEVudHJ5S2V5KnsKC0pvaW5PdXRjb21lEhwKGEpPSU5fT1VUQ09NRV9V
+    TlNQRUNJRklFRBAAEhgKFEpPSU5fT1VUQ09NRV9SRUZVU0VEEAESGgoWSk9JTl9PVVRDT01FX0NBTkNFTExFRBACEhgK
+    FEpPSU5fT1VUQ09NRV9FWFBJUkVEEAMqpwEKE0FkZHJlc3NBdmFpbGFiaWxpdHkSJAogQUREUkVTU19BVkFJTEFCSUxJ
+    VFlfVU5TUEVDSUZJRUQQABIiCh5BRERSRVNTX0FWQUlMQUJJTElUWV9BVkFJTEFCTEUQARIeChpBRERSRVNTX0FWQUlM
+    QUJJTElUWV9UQUtFThACEiYKIkFERFJFU1NfQVZBSUxBQklMSVRZX05PVF9QRVJNSVRURUQQA2IGcHJvdG8z
+    """,
+  imports = []
+)

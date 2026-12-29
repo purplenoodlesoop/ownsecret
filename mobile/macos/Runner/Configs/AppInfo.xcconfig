@@ -1,0 +1,10 @@
+
+PRODUCT_NAME = OwnSecret
+
+OWNSECRET_BUNDLE = com.example.ownsecret
+EXCLUDED_SOURCE_FILE_NAMES = OwnSecretFill.appex
+#include? "Team.xcconfig"
+
+PRODUCT_BUNDLE_IDENTIFIER = $(OWNSECRET_BUNDLE)
+
+PRODUCT_COPYRIGHT = Copyright © 2026 com.example. All rights reserved.

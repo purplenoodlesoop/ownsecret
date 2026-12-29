@@ -1,0 +1,306 @@
+/// An account from before moves to keys of the present form: the one of recorded/earlier.sql, with two
+/// devices, an entry shared with one account and offered to another, a link, and an invitation.
+
+import EarlierDatabaseTests as Earlier
+import Forms
+import Ids (AccountId, DeviceId, EntryId, LinkId)
+import Lib.Rpc (Status)
+import Ownsecret.V1.Account as Account
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Device as Contract
+import Ownsecret.V1.Entry as Entry
+import Ownsecret.V1.Link as Link
+import Ownsecret.V1.Share as Share
+import Ownsecret.V1.Sync as Sync (Change)
+import Rows
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.String
+import TestServer (Server, SignedUp, Trying, Who)
+
+String ann = Earlier.annsMail
+
+String bob = Earlier.bobsMail
+
+/// A device gives its new key by itself, and nothing changes for those that do not know of it.
+aRenewedDeviceKeepsItsFormerKeyUntilTheAccountMoves[Test, Go, Async]() {
+  with server = Earlier.taken()
+  Test.assertEqual(None, renewing(server.device(ann), ann))
+  Test.assertEqual(
+    Some(InvalidArgument),
+    TestServer.refusal(() ->
+      server
+        .device("tablet")
+        .call(
+          Contract.devicesRenewDevice,
+          Contract.RenewDeviceRequest(sealingKey = TestServer.text("no key"), vouch = Empty.empty())
+        )
+    )
+  )
+  Test.assertEqual(
+    [
+      (TestServer.text("sealing-${ann}"), TestServer.sealingKey(ann), vouch(ann)),
+      (TestServer.text("sealing-tablet"), Empty.empty(), Empty.empty())
+    ],
+    listed(server.device("tablet")).map((one) -> (one.publicKey, one.renewedKey, one.vouch))
+  )
+  Test.assertEqual(None, server.device("tablet").standing())
+}
+
+theAccountMovesInOneStep[Test, Go, Async]() {
+  with server = Earlier.taken()
+  first = server.device(ann)
+  tablet = server.device("tablet")
+  Test.assertEqual(None, renewing(first, ann))
+  Test.assertEqual(None, renewing(tablet, "tablet"))
+  Test.assertEqual(None, moving(first, everything(first)))
+  Entry.ListEntriesResponse(entries, invitations, sealedKeyMaterial) = first.list()
+  Test.assertEqual(TestServer.box("material for ${ann}"), sealedKeyMaterial)
+  Test.assertEqual(TestServer.box("material for tablet"), tablet.list().sealedKeyMaterial)
+  Test.assert(entries.all((one) -> Forms.isKept(one.sealedEntryKey)))
+  Test.assert(
+    invitations.all((one) -> Forms.isSealed(one.sealedEntryKey) && Forms.isSealed(one.sealedName))
+  )
+  // Bob and Cat have not moved, and get the new key sealed as before.
+  Test.assertEqual(
+    [("bank", TestServer.text("bank's new key, for bob"))],
+    server
+      .device(bob)
+      .list().entries
+      .filter((one) -> one.shared)
+      .map((one) -> (one.entryId, one.sealedEntryKey))
+  )
+  Test.assertEqual(
+    [TestServer.text("bank's new key, for cat")],
+    server.device(Earlier.catsMail).list().invitations.map((one) -> one.sealedEntryKey)
+  )
+  Test.assertEqual(
+    [(TestServer.sealingKey(ann), Empty.empty()), (TestServer.sealingKey("tablet"), Empty.empty())],
+    listed(first).map((one) -> (one.publicKey, one.renewedKey))
+  )
+  Test.assertEqual(
+    [(ann, True), (bob, False)],
+    Rows.accounts
+      .all()
+      .filter((one) -> one.email.format() != Earlier.catsMail)
+      .map((one) -> (one.email.format(), one.hasMoved()))
+  )
+  // What a request to join was answered with was sealed to the former key as well.
+  Test.assertEqual([], Rows.joinRequests.all().filterMap((row) -> row.sealedKeyMaterial))
+  opened = server.nobody().call(Link.linksOpenLink, Link.OpenLinkRequest(linkId = LinkId("link-a")))
+  Test.assertEqual(TestServer.box("the entry's key for link-a"), opened.sealedEntryKey)
+}
+
+/// Whatever is left out would open for nobody afterwards.
+aMoveThatLeavesSomethingOutChangesNothing[Test, Go, Async]() {
+  with server = Earlier.taken()
+  first = server.device(ann)
+  Test.assertEqual(None, renewing(first, ann))
+  whole = everything(first)
+  missing = Some(FailedPrecondition)
+  before = first.list()
+  Test.assertEqual(
+    [missing, missing, missing, missing, Some(PermissionDenied), missing],
+    [
+      Contract.CutOffDeviceRequest(...whole, entries = whole.entries.slice(1, 9)),
+      Contract.CutOffDeviceRequest(...whole, links = []),
+      Contract.CutOffDeviceRequest(...whole, held = []),
+      Contract.CutOffDeviceRequest(...whole, standingAccountKey = TestServer.text("an older one")),
+      Contract.CutOffDeviceRequest(...whole, identity = Some(TestServer.identity(bob))),
+      Contract.CutOffDeviceRequest(
+        ...whole,
+        recoverySealedKeyMaterial = TestServer.text("sealed as before")
+      )
+    ].map((request) -> moving(first, request))
+  )
+  Test.assertEqual(before, first.list())
+  Test.assertEqual(None, server.device("tablet").standing())
+  // What this device cannot open is named, and stays.
+  shut = Contract.CutOffDeviceRequest(
+    ...whole,
+    entries = whole.entries.map((one) ->
+      if one.entryId == EntryId("wifi") {
+        Wire.ResealedEntry(...one, sealedContent = Empty.empty())
+      } else {
+        one
+      }
+    )
+  )
+  Test.assertEqual(None, moving(first, shut))
+  Test.assertEqual(
+    before.entries.filter((one) -> one.entryId == "wifi"),
+    first.list().entries.filter((one) -> one.entryId == "wifi")
+  )
+  // The answer was lost, and the device sends it again.
+  Test.assertEqual(missing, moving(first, shut))
+}
+
+/// A device that was away keeps what it has, says what it is told, and is let in again by itself.
+aLateDeviceIsWelcomed[Test, Go, Async]() {
+  with server = Earlier.taken()
+  first = server.device(ann)
+  tablet = server.device("tablet")
+  Test.assertEqual(None, renewing(first, ann))
+  with news = tablet.following(Sync.syncWatch, Sync.WatchRequest)
+  news.one()
+  Test.assertEqual(None, moving(first, everything(first)))
+  // It learns nothing of entries that it could not open.
+  Test.assertEqual(Some(FailedPrecondition), news.ending())
+  Test.assertEqual(Some(FailedPrecondition), tablet.standing())
+  Test.assertEqual(None, renewing(tablet, "tablet"))
+  Test.assertEqual(Empty.empty(), tablet.list().sealedKeyMaterial)
+  late = listed(first).filter((one) -> one.name == "tablet")
+  Test.assertEqual(
+    [(TestServer.sealingKey("tablet"), vouch("tablet"))],
+    late.map((one) -> (one.publicKey, one.vouch))
+  )
+  welcome = (Who who, String words) -> TestServer.refusal(() -> who.call(
+    Contract.devicesWelcomeDevice,
+    Contract.WelcomeDeviceRequest(keyMaterial = late.get(0).map((one) -> material(one, words)))
+  ))
+  Test.assertEqual(Some(NotFound), welcome(server.device(bob), "from bob"))
+  Test.assertEqual(None, welcome(first, "tablet"))
+  Test.assertEqual(None, welcome(first, "another time"))
+  Test.assertEqual(TestServer.box("material for tablet"), tablet.list().sealedKeyMaterial)
+}
+
+/// Neither an app from before nor a device that has only the former seed can write what would be a
+/// step back.
+nothingGoesBackAfterTheMove[Test, Go, Async]() {
+  with server = Earlier.taken()
+  first = server.device(ann)
+  tablet = server.device("tablet")
+  Test.assertEqual(None, renewing(first, ann))
+  Test.assertEqual(None, moving(first, everything(first)))
+  Test.assertEqual(None, renewing(tablet, "tablet"))
+  formerly = Some(FailedPrecondition)
+  Test.assertEqual(
+    formerly,
+    TestServer.refusal(() -> tablet.call(
+      Entry.entriesCreateEntry,
+      Entry.CreateEntryRequest(
+        entryId = EntryId("late"),
+        sealedContent = TestServer.text("late"),
+        sealedEntryKey = TestServer.text("sealed as before")
+      )
+    ))
+  )
+  phone = listed(first).filter((one) -> one.name == "tablet").get(0)
+  Test.assertEqual(
+    formerly,
+    moving(
+      first,
+      TestServer.formerCutOffRequest(phone.map((one) -> DeviceId(one.deviceId)).getOr(DeviceId("")))
+    )
+  )
+  // Somebody whose app read ann's former key before she moved.
+  bobs = SignedUp(account = AccountId(""), device = DeviceId(""), who = server.device(bob))
+  bobs.create("another", TestServer.text("another"))
+  Test.assertEqual(
+    formerly,
+    TestServer.refusal(() -> bobs.who.call(
+      Share.sharesInviteShare,
+      Share.InviteShareRequest(
+        ...TestServer.inviteRequest("another", ann, "again"),
+        sealedEntryKey = TestServer.text("sealed as before")
+      )
+    ))
+  )
+}
+
+aPhraseFromBeforeIsFoundByItsKeyAndIdentityOfBothKindsAfter[Test, Go, Async]() {
+  with server = Earlier.taken()
+  challenge =
+    server.nobody().call(Account.accountsBeginRecovery, Account.BeginRecoveryRequest).challenge
+  device = TestServer.newDevice("fresh")
+  request = Account.RecoverRequest(
+    idempotencyKey = "recovery",
+    identity = Some(TestServer.identity(ann)),
+    device = Some(device),
+    deviceSignature = TestServer.signedByPhrase(
+      ann,
+      Signed.recovery(challenge, device.publicKey, device.signingKey)
+    ),
+    challenge
+  )
+  back = server.device("fresh").call(Account.accountsRecover, request)
+  Test.assertEqual(TestServer.text("recovery-${ann}"), back.recoverySealedKeyMaterial)
+}
+
+// What the device with this name gives the server, and what moves everything that Ann has.
+
+Bytes vouch(String name) {
+  TestServer.text("a vouch for ${name}")
+}
+
+Option<Status> renewing[Trying](Who who, String name) {
+  request =
+    Contract.RenewDeviceRequest(sealingKey = TestServer.sealingKey(name), vouch = vouch(name))
+  TestServer.refusal(() -> who.call(Contract.devicesRenewDevice, request))
+}
+
+Option<Status> moving[Trying](Who who, Contract.CutOffDeviceRequest request) {
+  TestServer.refusal(() -> who.call(Contract.devicesCutOffDevice, request))
+}
+
+Array<Wire.Device> listed[Trying](Who who) {
+  who.call(Contract.devicesListDevices, Contract.ListDevicesRequest).devices
+}
+
+Wire.SealedKeyMaterial material(Wire.Device device, String name) {
+  Wire.SealedKeyMaterial(
+    deviceId = DeviceId(device.deviceId),
+    sealedKeyMaterial = TestServer.box("material for ${name}"),
+    vouch = vouch("${name}, afresh")
+  )
+}
+
+Contract.CutOffDeviceRequest everything[Trying](Who who) {
+  Entry.ListEntriesResponse(entries, invitations, ...) = who.list()
+  Contract.CutOffDeviceRequest(
+    ...TestServer.cutOffRequest(ann, DeviceId("")),
+    standingAccountKey = TestServer.text("account-${ann}"),
+    keyMaterial =
+      listed(who).filter((one) -> !one.renewedKey.isEmpty()).map((one) -> material(one, one.name)),
+    entries = entries.map((one) -> Wire.ResealedEntry(
+      entryId = EntryId(one.entryId),
+      version = one.version + 1,
+      sealedContent = TestServer.sealed("${one.entryId}, afresh"),
+      entryKeys =
+        [TestServer.ownKey(ann, "for ann")] ++
+        if one.entryId == "bank" {
+          [
+            Wire.SealedEntryKey(
+              email = bob,
+              sealedEntryKey = TestServer.text("bank's new key, for bob")
+            ),
+            Wire.SealedEntryKey(
+              email = Earlier.catsMail,
+              sealedEntryKey = TestServer.text("bank's new key, for cat")
+            )
+          ]
+        } else {
+          []
+        },
+      linkKeys = if one.entryId == "bank" {
+        [
+          Wire.SealedLinkKey(
+            linkId = LinkId("link-a"),
+            sealedEntryKey = TestServer.box("the entry's key for link-a")
+          )
+        ]
+      } else {
+        []
+      }
+    )),
+    held = invitations.map((one) -> Wire.HeldEntry(
+      entryId = one.entryId,
+      sealedEntryKey = TestServer.box("mail's key"),
+      sealedName = TestServer.box("mail's name")
+    )),
+    contacts = Some(Wire.SealedContacts(version = 2, sealed = TestServer.text("ann knows bob"))),
+    links =
+      [Wire.Link(linkId = "link-a", madeAtMillis = 0, sealedSecret = TestServer.kept("link-a's"))]
+  )
+}

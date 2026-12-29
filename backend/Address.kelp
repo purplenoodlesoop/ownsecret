@@ -1,0 +1,50 @@
+/// An email address, which is the name of an account and nothing more. Letter case never tells two
+/// of them apart.
+
+import Lib.Rpc (RpcError)
+import Refusals
+import Std.Array
+import Std.String
+
+/// In small letters.
+opaque type Address(String)
+
+/// What somebody typed, without the space around it.
+Address parse[Fail<RpcError>](String typed) {
+  text = typed.trim()
+  if [" ", "\t", "\n", "\r"].any((space) -> text.contains(space)) {
+    fail(Refusals.invalid("An address holds no space."))
+  }
+  match text.split("@") {
+    ["", _] -> fail(Refusals.invalid("An address has something before its at sign.")),
+    [_, domain] -> _checkDomain(domain),
+    else -> fail(Refusals.invalid("An address is a local part, an at sign and a domain."))
+  }
+  Address(text.toLower())
+}
+
+_checkDomain[Fail<RpcError>](String domain) {
+  labels = domain.split(".")
+  if labels.length() == 1 {
+    fail(Refusals.invalid("An address has a domain of more than one label."))
+  }
+  if labels.contains("") { fail(Refusals.invalid("An address has no empty label in its domain.")) }
+}
+
+String format(Address address) {
+  Address(text) = address
+  text
+}
+
+instance Textual<Address> {
+  parse(text) { try(() -> parse(text)).toOption() },
+  toText(address) { address.format() }
+}
+
+instance Eq<Address>
+
+instance Ord<Address>
+
+instance Hash<Address>
+
+instance Show<Address>

@@ -1,0 +1,56 @@
+import Moment (Moment)
+import Pace (Counted, Pace)
+import Std.Array
+import Std.Time (Duration)
+
+aMinuteHoldsWhatIsAllowed[Test]() {
+  (taken, full) = asked(nothing, 9, start)
+  Test.assertEqual(Array.repeat(True, 8) ++ [False], taken)
+  // The minute is over, and the next begins.
+  (after, _) = full.permit(start.after(Time.minutes(1)), [named])
+  Test.assertEqual(True, after)
+  (before, _) = full.permit(start.after(Time.milliseconds(59_999)), [named])
+  Test.assertEqual(False, before)
+}
+
+aRefusedCallIsCountedForNobody[Test]() {
+  (_, full) = asked(nothing, 8, start)
+  other = Counted(key = "caller:b", allowance = Pace.fromOneCaller)
+  (isFree, after) = full.permit(start, [other, named])
+  Test.assertEqual(False, isFree)
+  Test.assertEqual(None, after.windows.get("caller:b"))
+}
+
+aCallerHasSoManyPlaces[Test]() {
+  (taken, full) = entered(nothing, Pace.atOnce + 2)
+  Test.assertEqual(Array.repeat(True, Pace.atOnce) ++ [False, False], taken)
+  (another, _) = full.enter("another")
+  Test.assertEqual(True, another)
+  (again, _) = full.leave("a caller").enter("a caller")
+  Test.assertEqual(True, again)
+}
+
+whoHasLeftIsForgotten[Test]() {
+  (_, one) = entered(nothing, 1)
+  Test.assertEqual(nothing, one.leave("a caller"))
+}
+
+Pace nothing = Empty.empty()
+
+Moment start = Moment(millis = 1_700_000_000_000)
+
+Counted named = Counted(key = "name", allowance = Pace.forOneNamed)
+
+(Array<Bool>, Pace) asked(Pace pace, Int times, Moment now) {
+  Array.range(0, times).fold(([], pace), ((all, before), _) -> {
+    (isFree, after) = before.permit(now, [named])
+    (all ++ [isFree], after)
+  })
+}
+
+(Array<Bool>, Pace) entered(Pace pace, Int times) {
+  Array.range(0, times).fold(([], pace), ((all, before), _) -> {
+    (isIn, after) = before.enter("a caller")
+    (all ++ [isIn], after)
+  })
+}

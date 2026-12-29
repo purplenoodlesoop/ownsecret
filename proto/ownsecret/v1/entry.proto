@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package ownsecret.v1;
+
+import "ownsecret/v1/common.proto";
+
+service Entries {
+  rpc ListEntries(ListEntriesRequest) returns (ListEntriesResponse);
+  rpc CreateEntry(CreateEntryRequest) returns (CreateEntryResponse);
+  rpc UpdateEntry(UpdateEntryRequest) returns (UpdateEntryResponse);
+  rpc DeleteEntry(DeleteEntryRequest) returns (DeleteEntryResponse);
+}
+
+message ListEntriesRequest {}
+
+message ListEntriesResponse {
+  repeated Entry entries = 1;
+  repeated Invitation invitations = 2;
+  bytes sealed_key_material = 3;
+}
+
+message CreateEntryRequest {
+  string entry_id = 1;
+  bytes sealed_content = 2;
+  bytes sealed_entry_key = 3;
+}
+
+message CreateEntryResponse {
+  Entry entry = 1;
+}
+
+message UpdateEntryRequest {
+  string entry_id = 1;
+  bytes sealed_content = 2;
+  uint64 version = 3;
+  repeated SealedEntryKey entry_keys = 4;
+  repeated SealedLinkKey link_keys = 5;
+}
+
+message UpdateEntryResponse {
+  Entry entry = 1;
+}
+
+message DeleteEntryRequest {
+  string entry_id = 1;
+}
+
+message DeleteEntryResponse {}

@@ -1,0 +1,66 @@
+/// The proofs that were used, so that none proves anything twice. A proof counts for as long as its
+/// time may be off, and is remembered for at least twice that.
+
+import Moment (Moment)
+import Std.Bytes (Bytes)
+import Std.Set (Set)
+import Std.Time (Duration)
+
+/// Those of the devices apart from those of everybody else, so that nobody without an account can
+/// push out what a device has sent.
+type Nonces(Memory devices, Memory strangers)
+
+type Whose = ADevice | AStranger
+
+/// Two generations: the older is forgotten when the newer is full or old enough.
+type Memory(Set<Bytes> newer, Set<Bytes> older, Moment turnedAt)
+
+/// How far the time of a proof may be from the server's.
+Duration skew = Time.minutes(5)
+
+Duration _generation = Time.minutes(10)
+
+Int most = 50_000
+
+/// Whether the proof was not used before. It is now.
+(Bool, Nonces) spend(Nonces nonces, Whose whose, Bytes nonce, Moment now) {
+  match whose {
+    ADevice -> {
+      (isNew, devices) = nonces.devices._take(nonce, now)
+      (isNew, Nonces(...nonces, devices))
+    },
+    AStranger -> {
+      (isNew, strangers) = nonces.strangers._take(nonce, now)
+      (isNew, Nonces(...nonces, strangers))
+    }
+  }
+}
+
+(Bool, Memory) _take(Memory before, Bytes nonce, Moment now) {
+  memory = before._turned(now)
+  if memory.newer.contains(nonce) || memory.older.contains(nonce) {
+    (False, memory)
+  } else if memory.newer.length() >= most {
+    alone = Set.fromArray([nonce])
+    (True, Memory(newer = alone, older = memory.newer, turnedAt = now))
+  } else {
+    (True, Memory(...memory, newer = memory.newer.insert(nonce)))
+  }
+}
+
+Memory _turned(Memory memory, Moment now) {
+  if now.millis < memory.turnedAt.after(_generation).millis {
+    memory
+  } else if now.millis < memory.turnedAt.after(_generation).after(_generation).millis {
+    Memory(newer = Empty.empty(), older = memory.newer, turnedAt = now)
+  } else {
+    Memory(newer = Empty.empty(), older = Empty.empty(), turnedAt = now)
+  }
+}
+
+instance Empty<Nonces> {
+  empty() { Nonces(devices = _nothing, strangers = _nothing) }
+}
+
+Memory _nothing =
+  Memory(newer = Empty.empty(), older = Empty.empty(), turnedAt = Moment(millis = 0))

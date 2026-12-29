@@ -1,0 +1,157 @@
+/// The service `Shares`: sharing entries, and whom an account knows.
+
+import Accounts
+import Address
+import Answers
+import Callers (Answering, Caller, Serving, Settings)
+import Contacts
+import Entries
+import Holders
+import Ids
+import Lib.Rpc (RpcError)
+import Lib.Rpc.Server (Route)
+import Lib.Sqlite
+import Moment
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Share as Contract
+import Refusals
+import Shares
+import Std.Bytes (Bytes)
+
+Array<Route<[Serving, r]>> routes(Settings settings) {
+  [
+    Answers.one(settings, Contract.sharesLookupRecipient, lookupRecipient),
+    Answers.one(settings, Contract.sharesInviteShare, inviteShare),
+    Answers.one(settings, Contract.sharesAcceptInvitation, acceptInvitation),
+    Answers.one(settings, Contract.sharesListShares, listShares),
+    Answers.one(settings, Contract.sharesRevokeShare, revokeShare),
+    Answers.one(settings, Contract.sharesDropShare, dropShare),
+    Answers.one(settings, Contract.sharesAnswerInvitation, answerInvitation),
+    Answers.one(settings, Contract.sharesRevealShare, revealShare),
+    Answers.one(settings, Contract.sharesGetContacts, getContacts),
+    Answers.one(settings, Contract.sharesWriteContacts, writeContacts)
+  ]
+}
+
+Contract.LookupRecipientResponse lookupRecipient[Answering](
+  Caller caller,
+  Contract.LookupRecipientRequest request
+) {
+  address = Address.parse(request.email)
+  caller.checkPace([address.format()])
+  _ = caller.device()
+  account = Accounts.at(address).orFail(Refusals.noSuchRecipient)
+  Contract.LookupRecipientResponse(
+    accountKey = account.accountKey,
+    identityKey = account.identityKey(),
+    accountKeyProof = account.accountKeyProof.getOr(Empty.empty())
+  )
+}
+
+Contract.InviteShareResponse inviteShare[Answering](
+  Caller caller,
+  Contract.InviteShareRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  address = Address.parse(request.email)
+  if !request.shareCommitment.isEmpty() {
+    _checkLength(request.shareCommitment, "A share commitment")
+  }
+  now = Moment.now()
+  Answers.changing(() ->
+    (Contract.InviteShareResponse, Shares.invite(session.account, address, request, now))
+  )
+}
+
+Contract.AcceptInvitationResponse acceptInvitation[Answering](
+  Caller caller,
+  Contract.AcceptInvitationRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  now = Moment.now()
+  Answers.changing(() -> {
+    (entry, told) = Shares.accept(session, request.entryId, now)
+    (Contract.AcceptInvitationResponse(entry = Some(entry)), told)
+  })
+}
+
+Contract.ListSharesResponse listShares[Answering](
+  Caller caller,
+  Contract.ListSharesRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  Sqlite.transaction(() -> {
+    _ = Entries.ofOwner(session.account, request.entryId)
+    Holders.list(session.account, request.entryId)
+  })
+}
+
+Contract.RevokeShareResponse revokeShare[Answering](
+  Caller caller,
+  Contract.RevokeShareRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  address = Address.parse(request.email)
+  now = Moment.now()
+  Answers.changing(() ->
+    (Contract.RevokeShareResponse, Shares.revoke(session.account, address, request, now))
+  )
+}
+
+Contract.DropShareResponse dropShare[Answering](Caller caller, Contract.DropShareRequest request) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  Answers.changing(() -> (Contract.DropShareResponse, Shares.drop(session, request.entryId)))
+}
+
+Contract.AnswerInvitationResponse answerInvitation[Answering](
+  Caller caller,
+  Contract.AnswerInvitationRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  _checkLength(request.shareAnswer, "A share answer")
+  Answers.changing(() -> (
+    Contract.AnswerInvitationResponse,
+    Shares.answer(session, request.entryId, request.shareAnswer)
+  ))
+}
+
+Contract.RevealShareResponse revealShare[Answering](
+  Caller caller,
+  Contract.RevealShareRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  address = Address.parse(request.email)
+  Answers.changing(() -> (
+    Contract.RevealShareResponse,
+    Shares.reveal(session.account, address, request.entryId, request.shareOpening)
+  ))
+}
+
+Contract.GetContactsResponse getContacts[Answering](Caller caller, Contract.GetContactsRequest _) {
+  session = caller.device()
+  Sqlite.transaction(() -> Contract.GetContactsResponse(
+    contacts = Some(Contacts.read(session.account)),
+    invitedEmails = Contacts.invited(session.account).map(Address.format)
+  ))
+}
+
+Contract.WriteContactsResponse writeContacts[Answering](
+  Caller caller,
+  Contract.WriteContactsRequest request
+) {
+  session = caller.device()
+  written = request.contacts.getOr(Wire.SealedContacts(version = 0, sealed = Empty.empty()))
+  Sqlite.transaction(() -> Contacts.write(session.account, written))
+  Contract.WriteContactsResponse
+}
+
+_checkLength[Fail<RpcError>](Bytes part, String what) {
+  if part.length() != 32 { fail(Refusals.invalid("${what} is 32 bytes.")) }
+}

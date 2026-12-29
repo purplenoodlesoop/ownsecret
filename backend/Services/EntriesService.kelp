@@ -1,0 +1,64 @@
+/// The service `Entries`.
+
+import Answers
+import Callers (Answering, Caller, Serving, Settings)
+import Entries
+import Ids
+import Lib.Rpc.Server (Route)
+import Lib.Sqlite
+import Moment
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Entry as Contract
+
+Array<Route<[Serving, r]>> routes(Settings settings) {
+  [
+    Answers.one(settings, Contract.entriesListEntries, listEntries),
+    Answers.one(settings, Contract.entriesCreateEntry, createEntry),
+    Answers.one(settings, Contract.entriesUpdateEntry, updateEntry),
+    Answers.one(settings, Contract.entriesDeleteEntry, deleteEntry)
+  ]
+}
+
+Contract.ListEntriesResponse listEntries[Answering](Caller caller, Contract.ListEntriesRequest _) {
+  session = caller.device()
+  Sqlite.transaction(() -> Entries.list(session))
+}
+
+Contract.CreateEntryResponse createEntry[Answering](
+  Caller caller,
+  Contract.CreateEntryRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  now = Moment.now()
+  Answers.changing(() -> {
+    (entry, told) = Entries.create(session.account, request, now)
+    (Contract.CreateEntryResponse(entry = Some(entry)), told)
+  })
+}
+
+Contract.UpdateEntryResponse updateEntry[Answering](
+  Caller caller,
+  Contract.UpdateEntryRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  Contract.UpdateEntryRequest(entryId, sealedContent, version, entryKeys, linkKeys) = request
+  new = Wire.ResealedEntry(entryId, version, sealedContent, entryKeys, linkKeys)
+  now = Moment.now()
+  Answers.changing(() -> {
+    (entry, told) = Entries.update(session.account, new, now)
+    (Contract.UpdateEntryResponse(entry = Some(entry)), told)
+  })
+}
+
+Contract.DeleteEntryResponse deleteEntry[Answering](
+  Caller caller,
+  Contract.DeleteEntryRequest request
+) {
+  session = caller.device()
+  Ids.checkEntry(request.entryId)
+  Answers.changing(() ->
+    (Contract.DeleteEntryResponse, Entries.delete(session.account, request.entryId))
+  )
+}

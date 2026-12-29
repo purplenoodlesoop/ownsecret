@@ -1,0 +1,60 @@
+/// Who listens for news of what. News reach everybody who listens at that moment, and nobody waits
+/// for one who does not take them.
+
+import Std.Chan (Chan)
+import Std.Map (Map)
+import Std.Time
+
+type Hub<topic, news>(Map<topic, Map<Int, Chan<news>>> listeners, Int next)
+
+/// News that one listener may have waiting. One that has more is let go, and its channel closed.
+Int room = 256
+
+/// Runs the action with a channel on which the news of the topic arrive.
+a listening[Async, State<Hub<topic, news>>, Hash<topic>, r](
+  topic topic,
+  a fn[State<Hub<topic, news>>, r](Chan<news>) action
+) {
+  channel = Chan.make(room)
+  using(
+    () -> State.modify((hub) -> hub._joined(topic, channel)),
+    (number) -> State.update((hub) -> hub._left(topic, number)),
+    (_) -> action(channel)
+  )
+}
+
+tell[Async, State<Hub<topic, news>>, Hash<topic>](topic topic, news news) {
+  hub = State.get()
+  hub.listeners
+    .get(topic)
+    .getOr(Empty.empty())
+    .forEach((channel) -> {
+      isTaken = Chan.select(
+        [channel.onSend(news, (isSent) -> isSent), Chan.onTimeout(Time.seconds(0), () -> False)]
+      )
+      if !isTaken { channel.close() }
+    })
+}
+
+(Int, Hub<topic, news>) _joined[Hash<topic>](
+  Hub<topic, news> hub,
+  topic topic,
+  Chan<news> channel
+) {
+  number = hub.next
+  listeners =
+    hub.listeners.update(topic, (there) -> Some(there.getOr(Empty.empty()).insert(number, channel)))
+  (number, Hub(listeners, next = number + 1))
+}
+
+Hub<topic, news> _left[Hash<topic>](Hub<topic, news> hub, topic topic, Int number) {
+  listeners = hub.listeners.update(topic, (there) -> {
+    others = there.getOr(Empty.empty()).remove(number)
+    if others.isEmpty() { None } else { Some(others) }
+  })
+  Hub(...hub, listeners)
+}
+
+instance Empty<Hub<topic, news>> {
+  empty() { Hub(listeners = Empty.empty(), next = 0) }
+}

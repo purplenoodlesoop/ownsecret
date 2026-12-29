@@ -1,0 +1,130 @@
+/// The command line: `serve`, and `accounts` for whoever runs the server.
+
+import Address (Address)
+import Lib.Flags (Argument, Command, Detail, Misuse)
+import Lib.Ip (Endpoint, Ip)
+import Registration (Registration)
+import Std.Set
+
+type Request = Serve(Serving) | List(Database) | Remove(Database from, Address address)
+
+type Serving(
+  Endpoint endpoint,
+  Bool isBehindProxy,
+  Database database,
+  Registration registration,
+  Option<String> page
+)
+
+/// Where the database is, and whether it has to be there already.
+type Database(String path, Bool isThere)
+
+type _Serve(
+  Ip host,
+  UInt16 port,
+  Bool behindProxy,
+  String database,
+  Bool existingDatabase,
+  Bool openRegistration,
+  Array<Address> allowAddress,
+  Option<String> page
+)
+
+type _Accounts(String database)
+
+type _Asked = _List | _Remove(Address)
+
+type _Nothing
+
+type _Removing(Argument<Address> address)
+
+Command<Request> commandLine = Flags.group(
+  "ownsecret-server",
+  "Serves one OwnSecret account store, or answers about the accounts on it.",
+  [_serve, _accounts]
+)
+
+Command<Request> _serve = Flags.commandWith(
+  "serve",
+  "Serve the contract until the process is stopped.",
+  _serving,
+  (serve) -> (
+    ...serve,
+    host = Flags.of(
+      "ADDRESS",
+      "The IP address to listen on. The machine the server runs on and nowhere else by default; " ++
+        "a wider address is given here, and the server says so as it starts"
+    ).or(_ownMachine),
+    port = Flags.about("The port to listen on").or(8443),
+    behindProxy = Flags.about(
+      "Something in front of this server terminates TLS and names in x-forwarded-for whoever it " ++
+        "calls for. What a caller may repeat, and how many calls it may have going at once, are " ++
+        "then counted for that caller. Without this the server counts the peer it sees, since a " ++
+        "caller that reaches it directly would name itself whatever it liked"
+    ),
+    database = _database,
+    existingDatabase = Flags.about(
+      "Do not start when there is no database yet, instead of making an empty one. For a server " ++
+        "whose database is moved to it"
+    ),
+    openRegistration = Flags.about("Anyone who can reach this server may sign up on it"),
+    allowAddress = Flags.of(
+      "ADDRESS",
+      "An address that may sign up. Given once for each, it is the whole of who may; an account " ++
+        "that is there goes on working either way"
+    ),
+    page = Flags.of(
+      "DIR",
+      "A built web app to serve beside the calls, at this server's own address. Without it the " ++
+        "server answers calls alone"
+    )
+  )
+)
+
+Command<Request> _accounts = Flags.sharingWith(
+  "accounts",
+  "See the accounts this server holds, and remove one.",
+  [
+    Flags.command("list", "Print every address this server holds.", (_Nothing _) -> _List),
+    Flags.command("remove", "Remove the account with an address, asking first.", _removing)
+  ],
+  _operating,
+  (shared) -> (...shared, database = _database)
+)
+
+_Asked _removing(_Removing removing) {
+  Argument(address) = removing.address
+  _Remove(address)
+}
+
+Request _operating(_Accounts shared, _Asked asked) {
+  database = Database(path = shared.database, isThere = True)
+  match asked {
+    _List -> List(database),
+    _Remove(address) -> Remove(from = database, address)
+  }
+}
+
+Request _serving[Fail<Misuse>](_Serve serve) {
+  if serve.openRegistration != serve.allowAddress.isEmpty() {
+    fail(Misuse(reason = "say who may sign up: either --open-registration or --allow-address"))
+  }
+  Serve(Serving(
+    endpoint = Endpoint(ip = serve.host, port = serve.port),
+    isBehindProxy = serve.behindProxy,
+    database = Database(path = serve.database, isThere = serve.existingDatabase),
+    registration = if serve.openRegistration {
+      OpenToAll
+    } else {
+      OnlyListed(Set.fromArray(serve.allowAddress))
+    },
+    page = serve.page
+  ))
+}
+
+Detail<String> _database = Flags.of("PATH", "Where the database file is")
+
+Ip _ownMachine = match Ip.parse("127.0.0.1") {
+  Some(ip) -> ip,
+  None -> unreachable("it is an address")
+}

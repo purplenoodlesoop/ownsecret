@@ -1,0 +1,253 @@
+/// The messages and methods of `ownsecret/v1/account.proto`, written by protoc-gen-kelp. Do not edit.
+
+import Lib.Protobuf (Described, ProtoFile, ProtobufError, Schema, Value)
+import Lib.Rpc (Unary)
+import Std.Bytes (Bytes)
+import Address
+import Ids
+import Ownsecret.V1.Common
+
+type CheckAddressRequest(String email as "1")
+
+instance Described<CheckAddressRequest> {
+  schema() { Schema(name = "ownsecret.v1.CheckAddressRequest", file = protoFile) }
+}
+
+type CheckAddressResponse(Common.AddressAvailability availability as "1")
+
+instance Described<CheckAddressResponse> {
+  schema() { Schema(name = "ownsecret.v1.CheckAddressResponse", file = protoFile) }
+}
+
+type CreateAccountRequest(
+  String idempotencyKey as "1",
+  String email as "2",
+  Option<Common.AccountIdentity> identity as "3",
+  Bytes recoverySealedKeyMaterial as "4",
+  Option<Common.NewDevice> device as "5",
+  Bytes accountKey as "6",
+  Bytes accountKeyProof as "7"
+)
+
+instance Described<CreateAccountRequest> {
+  schema() { Schema(name = "ownsecret.v1.CreateAccountRequest", file = protoFile) }
+}
+
+type CreateAccountResponse(Ids.AccountId accountId, Ids.DeviceId deviceId)
+
+// `CreateAccountResponse` as it is on the wire.
+
+type _WireCreateAccountResponse(String accountId as "1", String deviceId as "2")
+
+_WireCreateAccountResponse _toWireCreateAccountResponse(CreateAccountResponse message) {
+  _WireCreateAccountResponse(
+    accountId = message.accountId.toText(),
+    deviceId = message.deviceId.toText()
+  )
+}
+
+CreateAccountResponse _ofWireCreateAccountResponse[Fail<ProtobufError>](
+  _WireCreateAccountResponse wire
+) {
+  CreateAccountResponse(
+    accountId = Protobuf.textOf(
+      "CreateAccountResponse.account_id",
+      Protobuf.required("CreateAccountResponse.account_id", wire.accountId)
+    ),
+    deviceId = Protobuf.textOf(
+      "CreateAccountResponse.device_id",
+      Protobuf.required("CreateAccountResponse.device_id", wire.deviceId)
+    )
+  )
+}
+
+instance Protobuf.Message<CreateAccountResponse> {
+  toBytes(message) { Protobuf.encode(message._toWireCreateAccountResponse()) },
+  fromBytes(bytes) { _ofWireCreateAccountResponse(Protobuf.decode(bytes)) }
+}
+
+instance Value<CreateAccountResponse> {
+  toWire(message, encoding) { message._toWireCreateAccountResponse().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireCreateAccountResponse(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireCreateAccountResponse().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireCreateAccountResponse(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<CreateAccountResponse> {
+  schema() { Schema(name = "ownsecret.v1.CreateAccountResponse", file = protoFile) }
+}
+
+type BeginRecoveryRequest
+
+instance Described<BeginRecoveryRequest> {
+  schema() { Schema(name = "ownsecret.v1.BeginRecoveryRequest", file = protoFile) }
+}
+
+type BeginRecoveryResponse(String challenge as "1")
+
+instance Described<BeginRecoveryResponse> {
+  schema() { Schema(name = "ownsecret.v1.BeginRecoveryResponse", file = protoFile) }
+}
+
+type RecoverRequest(
+  String idempotencyKey as "1",
+  Option<Common.AccountIdentity> identity as "2",
+  Option<Common.NewDevice> device as "3",
+  Bytes deviceSignature as "4",
+  String challenge as "5"
+)
+
+instance Described<RecoverRequest> {
+  schema() { Schema(name = "ownsecret.v1.RecoverRequest", file = protoFile) }
+}
+
+type RecoverResponse(
+  Ids.AccountId accountId,
+  Ids.DeviceId deviceId,
+  Bytes recoverySealedKeyMaterial,
+  Address.Address email
+)
+
+// `RecoverResponse` as it is on the wire.
+
+type _WireRecoverResponse(
+  String accountId as "1",
+  String deviceId as "2",
+  Bytes recoverySealedKeyMaterial as "4",
+  String email as "5"
+)
+
+_WireRecoverResponse _toWireRecoverResponse(RecoverResponse message) {
+  _WireRecoverResponse(
+    accountId = message.accountId.toText(),
+    deviceId = message.deviceId.toText(),
+    recoverySealedKeyMaterial = message.recoverySealedKeyMaterial,
+    email = message.email.toText()
+  )
+}
+
+RecoverResponse _ofWireRecoverResponse[Fail<ProtobufError>](_WireRecoverResponse wire) {
+  RecoverResponse(
+    accountId = Protobuf.textOf(
+      "RecoverResponse.account_id",
+      Protobuf.required("RecoverResponse.account_id", wire.accountId)
+    ),
+    deviceId = Protobuf.textOf(
+      "RecoverResponse.device_id",
+      Protobuf.required("RecoverResponse.device_id", wire.deviceId)
+    ),
+    recoverySealedKeyMaterial = wire.recoverySealedKeyMaterial,
+    email = Protobuf.textOf(
+      "RecoverResponse.email",
+      Protobuf.required("RecoverResponse.email", wire.email)
+    )
+  )
+}
+
+instance Protobuf.Message<RecoverResponse> {
+  toBytes(message) { Protobuf.encode(message._toWireRecoverResponse()) },
+  fromBytes(bytes) { _ofWireRecoverResponse(Protobuf.decode(bytes)) }
+}
+
+instance Value<RecoverResponse> {
+  toWire(message, encoding) { message._toWireRecoverResponse().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireRecoverResponse(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireRecoverResponse().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireRecoverResponse(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<RecoverResponse> {
+  schema() { Schema(name = "ownsecret.v1.RecoverResponse", file = protoFile) }
+}
+
+type DeleteAccountRequest
+
+instance Described<DeleteAccountRequest> {
+  schema() { Schema(name = "ownsecret.v1.DeleteAccountRequest", file = protoFile) }
+}
+
+type DeleteAccountResponse
+
+instance Described<DeleteAccountResponse> {
+  schema() { Schema(name = "ownsecret.v1.DeleteAccountResponse", file = protoFile) }
+}
+
+type ProveAccountKeyRequest(Bytes accountKeyProof as "1")
+
+instance Described<ProveAccountKeyRequest> {
+  schema() { Schema(name = "ownsecret.v1.ProveAccountKeyRequest", file = protoFile) }
+}
+
+type ProveAccountKeyResponse
+
+instance Described<ProveAccountKeyResponse> {
+  schema() { Schema(name = "ownsecret.v1.ProveAccountKeyResponse", file = protoFile) }
+}
+
+type GetAccountKeyProofRequest
+
+instance Described<GetAccountKeyProofRequest> {
+  schema() { Schema(name = "ownsecret.v1.GetAccountKeyProofRequest", file = protoFile) }
+}
+
+type GetAccountKeyProofResponse(Bytes accountKeyProof as "1")
+
+instance Described<GetAccountKeyProofResponse> {
+  schema() { Schema(name = "ownsecret.v1.GetAccountKeyProofResponse", file = protoFile) }
+}
+
+Unary<CheckAddressRequest, CheckAddressResponse> accountsCheckAddress =
+  Unary(path = "/ownsecret.v1.Accounts/CheckAddress")
+
+Unary<CreateAccountRequest, CreateAccountResponse> accountsCreateAccount =
+  Unary(path = "/ownsecret.v1.Accounts/CreateAccount")
+
+Unary<BeginRecoveryRequest, BeginRecoveryResponse> accountsBeginRecovery =
+  Unary(path = "/ownsecret.v1.Accounts/BeginRecovery")
+
+Unary<RecoverRequest, RecoverResponse> accountsRecover =
+  Unary(path = "/ownsecret.v1.Accounts/Recover")
+
+Unary<DeleteAccountRequest, DeleteAccountResponse> accountsDeleteAccount =
+  Unary(path = "/ownsecret.v1.Accounts/DeleteAccount")
+
+Unary<ProveAccountKeyRequest, ProveAccountKeyResponse> accountsProveAccountKey =
+  Unary(path = "/ownsecret.v1.Accounts/ProveAccountKey")
+
+Unary<GetAccountKeyProofRequest, GetAccountKeyProofResponse> accountsGetAccountKeyProof =
+  Unary(path = "/ownsecret.v1.Accounts/GetAccountKeyProof")
+
+/// `ownsecret/v1/account.proto` as protoc compiled it, for the JSON form.
+ProtoFile protoFile = ProtoFile(
+  content = """
+    Chpvd25zZWNyZXQvdjEvYWNjb3VudC5wcm90bxIMb3duc2VjcmV0LnYxGhlvd25zZWNyZXQvdjEvY29tbW9uLnByb3Rv
+    IisKE0NoZWNrQWRkcmVzc1JlcXVlc3QSFAoFZW1haWwYASABKAlSBWVtYWlsIl0KFENoZWNrQWRkcmVzc1Jlc3BvbnNl
+    EkUKDGF2YWlsYWJpbGl0eRgBIAEoDjIhLm93bnNlY3JldC52MS5BZGRyZXNzQXZhaWxhYmlsaXR5UgxhdmFpbGFiaWxp
+    dHkizwIKFENyZWF0ZUFjY291bnRSZXF1ZXN0EicKD2lkZW1wb3RlbmN5X2tleRgBIAEoCVIOaWRlbXBvdGVuY3lLZXkS
+    FAoFZW1haWwYAiABKAlSBWVtYWlsEjkKCGlkZW50aXR5GAMgASgLMh0ub3duc2VjcmV0LnYxLkFjY291bnRJZGVudGl0
+    eVIIaWRlbnRpdHkSPwoccmVjb3Zlcnlfc2VhbGVkX2tleV9tYXRlcmlhbBgEIAEoDFIZcmVjb3ZlcnlTZWFsZWRLZXlN
+    YXRlcmlhbBIvCgZkZXZpY2UYBSABKAsyFy5vd25zZWNyZXQudjEuTmV3RGV2aWNlUgZkZXZpY2USHwoLYWNjb3VudF9r
+    ZXkYBiABKAxSCmFjY291bnRLZXkSKgoRYWNjb3VudF9rZXlfcHJvb2YYByABKAxSD2FjY291bnRLZXlQcm9vZiJTChVD
+    cmVhdGVBY2NvdW50UmVzcG9uc2USHQoKYWNjb3VudF9pZBgBIAEoCVIJYWNjb3VudElkEhsKCWRldmljZV9pZBgCIAEo
+    CVIIZGV2aWNlSWQiFgoUQmVnaW5SZWNvdmVyeVJlcXVlc3QiNQoVQmVnaW5SZWNvdmVyeVJlc3BvbnNlEhwKCWNoYWxs
+    ZW5nZRgBIAEoCVIJY2hhbGxlbmdlIu4BCg5SZWNvdmVyUmVxdWVzdBInCg9pZGVtcG90ZW5jeV9rZXkYASABKAlSDmlk
+    ZW1wb3RlbmN5S2V5EjkKCGlkZW50aXR5GAIgASgLMh0ub3duc2VjcmV0LnYxLkFjY291bnRJZGVudGl0eVIIaWRlbnRp
+    dHkSLwoGZGV2aWNlGAMgASgLMhcub3duc2VjcmV0LnYxLk5ld0RldmljZVIGZGV2aWNlEikKEGRldmljZV9zaWduYXR1
+    cmUYBCABKAxSD2RldmljZVNpZ25hdHVyZRIcCgljaGFsbGVuZ2UYBSABKAlSCWNoYWxsZW5nZSKkAQoPUmVjb3ZlclJl
+    c3BvbnNlEh0KCmFjY291bnRfaWQYASABKAlSCWFjY291bnRJZBIbCglkZXZpY2VfaWQYAiABKAlSCGRldmljZUlkEj8K
+    HHJlY292ZXJ5X3NlYWxlZF9rZXlfbWF0ZXJpYWwYBCABKAxSGXJlY292ZXJ5U2VhbGVkS2V5TWF0ZXJpYWwSFAoFZW1h
+    aWwYBSABKAlSBWVtYWlsIhYKFERlbGV0ZUFjY291bnRSZXF1ZXN0IhcKFURlbGV0ZUFjY291bnRSZXNwb25zZSJEChZQ
+    cm92ZUFjY291bnRLZXlSZXF1ZXN0EioKEWFjY291bnRfa2V5X3Byb29mGAEgASgMUg9hY2NvdW50S2V5UHJvb2YiGQoX
+    UHJvdmVBY2NvdW50S2V5UmVzcG9uc2UiGwoZR2V0QWNjb3VudEtleVByb29mUmVxdWVzdCJIChpHZXRBY2NvdW50S2V5
+    UHJvb2ZSZXNwb25zZRIqChFhY2NvdW50X2tleV9wcm9vZhgBIAEoDFIPYWNjb3VudEtleVByb29mYgZwcm90bzM=
+    """,
+  imports = [Common.protoFile]
+)

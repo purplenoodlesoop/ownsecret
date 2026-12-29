@@ -1,0 +1,186 @@
+/// What a caller is told when it does not get what it asked for. The apps act on the status, and show
+/// the message to a person.
+
+import Lib.Rpc (RpcError, Status)
+
+// Of the device that calls
+
+/// The one answer on which a device erases itself. Only a device that was removed gets it: cut off,
+/// signed out, or gone with its account.
+RpcError removed = _refusal(Unauthenticated, "This device is not signed in.")
+
+/// The database may be new, or older than the device. The device keeps what it holds.
+RpcError unknownDevice = _refusal(
+  PermissionDenied,
+  "This server does not know this device. Its database may be new, or older than the device."
+)
+
+/// For an app that knows only the former form of keys, on an account that has moved or to let anybody
+/// in. The app shows this and keeps what it has.
+RpcError appTooOld = _refusal(
+  FailedPrecondition,
+  "This version of the app is too old for this server or this account. Update it."
+)
+
+RpcError notASealingKey = invalid("That is not a key that anything can be sealed to.")
+
+/// For something sealed in the former form to an account that has moved.
+RpcError formerlySealed = _refusal(
+  FailedPrecondition,
+  "That is sealed in a form that this account has moved on from. Nothing was written."
+)
+
+RpcError anotherServer =
+  _refusal(Aborted, "That proof was made for another server; ask this one its name.")
+
+RpcError noProof =
+  _refusal(PermissionDenied, "This call carries no proof of the key it is made under.")
+
+RpcError anotherCall = _refusal(PermissionDenied, "That proof was made for another call.")
+
+RpcError wrongTime = _refusal(
+  PermissionDenied,
+  "That proof was made too far from now: the clock of this device or of the server is wrong."
+)
+
+RpcError notSigned = _refusal(PermissionDenied, "That proof is not that key's.")
+
+RpcError usedProof = _refusal(PermissionDenied, "That proof has been used already.")
+
+RpcError otherKey =
+  _refusal(PermissionDenied, "That call is not proved by the key the device named itself with.")
+
+// Of every call
+
+RpcError tooOften =
+  _refusal(ResourceExhausted, "That has been asked for too often just now; try again in a minute.")
+
+RpcError tooMany = _refusal(
+  ResourceExhausted,
+  "That caller has as many calls going at once as this server will take."
+)
+
+RpcError broken = _refusal(Internal, "The server could not answer this call.")
+
+RpcError fellBehind = _refusal(Unavailable, "This stream fell behind; open it again.")
+
+/// Something in the message does not read.
+RpcError invalid(String why) {
+  _refusal(InvalidArgument, why)
+}
+
+// Accounts and devices
+
+RpcError addressTaken = _refusal(AlreadyExists, "An account already holds that address.")
+
+/// On a server with a list, for an address that is taken and for one that is not listed alike.
+RpcError addressNotTakenIn = _refusal(
+  AlreadyExists,
+  "This server does not take that address. It may already have an account, or whoever runs the " ++
+    "server has not added it."
+)
+
+RpcError noSuchAccount = _refusal(NotFound, "No account holds that address.")
+
+RpcError accountGone = _refusal(NotFound, "This account is no longer held.")
+
+RpcError keyKnown = _refusal(AlreadyExists, "Another device is known by that key already.")
+
+RpcError proofNotTheKeys =
+  invalid("That proof does not tie the account's key to its recovery identity.")
+
+RpcError noSuchPhrase = _refusal(NotFound, "No account answers to that recovery phrase.")
+
+RpcError notThePhrase = _refusal(PermissionDenied, "That is not this account's recovery identity.")
+
+RpcError challengeSpent =
+  _refusal(PermissionDenied, "That recovery has been answered already; ask again.")
+
+RpcError cutOffItself =
+  _refusal(FailedPrecondition, "A device cannot cut itself off; it signs out instead.")
+
+RpcError stagedGone = _refusal(
+  FailedPrecondition,
+  "The entries sent before are not all here. Nothing was cut off; send them again."
+)
+
+/// The account is not as it was when the device sealed it afresh.
+RpcError accountMeanwhile = _refusal(
+  FailedPrecondition,
+  "This account has changed meanwhile. Nothing was written; read it again and repeat."
+)
+
+RpcError noSuchDevice = _refusal(NotFound, "This account has no such device.")
+
+// Joining
+
+RpcError noSuchRequest = _refusal(NotFound, "No device is waiting under that request.")
+
+RpcError requestOver = _refusal(FailedPrecondition, "That request has already been answered.")
+
+RpcError requestElsewhere = _refusal(PermissionDenied, "That request is to join another account.")
+
+RpcError tooManyWaiting =
+  _refusal(ResourceExhausted, "That account has as many devices waiting as it may.")
+
+RpcError notTakenUp =
+  _refusal(FailedPrecondition, "No device of that account has taken the request up yet.")
+
+// Entries, shares and links
+
+RpcError noSuchEntry = _refusal(NotFound, "This account owns no such entry.")
+
+/// The entry, or who has it, is not as it was when the caller read it. Nothing was written.
+RpcError writtenMeanwhile = _refusal(
+  FailedPrecondition,
+  "This entry has been changed meanwhile. Nothing was saved; read it again and repeat."
+)
+
+RpcError noSuchRecipient = _refusal(NotFound, "No account is registered under that address.")
+
+RpcError sharedAlready = _refusal(AlreadyExists, "That entry is already shared with that address.")
+
+RpcError invitedAlready =
+  _refusal(AlreadyExists, "That address already has an invitation to that entry waiting.")
+
+RpcError theOwner = _refusal(FailedPrecondition, "That address is the owner's own.")
+
+RpcError entryNameTaken = _refusal(
+  AlreadyExists,
+  "That account already holds another entry shared with it under this entry's name."
+)
+
+RpcError invitationEnded = _refusal(
+  FailedPrecondition,
+  "That invitation was sent before and has ended since. Nothing was sent; invite again."
+)
+
+RpcError noInvitation =
+  _refusal(NotFound, "No invitation to that entry is waiting for this account.")
+
+RpcError notShared = _refusal(NotFound, "This entry is not shared with this account.")
+
+RpcError noInvitationToAnswer =
+  _refusal(NotFound, "No invitation to that entry waits for this account's part.")
+
+RpcError noCommitment =
+  _refusal(NotFound, "No invitation to that entry waiting for that address carries a commitment.")
+
+RpcError unanswered = _refusal(FailedPrecondition, "The invited user's part has not arrived yet.")
+
+RpcError doesNotOpen = invalid("That opening does not open the invitation's commitment.")
+
+RpcError contactsStale = _refusal(
+  Aborted,
+  "What this account remembers has been written since it was read; read it again."
+)
+
+RpcError linkTaken = _refusal(AlreadyExists, "Another link is known by that id already.")
+
+RpcError noSuchLink = _refusal(NotFound, "That entry has no such link.")
+
+RpcError opensNothing = _refusal(NotFound, "No link opens anything under that id.")
+
+RpcError _refusal(Status status, String message) {
+  RpcError(status, message)
+}

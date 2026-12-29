@@ -1,0 +1,128 @@
+/// The web app, which the server gives out of a folder at its own address.
+///
+/// A browser may keep what it has, but asks each time whether it is still the same. So everybody has
+/// the new app from the first visit after it is there. Only what is under a folder that is named for
+/// its content, 16 digits in hexadecimal, never changes, and a browser need not ask for it.
+
+import Lib.Hash
+import Lib.Hex
+import Lib.Http (Header, Method, Request, Status)
+import Lib.Http.Server as Web (Route, Streamed)
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.File (FileError)
+import Std.String
+
+/// Every file of the folder by its path, and `index.html` at the address itself.
+Route<[Go, r]> route(String folder) {
+  Web.rest((path) -> [Web.streaming(Get, (request, _) -> _answer(folder, path, request))])
+}
+
+type _Own(
+  Header<String> cacheControl,
+  Header<String> contentSecurityPolicy,
+  Header<String> contentType,
+  Header<String> etag,
+  Header<String> ifNoneMatch,
+  Header<String> xContentTypeOptions,
+  Header<String> xFrameOptions,
+  Header<String> referrerPolicy
+)
+
+_Own _own = Http.headers()
+
+// A file is sent as a stream, which may take as long as a slow connection needs.
+Streamed<[Go, r]> _answer[Go](String folder, Array<String> path, Request request) {
+  match _fileAt(folder, path) {
+    None -> _said(NotFound, _text, Bytes.fromString("nothing is here\n")),
+    Some((name, content)) -> {
+      tag = "\"${Hex.encode(Hash.sha256(content))}\""
+      answer = if request.valueOf(_own.ifNoneMatch).any((known) -> _names(known, tag)) {
+        Web.inParts(NotModified, (_) -> ())
+      } else {
+        _said(Okay, _kindOf(name), content)
+      }
+      answer.with(_own.etag, tag).with(_own.cacheControl, _keeping(path))
+    }
+  }
+}
+
+String _keeping(Array<String> path) {
+  isDigest = path
+    .get(0)
+    .any((folder) ->
+      folder.length() == 16 && Hex.decode(folder) != None && folder == folder.toLower()
+    )
+  if isDigest { "public, max-age=31536000, immutable" } else { "no-cache" }
+}
+
+// Whether one of the tags is this one. A server on the way may have marked it as weak.
+Bool _names(String known, String tag) {
+  tags = known.split(",").map(String.trim)
+  tags.contains(tag) || tags.contains("W/${tag}")
+}
+
+// Nobody may show the page inside a page of their own, or take a file for what it is not.
+Streamed<[Go, r]> _said(Status status, String kind, Bytes content) {
+  Web.inParts(status, (send) -> send(content))
+    .with(_own.contentType, kind)
+    .with(_own.xContentTypeOptions, "nosniff")
+    .with(_own.contentSecurityPolicy, _policy)
+    .with(_own.xFrameOptions, "DENY")
+    .with(_own.referrerPolicy, "no-referrer")
+}
+
+// A path that begins with a dot, or has one with a slash in it, leads nowhere: so none leads out of
+// the folder.
+Option<(String, Bytes)> _fileAt[Go](String folder, Array<String> path) {
+  names = path.filter((name) -> name != "")
+  isPlain =
+    names.all((name) -> !name.startsWith(".") && !name.contains("/") && !name.contains("\0"))
+  name = if names.isEmpty() { "index.html" } else { String.join(names, "/") }
+  if isPlain {
+    Result<FileError, Bytes> read = try(() -> File.readBytes("${folder}/${name}"))
+    read.toOption().map((content) -> (name, content))
+  } else {
+    None
+  }
+}
+
+// The app is all from this server and calls this server alone, so nothing else has a place in the
+// page.
+String _policy = String.join(
+  [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'"
+  ],
+  "; "
+)
+
+String _text = "text/plain; charset=utf-8"
+
+String _kindOf(String name) {
+  match name.split(".").last().getOr("") {
+    "html" -> "text/html; charset=utf-8",
+    "js" | "mjs" -> "text/javascript; charset=utf-8",
+    "wasm" -> "application/wasm",
+    "json" | "map" -> "application/json",
+    "css" -> "text/css; charset=utf-8",
+    "txt" | "symbols" -> _text,
+    "png" -> "image/png",
+    "jpg" | "jpeg" -> "image/jpeg",
+    "svg" -> "image/svg+xml",
+    "ico" -> "image/x-icon",
+    "webp" -> "image/webp",
+    "ttf" -> "font/ttf",
+    "otf" -> "font/otf",
+    "woff" -> "font/woff",
+    "woff2" -> "font/woff2",
+    else -> "application/octet-stream"
+  }
+}

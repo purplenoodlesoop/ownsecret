@@ -1,0 +1,68 @@
+/// How often one caller may ask, and how much it may have going at once, so that a flood reaches
+/// nobody but the one who makes it.
+
+import Moment (Moment)
+import Std.Map (Map)
+import Std.Time (Duration)
+
+type Pace(Map<String, Window> windows, Map<String, Int> inProgress)
+
+/// So many in a minute.
+type Allowance(Int inAMinute)
+
+/// A key, and how often it may be used.
+type Counted(String key, Allowance allowance)
+
+/// A minute that has begun, and what was taken in it.
+type Window(Moment since, Int taken)
+
+/// Of the calls that are open to anybody, from one caller.
+Allowance fromOneCaller = Allowance(inAMinute = 30)
+
+/// Of one method for one address or one recovery phrase, whoever asks.
+Allowance forOneNamed = Allowance(inAMinute = 8)
+
+/// Calls that one caller may have going at the same time.
+Int atOnce = 32
+
+/// Counts a call for each of the keys, unless one of them is used up: then for none.
+(Bool, Pace) permit(Pace pace, Moment now, Array<Counted> counted) {
+  current = pace.windows.filter((_, window) -> now.millis < window.since.after(_minute).millis)
+  isFree = counted.all((one) ->
+    current.get(one.key).all((window) -> window.taken < one.allowance.inAMinute)
+  )
+  windows = if isFree {
+    counted.fold(current, (before, one) -> before.update(one.key, (window) -> match window {
+      Some(open) -> Some(Window(...open, taken = open.taken + 1)),
+      None -> Some(Window(since = now, taken = 1))
+    }))
+  } else {
+    current
+  }
+  (isFree, Pace(...pace, windows))
+}
+
+/// Takes a place for a call, `False` when the caller has all of its own.
+(Bool, Pace) enter(Pace pace, String caller) {
+  taken = pace.inProgress.get(caller).getOr(0)
+  if taken >= atOnce {
+    (False, pace)
+  } else {
+    (True, Pace(...pace, inProgress = pace.inProgress.insert(caller, taken + 1)))
+  }
+}
+
+/// Gives the place back.
+Pace leave(Pace pace, String caller) {
+  left = (Option<Int> taken) -> match taken {
+    Some(places) if places > 1 -> Some(places - 1),
+    else -> None
+  }
+  Pace(...pace, inProgress = pace.inProgress.update(caller, left))
+}
+
+Duration _minute = Time.minutes(1)
+
+instance Empty<Pace> {
+  empty() { Pace(windows = Empty.empty(), inProgress = Empty.empty()) }
+}

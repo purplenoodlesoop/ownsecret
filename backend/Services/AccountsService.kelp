@@ -1,0 +1,106 @@
+/// The service `Accounts`: signing up, coming back with the recovery phrase, and the account itself.
+
+import Accounts
+import Address
+import Answers
+import Deletion
+import Callers (Answering, Caller, Serving, Settings)
+import Lib.Base64
+import Lib.Rpc.Server (Route)
+import Lib.Sqlite
+import Moment
+import Ownsecret.V1.Account as Contract
+import Ownsecret.V1.Common (AddressAvailability)
+import Std.Bytes
+import Std.String
+
+Array<Route<[Serving, r]>> routes(Settings settings) {
+  [
+    Answers.one(settings, Contract.accountsCheckAddress, checkAddress),
+    Answers.one(settings, Contract.accountsCreateAccount, createAccount),
+    Answers.one(settings, Contract.accountsBeginRecovery, beginRecovery),
+    Answers.one(settings, Contract.accountsRecover, recover),
+    Answers.one(settings, Contract.accountsDeleteAccount, deleteAccount),
+    Answers.one(settings, Contract.accountsProveAccountKey, proveAccountKey),
+    Answers.one(settings, Contract.accountsGetAccountKeyProof, getAccountKeyProof)
+  ]
+}
+
+Contract.CheckAddressResponse checkAddress[Answering](
+  Caller caller,
+  Contract.CheckAddressRequest request
+) {
+  address = Address.parse(request.email)
+  caller.checkPace([address.format()])
+  isFree = caller.settings.registration.takes(address) && Accounts.at(address) == None
+  Contract.CheckAddressResponse(
+    availability = if isFree { AddressAvailabilityAvailable } else { AddressAvailabilityTaken }
+  )
+}
+
+Contract.CreateAccountResponse createAccount[Answering](
+  Caller caller,
+  Contract.CreateAccountRequest request
+) {
+  address = Address.parse(request.email)
+  caller.checkPace([address.format()])
+  device = caller.namingItself(request.device)
+  now = Moment.now()
+  session = Sqlite.transaction(() ->
+    Accounts.create(caller.settings.registration, address, request, device, now)
+  )
+  Contract.CreateAccountResponse(accountId = session.account, deviceId = session.device)
+}
+
+Contract.BeginRecoveryResponse beginRecovery[Answering](
+  Caller caller,
+  Contract.BeginRecoveryRequest _
+) {
+  caller.checkPace([])
+  now = Moment.now()
+  Contract.BeginRecoveryResponse(challenge = Sqlite.transaction(() -> Accounts.challenge(now)))
+}
+
+Contract.RecoverResponse recover[Answering](Caller caller, Contract.RecoverRequest request) {
+  identity = request.identity.getOr(Accounts.nobody)
+  caller.checkPace([Base64.encode(identity.signingKey)])
+  device = caller.namingItself(request.device)
+  now = Moment.now()
+  Answers.changing(() -> {
+    account = Accounts.ofPhrase(identity.signingKey)
+    (session, told) = Accounts.recover(account, request, device, now)
+    answer = Contract.RecoverResponse(
+      accountId = session.account,
+      deviceId = session.device,
+      recoverySealedKeyMaterial = account.recoverySealedKeyMaterial,
+      email = account.email
+    )
+    (answer, told)
+  })
+}
+
+Contract.DeleteAccountResponse deleteAccount[Answering](
+  Caller caller,
+  Contract.DeleteAccountRequest _
+) {
+  session = caller.device()
+  now = Moment.now()
+  Answers.changing(() -> (Contract.DeleteAccountResponse, Deletion.run(session.account, now)))
+}
+
+Contract.ProveAccountKeyResponse proveAccountKey[Answering](
+  Caller caller,
+  Contract.ProveAccountKeyRequest request
+) {
+  session = caller.device()
+  Sqlite.transaction(() -> Accounts.prove(session, request.accountKeyProof))
+  Contract.ProveAccountKeyResponse
+}
+
+Contract.GetAccountKeyProofResponse getAccountKeyProof[Answering](
+  Caller caller,
+  Contract.GetAccountKeyProofRequest _
+) {
+  proof = Accounts.own(caller.device()).accountKeyProof
+  Contract.GetAccountKeyProofResponse(accountKeyProof = proof.getOr(Empty.empty()))
+}

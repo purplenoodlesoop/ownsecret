@@ -1,0 +1,147 @@
+/// Who calls. A device signs each call with its own key: the method, the time, something used once, the
+/// message, and the name of the one server that it is meant for. Nothing that crossed the wire
+/// proves anything a second time.
+
+import Devices (Session)
+import Forms
+import Hub (Hub)
+import Lib.Base64
+import Lib.Http (Header)
+import Lib.Protobuf (ProtobufError)
+import Lib.Rpc (Calling, RpcError)
+import Lib.Rpc.Server (Call)
+import Lib.Sqlite (Sqlite, SqliteError)
+import Moment (Moment)
+import Nonces (Nonces, Whose)
+import Ownsecret.V1.Common (CallProof, NewDevice)
+import Pace (Counted, Pace)
+import Refusals
+import Registration (Registration)
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Log (Log)
+import Std.String
+import Std.Time (Clock, Duration)
+import Told (Telling, Told)
+
+/// How the server was told to run.
+type Settings(
+  /// What this server calls itself since it started. Neither side is configured with it.
+  Bytes serverName,
+  Registration registration,
+  /// Whether something in front of the server says in `x-forwarded-for` for whom it calls.
+  Bool isBehindProxy,
+  /// How often a stream speaks that has nothing to say.
+  Duration heartbeat
+)
+
+/// A call that is being answered.
+type Caller(Settings settings, Call call, String method, Bytes fn() message)
+
+/// What every answer needs, besides the call itself.
+type Serving = [Go, Sqlite, Clock, Log, State<Pace>, State<Nonces>, Telling]
+
+type Answering = [Calling, Fail<SqliteError>, Serving]
+
+type _Own(Header<String> proof as "ownsecret-device-proof-bin", Header<String> xForwardedFor)
+
+_Own _own = Http.headers()
+
+/// The signed-in device that calls. One that knows only the former form of keys is told so when its
+/// account has moved, and keeps what it has.
+Session device[Answering](Caller caller) {
+  session = caller.anyDevice()
+  session.checkUpToDate()
+  session
+}
+
+/// The same, whatever form its keys have.
+Session anyDevice[Answering](Caller caller) {
+  proof = caller._proof()
+  session = Devices.sessionOf(proof.signingKey)
+  _spend(proof, ADevice)
+  session
+}
+
+/// Fails unless the call is signed with the key that the device in its message names as its own, and
+/// its sealing key is one of the present form.
+NewDevice namingItself[Answering](Caller caller, Option<NewDevice> named) {
+  none = Empty.empty()
+  device = named.getOr(NewDevice(name = "", publicKey = none, signingKey = none, vouch = none))
+  proof = caller._proof()
+  if proof.signingKey != device.signingKey { fail(Refusals.otherKey) }
+  if Forms.isFormerKey(device.publicKey) { fail(Refusals.appTooOld) }
+  if !Forms.isSealingKey(device.publicKey) { fail(Refusals.notASealingKey) }
+  _spend(proof, AStranger)
+  device
+}
+
+/// The key that the call is signed with, when `isKnown` does not fail for it.
+Bytes key[Answering](Caller caller, fn[Answering](Bytes) checkKnown) {
+  proof = caller._proof()
+  checkKnown(proof.signingKey)
+  _spend(proof, AStranger)
+  proof.signingKey
+}
+
+/// Fails when the caller, or anybody for one of these names, asks too often.
+checkPace[Answering](Caller caller, Array<String> names) {
+  own = caller
+    .address()
+    .map((address) -> Counted(key = "caller:${address}", allowance = Pace.fromOneCaller))
+  named =
+    names.map((name) -> Counted(key = "${caller.method} ${name}", allowance = Pace.forOneNamed))
+  counted = own.fold(named, (others, one) -> [one] ++ others)
+  now = Moment.now()
+  if !State.modify((Pace pace) -> pace.permit(now, counted)) { fail(Refusals.tooOften) }
+}
+
+/// Where the call comes from, as far as the server is told. What stands in front of the server adds
+/// its own caller last.
+Option<String> address(Caller caller) {
+  Caller(settings, call, ...) = caller
+  carried = if settings.isBehindProxy {
+    Http.valueOf(call, _own.xForwardedFor).flatMap((names) ->
+      names.split(",").map(String.trim).filter((name) -> name != "").last()
+    )
+  } else {
+    None
+  }
+  match (carried, call.caller) {
+    (Some(name), _) -> Some(name),
+    (None, Server.Remote(endpoint)) -> Some("${endpoint.ip}"),
+    (None, Server.Local) -> None
+  }
+}
+
+// The proof of the call, which holds for this call, this server and this time. Whether it was used
+// before is still to be asked.
+CallProof _proof[Clock, Fail<RpcError>](Caller caller) {
+  Caller(settings, call, method, message) = caller
+  proof = Http.valueOf(call, _own.proof).flatMap(_decoded).orFail(Refusals.noProof)
+  if proof.serverName != settings.serverName { fail(Refusals.anotherServer) }
+  if proof.method != method { fail(Refusals.anotherCall) }
+  if proof.nonce.length() != 16 { fail(Refusals.noProof) }
+  off = Num.abs(Moment.now().millis - proof.madeAtMillis)
+  if off > Nonces.skew.toMilliseconds() { fail(Refusals.wrongTime) }
+  signed = Signed.callProof(proof.serverName, method, proof.madeAtMillis, proof.nonce, message())
+  if !Signed.isSignedBy(proof.signingKey, signed, proof.signature) { fail(Refusals.notSigned) }
+  proof
+}
+
+_spend[Clock, State<Nonces>, Fail<RpcError>](CallProof proof, Whose whose) {
+  now = Moment.now()
+  nonce = proof.signingKey ++ proof.nonce
+  isNew = State.modify((Nonces nonces) -> nonces.spend(whose, nonce, now))
+  if !isNew { fail(Refusals.usedProof) }
+}
+
+// A header with bytes is base64, with its padding or without.
+Option<CallProof> _decoded(String text) {
+  padding = "=".repeat((4 - text.length() % 4) % 4)
+  Base64.decode("${text}${padding}").flatMap((bytes) -> {
+    Result<ProtobufError, CallProof> read = try(() -> Protobuf.decode(bytes))
+    read.toOption()
+  })
+}

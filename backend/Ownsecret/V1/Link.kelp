@@ -1,0 +1,276 @@
+/// The messages and methods of `ownsecret/v1/link.proto`, written by protoc-gen-kelp. Do not edit.
+
+import Lib.Protobuf (Described, ProtoFile, ProtobufError, Schema, Value)
+import Lib.Rpc (Unary)
+import Std.Bytes (Bytes)
+import Ids
+import Ownsecret.V1.Common
+
+type MakeLinkRequest(
+  Ids.LinkId linkId,
+  Ids.EntryId entryId,
+  Bytes sealedEntryKey,
+  Bytes sealedSecret
+)
+
+// `MakeLinkRequest` as it is on the wire.
+
+type _WireMakeLinkRequest(
+  String linkId as "1",
+  String entryId as "2",
+  Bytes sealedEntryKey as "3",
+  Bytes sealedSecret as "4"
+)
+
+_WireMakeLinkRequest _toWireMakeLinkRequest(MakeLinkRequest message) {
+  _WireMakeLinkRequest(
+    linkId = message.linkId.toText(),
+    entryId = message.entryId.toText(),
+    sealedEntryKey = message.sealedEntryKey,
+    sealedSecret = message.sealedSecret
+  )
+}
+
+MakeLinkRequest _ofWireMakeLinkRequest[Fail<ProtobufError>](_WireMakeLinkRequest wire) {
+  MakeLinkRequest(
+    linkId = Protobuf.textOf(
+      "MakeLinkRequest.link_id",
+      Protobuf.required("MakeLinkRequest.link_id", wire.linkId)
+    ),
+    entryId = Protobuf.textOf(
+      "MakeLinkRequest.entry_id",
+      Protobuf.required("MakeLinkRequest.entry_id", wire.entryId)
+    ),
+    sealedEntryKey = wire.sealedEntryKey,
+    sealedSecret = wire.sealedSecret
+  )
+}
+
+instance Protobuf.Message<MakeLinkRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireMakeLinkRequest()) },
+  fromBytes(bytes) { _ofWireMakeLinkRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<MakeLinkRequest> {
+  toWire(message, encoding) { message._toWireMakeLinkRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireMakeLinkRequest(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireMakeLinkRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireMakeLinkRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<MakeLinkRequest> {
+  schema() { Schema(name = "ownsecret.v1.MakeLinkRequest", file = protoFile) }
+}
+
+type MakeLinkResponse(Option<Common.Link> link as "1")
+
+instance Described<MakeLinkResponse> {
+  schema() { Schema(name = "ownsecret.v1.MakeLinkResponse", file = protoFile) }
+}
+
+type RevokeLinkRequest(
+  Ids.EntryId entryId,
+  Ids.LinkId linkId,
+  UInt64 version,
+  Bytes sealedContent,
+  Array<Common.SealedEntryKey> entryKeys,
+  Array<Common.SealedLinkKey> linkKeys
+)
+
+// `RevokeLinkRequest` as it is on the wire.
+
+type _WireRevokeLinkRequest(
+  String entryId as "1",
+  String linkId as "2",
+  UInt64 version as "3",
+  Bytes sealedContent as "4",
+  Array<Common.SealedEntryKey> entryKeys as "5",
+  Array<Common.SealedLinkKey> linkKeys as "6"
+)
+
+_WireRevokeLinkRequest _toWireRevokeLinkRequest(RevokeLinkRequest message) {
+  _WireRevokeLinkRequest(
+    entryId = message.entryId.toText(),
+    linkId = message.linkId.toText(),
+    version = message.version,
+    sealedContent = message.sealedContent,
+    entryKeys = message.entryKeys,
+    linkKeys = message.linkKeys
+  )
+}
+
+RevokeLinkRequest _ofWireRevokeLinkRequest[Fail<ProtobufError>](_WireRevokeLinkRequest wire) {
+  RevokeLinkRequest(
+    entryId = Protobuf.textOf(
+      "RevokeLinkRequest.entry_id",
+      Protobuf.required("RevokeLinkRequest.entry_id", wire.entryId)
+    ),
+    linkId = Protobuf.textOf(
+      "RevokeLinkRequest.link_id",
+      Protobuf.required("RevokeLinkRequest.link_id", wire.linkId)
+    ),
+    version = wire.version,
+    sealedContent = wire.sealedContent,
+    entryKeys = wire.entryKeys,
+    linkKeys = wire.linkKeys
+  )
+}
+
+instance Protobuf.Message<RevokeLinkRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireRevokeLinkRequest()) },
+  fromBytes(bytes) { _ofWireRevokeLinkRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<RevokeLinkRequest> {
+  toWire(message, encoding) { message._toWireRevokeLinkRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireRevokeLinkRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireRevokeLinkRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireRevokeLinkRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<RevokeLinkRequest> {
+  schema() { Schema(name = "ownsecret.v1.RevokeLinkRequest", file = protoFile) }
+}
+
+type RevokeLinkResponse
+
+instance Described<RevokeLinkResponse> {
+  schema() { Schema(name = "ownsecret.v1.RevokeLinkResponse", file = protoFile) }
+}
+
+type OpenLinkRequest(Ids.LinkId linkId)
+
+// `OpenLinkRequest` as it is on the wire.
+
+type _WireOpenLinkRequest(String linkId as "1")
+
+_WireOpenLinkRequest _toWireOpenLinkRequest(OpenLinkRequest message) {
+  _WireOpenLinkRequest(linkId = message.linkId.toText())
+}
+
+OpenLinkRequest _ofWireOpenLinkRequest[Fail<ProtobufError>](_WireOpenLinkRequest wire) {
+  OpenLinkRequest(linkId = Protobuf.textOf(
+    "OpenLinkRequest.link_id",
+    Protobuf.required("OpenLinkRequest.link_id", wire.linkId)
+  ))
+}
+
+instance Protobuf.Message<OpenLinkRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireOpenLinkRequest()) },
+  fromBytes(bytes) { _ofWireOpenLinkRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<OpenLinkRequest> {
+  toWire(message, encoding) { message._toWireOpenLinkRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireOpenLinkRequest(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireOpenLinkRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireOpenLinkRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<OpenLinkRequest> {
+  schema() { Schema(name = "ownsecret.v1.OpenLinkRequest", file = protoFile) }
+}
+
+type OpenLinkResponse(
+  Ids.EntryId entryId,
+  Ids.AccountId ownerAccountId,
+  UInt64 version,
+  Bytes sealedContent,
+  Bytes sealedEntryKey
+)
+
+// `OpenLinkResponse` as it is on the wire.
+
+type _WireOpenLinkResponse(
+  String entryId as "1",
+  String ownerAccountId as "2",
+  UInt64 version as "3",
+  Bytes sealedContent as "4",
+  Bytes sealedEntryKey as "5"
+)
+
+_WireOpenLinkResponse _toWireOpenLinkResponse(OpenLinkResponse message) {
+  _WireOpenLinkResponse(
+    entryId = message.entryId.toText(),
+    ownerAccountId = message.ownerAccountId.toText(),
+    version = message.version,
+    sealedContent = message.sealedContent,
+    sealedEntryKey = message.sealedEntryKey
+  )
+}
+
+OpenLinkResponse _ofWireOpenLinkResponse[Fail<ProtobufError>](_WireOpenLinkResponse wire) {
+  OpenLinkResponse(
+    entryId = Protobuf.textOf(
+      "OpenLinkResponse.entry_id",
+      Protobuf.required("OpenLinkResponse.entry_id", wire.entryId)
+    ),
+    ownerAccountId = Protobuf.textOf(
+      "OpenLinkResponse.owner_account_id",
+      Protobuf.required("OpenLinkResponse.owner_account_id", wire.ownerAccountId)
+    ),
+    version = wire.version,
+    sealedContent = wire.sealedContent,
+    sealedEntryKey = wire.sealedEntryKey
+  )
+}
+
+instance Protobuf.Message<OpenLinkResponse> {
+  toBytes(message) { Protobuf.encode(message._toWireOpenLinkResponse()) },
+  fromBytes(bytes) { _ofWireOpenLinkResponse(Protobuf.decode(bytes)) }
+}
+
+instance Value<OpenLinkResponse> {
+  toWire(message, encoding) { message._toWireOpenLinkResponse().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireOpenLinkResponse(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireOpenLinkResponse().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireOpenLinkResponse(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<OpenLinkResponse> {
+  schema() { Schema(name = "ownsecret.v1.OpenLinkResponse", file = protoFile) }
+}
+
+Unary<MakeLinkRequest, MakeLinkResponse> linksMakeLink =
+  Unary(path = "/ownsecret.v1.Links/MakeLink")
+
+Unary<RevokeLinkRequest, RevokeLinkResponse> linksRevokeLink =
+  Unary(path = "/ownsecret.v1.Links/RevokeLink")
+
+Unary<OpenLinkRequest, OpenLinkResponse> linksOpenLink =
+  Unary(path = "/ownsecret.v1.Links/OpenLink")
+
+/// `ownsecret/v1/link.proto` as protoc compiled it, for the JSON form.
+ProtoFile protoFile = ProtoFile(
+  content = """
+    Chdvd25zZWNyZXQvdjEvbGluay5wcm90bxIMb3duc2VjcmV0LnYxGhlvd25zZWNyZXQvdjEvY29tbW9uLnByb3RvIpQB
+    Cg9NYWtlTGlua1JlcXVlc3QSFwoHbGlua19pZBgBIAEoCVIGbGlua0lkEhkKCGVudHJ5X2lkGAIgASgJUgdlbnRyeUlk
+    EigKEHNlYWxlZF9lbnRyeV9rZXkYAyABKAxSDnNlYWxlZEVudHJ5S2V5EiMKDXNlYWxlZF9zZWNyZXQYBCABKAxSDHNl
+    YWxlZFNlY3JldCI6ChBNYWtlTGlua1Jlc3BvbnNlEiYKBGxpbmsYASABKAsyEi5vd25zZWNyZXQudjEuTGlua1IEbGlu
+    ayL/AQoRUmV2b2tlTGlua1JlcXVlc3QSGQoIZW50cnlfaWQYASABKAlSB2VudHJ5SWQSFwoHbGlua19pZBgCIAEoCVIG
+    bGlua0lkEhgKB3ZlcnNpb24YAyABKARSB3ZlcnNpb24SJQoOc2VhbGVkX2NvbnRlbnQYBCABKAxSDXNlYWxlZENvbnRl
+    bnQSOwoKZW50cnlfa2V5cxgFIAMoCzIcLm93bnNlY3JldC52MS5TZWFsZWRFbnRyeUtleVIJZW50cnlLZXlzEjgKCWxp
+    bmtfa2V5cxgGIAMoCzIbLm93bnNlY3JldC52MS5TZWFsZWRMaW5rS2V5UghsaW5rS2V5cyIUChJSZXZva2VMaW5rUmVz
+    cG9uc2UiKgoPT3BlbkxpbmtSZXF1ZXN0EhcKB2xpbmtfaWQYASABKAlSBmxpbmtJZCLCAQoQT3BlbkxpbmtSZXNwb25z
+    ZRIZCghlbnRyeV9pZBgBIAEoCVIHZW50cnlJZBIoChBvd25lcl9hY2NvdW50X2lkGAIgASgJUg5vd25lckFjY291bnRJ
+    ZBIYCgd2ZXJzaW9uGAMgASgEUgd2ZXJzaW9uEiUKDnNlYWxlZF9jb250ZW50GAQgASgMUg1zZWFsZWRDb250ZW50EigK
+    EHNlYWxlZF9lbnRyeV9rZXkYBSABKAxSDnNlYWxlZEVudHJ5S2V5YgZwcm90bzM=
+    """,
+  imports = [Common.protoFile]
+)

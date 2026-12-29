@@ -1,0 +1,533 @@
+/// A server for one test, on a port of its own, and those who call it. Keys follow from a name, and
+/// the clock stands still until the test sets it.
+
+import Callers (Settings)
+import Ids (AccountId, DeviceId, EntryId, JoinId)
+import Lib.Base64
+import Lib.Ed25519 (PrivateKey)
+import Lib.Hash
+import Lib.Http (Header)
+import Lib.Ip (Endpoint)
+import Lib.Key
+import Lib.MlDsa
+import Lib.Protobuf (Message)
+import Lib.Rpc (Address, Calling, RpcError, Status, Streaming, Unary)
+import Lib.Rpc.Client (Connection, Destination, Options, Security)
+import Lib.Sqlite (Sqlite, SqliteError)
+import Moment (Moment)
+import Ownsecret.V1.Account as Account
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Device as Joining
+import Ownsecret.V1.Entry as Entry
+import Ownsecret.V1.Share as Share
+import Registration (Registration)
+import Rows
+import Serving
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Chan (Chan)
+import Std.File (FileError)
+import Std.Log (Log)
+import Std.String
+import Std.Task
+import Std.Time (Clock, Duration)
+
+/// The server as a test reaches it.
+type Server(Address address, Connection connection, Bytes name)
+
+/// Somebody who calls the server: what signs the calls, `None` for nothing, and what stands in
+/// `x-forwarded-for`.
+type Who(Server server, Option<PrivateKey> key, Option<String> from)
+
+type _Own(Header<String> proof as "ownsecret-device-proof-bin", Header<String> xForwardedFor)
+
+_Own _own = Http.headers()
+
+/// What a test does with a server.
+type Trying = [Calling, Clock, Sqlite, Log, State<Moment>, Fail<SqliteError>]
+
+Moment start = Moment(millis = 1_700_000_000_000)
+
+/// How often a stream of the test's server speaks.
+Duration heartbeat = Time.milliseconds(40)
+
+/// Runs the action with a server that has an empty database.
+a running[Go, Async, r](Registration registration, a fn[Trying, r](Server) action) {
+  _inTheWorld(() ->
+    Sqlite.inMemory(Rows.schema, () -> _served(settings(registration), None, action))
+  )
+}
+
+/// The same with the database in this file.
+a runningOn[Go, Async, r](String path, Registration registration, a fn[Trying, r](Server) action) {
+  _inTheWorld(() ->
+    Sqlite.open(path, Rows.schema, () -> _served(settings(registration), None, action))
+  )
+}
+
+/// The same with a page beside the calls, and with settings of its own.
+a runningWith[Go, Async, r](
+  Settings settings,
+  Option<String> page,
+  a fn[Trying, r](Server) action
+) {
+  _inTheWorld(() -> Sqlite.inMemory(Rows.schema, () -> _served(settings, page, action)))
+}
+
+Settings settings[Go](Registration registration) {
+  Settings(
+    serverName = Key.random().toBytes().expose(),
+    registration,
+    isBehindProxy = True,
+    heartbeat
+  )
+}
+
+a _served[Trying, r](Settings settings, Option<String> page, a fn[Trying, r](Server) action) {
+  Serving.serve(_here(), settings, page, (address) -> {
+    with connection = Client.Target(to = At(address), security = Plaintext).connect()
+    action(Server(address, connection, name = settings.serverName))
+  })
+}
+
+// Whatever is refused and not expected ends the test.
+a _inTheWorld[r](a fn[Clock, Log, State<Moment>, Fail<RpcError>, Fail<SqliteError>, r]() action) {
+  (result, _) = runState(start, () -> match action() {
+    Clock.now() -> {
+      Moment now = State.get()
+      Time.fromUnix(0).add(Time.milliseconds(now.millis))
+    },
+    Clock.sleep(_) -> (),
+    Log.write(_, _, _) -> (),
+    Fail.raise(error) -> abort unreachable("refused: ${Rpc.errorMessage(error)}"),
+    Fail.raise(error) -> abort unreachable("the database: ${Sqlite.errorMessage(error)}"),
+    else done -> done
+  })
+  result
+}
+
+Endpoint _here() {
+  match Ip.parseEndpoint("127.0.0.1:0") {
+    Some(endpoint) -> endpoint,
+    None -> unreachable("it is an address")
+  }
+}
+
+/// Moves the clock on.
+later[State<Moment>](Duration duration) {
+  State.update((Moment now) -> now.after(duration))
+}
+
+// Calling
+
+PrivateKey keyOf(String name) {
+  match Key.fromBytes(secret(Hash.sha256(Bytes.fromString(name)))) {
+    Some(seed) -> Ed25519.fromSeed(seed),
+    None -> unreachable("a digest has 32 bytes")
+  }
+}
+
+Bytes publicOf(String name) {
+  keyOf(name).publicOf().toBytes()
+}
+
+/// The device with this name.
+Who device(Server server, String name) {
+  Who(server, key = Some(keyOf(name)), from = None)
+}
+
+Who nobody(Server server) {
+  Who(server, key = None, from = None)
+}
+
+Who callingFrom(Who who, String address) {
+  Who(...who, from = Some(address))
+}
+
+a call[Trying, Message<q>, Message<a>](Who who, Unary<q, a> method, q request) {
+  Unary(path) = method
+  who.server.connection.call(method, request, who.options(path, Protobuf.encode(request)))
+}
+
+/// The same with this proof in place of one's own.
+a callWith[Trying, Message<q>, Message<a>](Who who, String proof, Unary<q, a> method, q request) {
+  options = Http.with(Client.usual, _own.proof, proof)
+  who.server.connection.call(method, request, options)
+}
+
+Options options[Go, Clock](Who who, String path, Bytes message) {
+  usual = Options(...Client.usual, message = 64 * 1024 * 1024)
+  signed = match who.key {
+    Some(key) -> {
+      proof = who.server.proof(key, path, message, Moment.now(), nonce())
+      Http.with(usual, _own.proof, proof)
+    },
+    None -> usual
+  }
+  who.from.fold(signed, (options, from) -> Http.with(options, _own.xForwardedFor, from))
+}
+
+Bytes nonce[Go]() {
+  Key.random().toBytes().expose().slice(0, 16)
+}
+
+/// What a device sends to prove a call.
+String proof(
+  Server server,
+  PrivateKey key,
+  String method,
+  Bytes message,
+  Moment madeAt,
+  Bytes nonce
+) {
+  signed = Signed.callProof(server.name, method, madeAt.millis, nonce, message)
+  Base64.encode(Protobuf.encode(Wire.CallProof(
+    signingKey = key.publicOf().toBytes(),
+    method,
+    madeAtMillis = madeAt.millis,
+    nonce,
+    signature = key.sign(signed),
+    serverName = server.name
+  )))
+}
+
+/// With what the call is refused, `None` when it is not.
+Option<Status> refusal[r](a fn[Fail<RpcError>, r]() call) {
+  match try(call) {
+    Ok(_) -> None,
+    Err(error) -> Some(error.status)
+  }
+}
+
+// Streams
+
+/// What a stream says, and how it ends.
+type Heard<a>(Chan<Result<RpcError, a>> said)
+
+/// Runs the action while the stream is open.
+b following[Trying, Message<q>, Message<a>, r](
+  Who who,
+  Streaming<q, a> method,
+  q request,
+  b fn[Trying, r](Heard<a>) action
+) {
+  Streaming(path) = method
+  options = Options(...who.options(path, Protobuf.encode(request)), deadline = None)
+  said = Chan.make(1000)
+  Task.race(
+    () -> action(Heard(said)),
+    () -> {
+      ended = try(() ->
+        who.server.connection.receive(method, request, options, (message) -> said.send(Ok(message)))
+      )
+      match ended {
+        Ok(_) -> (),
+        Err(error) -> said.send(Err(error))
+      }
+      said.close()
+      Task.forever()
+    }
+  )
+}
+
+/// The first thing that the stream says of this kind, `None` when it ends before.
+Option<b> awaiting[Async](Heard<a> heard, Option<b> fn(a) pick) {
+  match heard.said.receive() {
+    Some(Ok(message)) -> match pick(message) {
+      Some(found) -> Some(found),
+      None -> awaiting(heard, pick)
+    },
+    else -> None
+  }
+}
+
+/// Waits for the next message, whatever it is.
+one[Async](Heard<a> heard) {
+  _ = awaiting(heard, Some)
+}
+
+/// How the stream ends, `None` when the server ends it in good order.
+Option<Status> ending[Async](Heard<a> heard) {
+  match heard.said.receive() {
+    Some(Ok(_)) -> ending(heard),
+    Some(Err(error)) -> Some(error.status),
+    None -> None
+  }
+}
+
+// What callers ask for again and again
+
+Bytes text(String words) {
+  Bytes.fromString(words)
+}
+
+/// Something sealed in the present form, as far as the server can tell.
+Bytes box(String words) {
+  Bytes.fromArray([2]) ++ zeros(1161) ++ text(words)
+}
+
+/// The same for what an account keeps for itself, which has a length of its own.
+Bytes kept(String words) {
+  Bytes.fromArray([3]) ++ Hash.sha256(text(words)) ++ zeros(41)
+}
+
+Bytes zeros(Int number) {
+  Bytes.fromArray(Array.repeat(0, number))
+}
+
+/// Bytes that are nothing readable, as those that a device has sealed.
+Bytes sealed(String words) {
+  Bytes.fromArray(text(words).toArray().reverse().map((byte) -> byte + 13))
+}
+
+/// An account with its first device, which has the address for its name.
+type SignedUp(AccountId account, DeviceId device, Who who)
+
+SignedUp signUp[Trying](Server server, String email) {
+  server.signUpWith(email, signUpRequest(email))
+}
+
+/// The same with this request.
+SignedUp signUpWith[Trying](Server server, String email, Account.CreateAccountRequest request) {
+  who = server.device(email)
+  made = who.call(Account.accountsCreateAccount, request)
+  SignedUp(account = made.accountId, device = made.deviceId, who)
+}
+
+Account.CreateAccountRequest signUpRequest[Go](String email) {
+  Account.CreateAccountRequest(
+    idempotencyKey = "sign-up-${email}",
+    email,
+    identity = Some(identity(email)),
+    recoverySealedKeyMaterial = box("recovery-${email}"),
+    device = Some(newDevice(email)),
+    accountKey = accountKey(email),
+    accountKeyProof = accountKeyProof(email, accountKey(email))
+  )
+}
+
+/// The name of the key that an address's recovery phrase gives.
+String phraseOf(String email) {
+  "the recovery identity of ${email}"
+}
+
+Wire.AccountIdentity identity(String email) {
+  (_, lattice) = _latticeKeyOf(phraseOf(email))
+  Wire.AccountIdentity(
+    signingKey = publicOf(phraseOf(email)) ++ lattice.toBytes(),
+    sealingKey = sealingKey("the phrase of ${email}")
+  )
+}
+
+(MlDsa.PrivateKey, MlDsa.PublicKey) _latticeKeyOf(String name) {
+  match Key.fromBytes(secret(Hash.sha256(text("the lattice key of ${name}")))) {
+    Some(seed) -> MlDsa.fromSeed(seed),
+    None -> unreachable("a digest has 32 bytes")
+  }
+}
+
+/// A signature by the phrase of this address: both of them.
+Bytes signedByPhrase[Go](String email, Bytes message) {
+  (lattice, _) = _latticeKeyOf(phraseOf(email))
+  keyOf(phraseOf(email)).sign(message) ++ lattice.sign(message)
+}
+
+/// A key that something can be sealed to: any 32 bytes for X25519, and for ML-KEM the coefficients,
+/// which are zero here, and a seed.
+Bytes sealingKey(String name) {
+  Hash.sha256(text("the key of ${name}")) ++ zeros(1152) ++ Hash.sha256(text(name))
+}
+
+Bytes accountKey(String email) {
+  sealingKey("the account of ${email}")
+}
+
+// For where the name means a field.
+Bytes _accountKeyOf(String email) {
+  accountKey(email)
+}
+
+Bytes accountKeyProof[Go](String email, Bytes key) {
+  signedByPhrase(email, Signed.accountKeyProof(identity(email).signingKey, key))
+}
+
+Bytes commitmentOf(Bytes opening) {
+  Hash.sha256(Signed.tagged("share-commitment", [opening]))
+}
+
+Wire.NewDevice newDevice(String name) {
+  Wire.NewDevice(
+    name,
+    publicKey = sealingKey(name),
+    signingKey = publicOf(name),
+    vouch = Empty.empty()
+  )
+}
+
+Joining.RequestJoinRequest joinRequest(String email, String name) {
+  Joining.RequestJoinRequest(
+    idempotencyKey = "join-${name.replace(" ", "")}",
+    email,
+    device = Some(newDevice(name)),
+    joinCommitment = text("commitment-${name}")
+  )
+}
+
+/// A device that asks to join.
+JoinId asking[Trying](Server server, String email, String name) {
+  server.device(name).call(Joining.devicesRequestJoin, joinRequest(email, name)).joinRequestId
+}
+
+/// One that is let in, too.
+DeviceId letIn[Trying](SignedUp account, String email, String name) {
+  request = asking(account.who.server, email, name)
+  _ = account.who.call(
+    Joining.devicesApproveJoin,
+    Joining.ApproveJoinRequest(
+      joinRequestId = request,
+      sealedKeyMaterial = box("sealed to ${name}"),
+      vouch = text("a vouch for ${name}")
+    )
+  )
+  Joining.ListDevicesResponse(devices, ...) =
+    account.who.call(Joining.devicesListDevices, Joining.ListDevicesRequest)
+  match devices.find((device) -> device.signingKey == publicOf(name)) {
+    Some(device) -> DeviceId(device.deviceId),
+    None -> unreachable("the device was let in")
+  }
+}
+
+/// Without entries, for an account that has the key it was made with.
+Joining.CutOffDeviceRequest cutOffRequest[Go](String email, DeviceId device) {
+  accountKey = sealingKey("the next account of ${email}")
+  Joining.CutOffDeviceRequest(
+    ...formerCutOffRequest(device),
+    accountKey,
+    recoverySealedKeyMaterial = box("the new material, sealed to the phrase"),
+    accountKeyProof = accountKeyProof(email, accountKey),
+    identity = Some(identity(email)),
+    standingAccountKey = _accountKeyOf(email)
+  )
+}
+
+/// The same as an app sends it that knows only the former form of keys.
+Joining.CutOffDeviceRequest formerCutOffRequest(DeviceId device) {
+  Joining.CutOffDeviceRequest(
+    deviceId = device.toText(),
+    accountKey = text("the account's key, minted afresh"),
+    keyMaterial = [],
+    recoverySealedKeyMaterial = text("the new material, sealed to the phrase"),
+    entries = [],
+    held = [],
+    accountKeyProof = Empty.empty(),
+    contacts = None,
+    links = [],
+    cutOffId = "",
+    stagedEntries = 0,
+    identity = None,
+    standingAccountKey = Empty.empty()
+  )
+}
+
+create[Trying](SignedUp owner, String entry, Bytes content) {
+  _ = owner.who.call(
+    Entry.entriesCreateEntry,
+    Entry.CreateEntryRequest(
+      entryId = EntryId(entry),
+      sealedContent = content,
+      sealedEntryKey = kept("the key of ${entry}")
+    )
+  )
+}
+
+Entry.UpdateEntryRequest updateRequest(String entry, Bytes content, UInt64 version) {
+  Entry.UpdateEntryRequest(
+    entryId = EntryId(entry),
+    sealedContent = content,
+    version,
+    entryKeys = [],
+    linkKeys = []
+  )
+}
+
+Entry.ListEntriesResponse list[Trying](Who who) {
+  who.call(Entry.entriesListEntries, Entry.ListEntriesRequest)
+}
+
+/// Whether the caller is let in, and otherwise what it is told.
+Option<Status> standing[Trying](Who who) {
+  refusal(() -> list(who))
+}
+
+/// An invitation without digits.
+Share.InviteShareRequest inviteRequest(String entry, String email, String key) {
+  Share.InviteShareRequest(
+    idempotencyKey = "invite-${key}",
+    entryId = EntryId(entry),
+    email,
+    sealedEntryKey = box("the entry's key, sealed to ${email}"),
+    sealedName = box("the entry's name, sealed to ${email}"),
+    shareCommitment = Empty.empty(),
+    contacts = None
+  )
+}
+
+invite[Trying](SignedUp owner, String entry, String email) {
+  _ = owner.who.call(Share.sharesInviteShare, inviteRequest(entry, email, "${entry}-${email}"))
+}
+
+accept[Trying](SignedUp invited, String entry) {
+  _ = invited.who.call(
+    Share.sharesAcceptInvitation,
+    Share.AcceptInvitationRequest(entryId = EntryId(entry))
+  )
+}
+
+Share.ListSharesResponse sharing[Trying](SignedUp owner, String entry) {
+  owner.who.call(Share.sharesListShares, Share.ListSharesRequest(entryId = EntryId(entry)))
+}
+
+/// Who has the entry, and whether they have accepted it.
+Array<(String, Bool)> recipients[Trying](SignedUp owner, String entry) {
+  owner.sharing(entry).recipients.map((one) -> (one.email.format(), one.accepted))
+}
+
+Share.RevokeShareRequest revokeRequest(String entry, String email, UInt64 version, Bytes content) {
+  Share.RevokeShareRequest(
+    entryId = EntryId(entry),
+    email,
+    version,
+    sealedContent = content,
+    entryKeys = [],
+    linkKeys = []
+  )
+}
+
+/// The owner's own new key.
+Wire.SealedEntryKey ownKey(String email, String key) {
+  Wire.SealedEntryKey(email, sealedEntryKey = kept(key))
+}
+
+Wire.SealedEntryKey keyFor(String email, String key) {
+  Wire.SealedEntryKey(email, sealedEntryKey = box(key))
+}
+
+// Files
+
+/// Runs the action with the path of a database that is not there yet.
+a inAFile[Go, r](a fn[r](String) action) {
+  Result<FileError, a> done = try(() -> File.temporary((folder) -> action("${folder}/test.db")))
+  match done {
+    Ok(result) -> result,
+    Err(error) -> unreachable(error.errorMessage())
+  }
+}
+
+/// What a file of a test does cannot fail.
+a files[r](a fn[Fail<FileError>, r]() action) {
+  match try(action) {
+    Ok(result) -> result,
+    Err(error) -> unreachable(File.errorMessage(error))
+  }
+}

@@ -1,0 +1,247 @@
+/// Cutting a device off. The account gets a new key, and everything it holds is sealed afresh, in one
+/// step: either all of it is written or nothing is. The same with nobody to cut off is how an account
+/// from before moves to keys of the present form.
+///
+/// The entries may be more than fit into one message. A device then sends them in parts before, which
+/// wait here and change nothing until the cut-off itself.
+
+import Accounts
+import Contacts
+import Devices (Session)
+import Entries
+import Forms
+import Holders
+import Ids (AccountId, DeviceId, EntryId, LinkId)
+import Lib.Protobuf (ProtobufError)
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (Condition, Stored)
+import Links
+import Moment (Moment)
+import Ownsecret.V1.Common as Wire (AccountIdentity, HeldEntry, ResealedEntry)
+import Ownsecret.V1.Device (CutOffDeviceRequest, StageCutOffRequest)
+import Refusals
+import Rows (Account, Device, JoinAnswer, Share, StagedEntry)
+import Signed
+import Std.Array
+import Std.Int
+import Std.Map
+import Std.Set
+import Std.Time (Duration)
+import Told (Told)
+
+/// How long parts wait for their cut-off.
+Duration patience = Time.hours(1)
+
+/// Keeps a part. An entry sent again takes the place of the one before.
+stage[Stored, Fail<RpcError>](Session session, StageCutOffRequest request, Moment now) {
+  Ids.plain(request.cutOffId, "The id of a cut-off")
+  _forget(now)
+  request.entries.forEach((entry) -> Rows.stagedEntries.put(StagedEntry(
+    deviceId = session.device,
+    cutOffId = request.cutOffId,
+    entryId = entry.entryId,
+    resealed = Protobuf.encode(entry),
+    stagedAt = now
+  )))
+}
+
+Array<Told> cutOff[Stored, Fail<RpcError>](
+  Session session,
+  CutOffDeviceRequest request,
+  Moment now
+) {
+  owner = session.account
+  other = DeviceId(request.deviceId)
+  if other == session.device { fail(Refusals.cutOffItself) }
+  isNobody = request.deviceId == "" && request.identity != None
+  if !isNobody && !Rows.devices.get(other).any((device) -> device.accountId == owner) {
+    fail(Refusals.noSuchDevice)
+  }
+  before = Accounts.own(session)
+  entries = _staged(session, request, now) ++ request.entries
+  account = match request.identity {
+    Some(identity) -> _moved(before, identity, request, entries),
+    None -> _asBefore(before, request)
+  }
+  request.contacts.forEach((contacts) -> Contacts.write(owner, contacts))
+  _ = Rows.accounts.replace(account)
+  if !isNobody { _ = Devices.remove(Session(account = owner, device = other), now) }
+  _handOver(account, request)
+  _ = Rows.joinRequests
+    .where((row) -> row.accountId.is(Some(owner)))
+    .all()
+    .filter((row) -> row.answer != Unanswered)
+    .map((row) -> Rows.joinRequests.at(row.joinRequestId).delete())
+  [
+    Told.devicesWritten(owner, Devices.list(owner)),
+    Told.keyMaterialWritten(owner, request.keyMaterial)
+  ] ++
+    entries
+      .filter((entry) -> !entry.sealedContent.isEmpty())
+      .flatMap((entry) -> _resealOwn(owner, entry, now)) ++
+    request.held
+      .filter((held) -> !held.sealedEntryKey.isEmpty())
+      .flatMap((held) -> _resealHeld(owner, held)) ++
+    Links.reseal(owner, request.links) ++
+    _ownersTold(owner)
+}
+
+// The account under the keys of the request, which are of the present form. Everything that the
+// account has has to be in the request: whatever else it is sealed to is taken away, and nobody
+// could open it any more.
+Account _moved[Stored, Fail<RpcError>](
+  Account account,
+  AccountIdentity identity,
+  CutOffDeviceRequest request,
+  Array<ResealedEntry> entries
+) {
+  (signingKey, latticeKey) = Forms.halves(identity.signingKey)
+  isAnother = account.hasMoved() && account.latticeKey != latticeKey
+  if signingKey != account.signingKey || latticeKey == None || isAnother {
+    fail(Refusals.notThePhrase)
+  }
+  Accounts.checkKeys(identity, request.accountKey, request.accountKeyProof)
+  sealed =
+    [request.recoverySealedKeyMaterial] ++ request.keyMaterial.map((one) -> one.sealedKeyMaterial)
+  secrets = request.links.map((link) -> link.sealedSecret).filter((one) -> !one.isEmpty())
+  if !sealed.all(Forms.isSealed) || !secrets.all(Forms.isKept) { fail(Refusals.formerlySealed) }
+  owner = account.accountId
+  isAll =
+    request.standingAccountKey == account.accountKey &&
+    _isIn(
+      Rows.entries.where((row) -> row.ownerId.is(owner)).pick((row) -> row.entryId).all(),
+      entries.map((entry) -> entry.entryId)
+    ) &&
+    _isIn(
+      Rows.links.where((row) -> row.ownerId.is(owner)).pick((row) -> row.linkId).all(),
+      request.links.map((link) -> LinkId(link.linkId))
+    ) &&
+    _isIn(
+      Rows.shares.where((row) -> row.recipientId.is(owner)).pick((row) -> row.entryId).all(),
+      request.held.map((held) -> held.entryId)
+    )
+  if !isAll { fail(Refusals.accountMeanwhile) }
+  Account(
+    ...account,
+    latticeKey,
+    sealingKey = identity.sealingKey,
+    accountKey = request.accountKey,
+    recoverySealedKeyMaterial = request.recoverySealedKeyMaterial,
+    accountKeyProof = Some(request.accountKeyProof)
+  )
+}
+
+// An app from before seals in the former form, for an account that has not moved.
+Account _asBefore[Fail<RpcError>](Account account, CutOffDeviceRequest request) {
+  if account.hasMoved() { fail(Refusals.appTooOld) }
+  proof = Accounts.given(request.accountKeyProof)
+  if !proof.all((one) -> Signed.provesAccountKey(account.signingKey, request.accountKey, one)) {
+    fail(Refusals.proofNotTheKeys)
+  }
+  Account(
+    ...account,
+    accountKey = request.accountKey,
+    recoverySealedKeyMaterial = request.recoverySealedKeyMaterial,
+    accountKeyProof = proof
+  )
+}
+
+// Gives each device its key material. One that gets none keeps none: what it had is sealed to a key
+// that is gone.
+_handOver[Stored](Account account, CutOffDeviceRequest request) {
+  given = Map.fromArray(request.keyMaterial.map((one) -> (one.deviceId, one)))
+  Rows.devices
+    .where((row) -> row.accountId.is(account.accountId))
+    .all()
+    .forEach((device) -> {
+      mine = given.get(device.deviceId)
+      publicKey = if account.hasMoved() {
+        device.renewedKey.getOr(device.publicKey)
+      } else {
+        device.publicKey
+      }
+      vouch = mine.flatMap((one) -> Accounts.given(one.vouch))
+      _ = Rows.devices.replace(Device(
+        ...device,
+        publicKey,
+        renewedKey = if account.hasMoved() { None } else { device.renewedKey },
+        vouch = if account.hasMoved() { vouch } else { device.vouch },
+        sealedKeyMaterial = mine.map((one) -> one.sealedKeyMaterial)
+      ))
+    })
+}
+
+// Owners who have moved seal their entries to the new keys of whoever has them.
+Array<Told> _ownersTold[Stored](AccountId me) {
+  Rows.shares
+    .where((row) -> row.recipientId.is(me))
+    .all()
+    .filter((share) -> Rows.accounts.get(share.ownerId).any(Rows.hasMoved))
+    .map((share) -> Holders.written(share.ownerId, share.entryId))
+}
+
+Bool _isIn[Hash<a>, Eq<a>](Array<a> some, Array<a> all) {
+  there = Set.fromArray(all)
+  some.all((one) -> there.contains(one))
+}
+
+// One that was deleted meanwhile needs no sealing.
+Array<Told> _resealOwn[Stored, Fail<RpcError>](AccountId owner, ResealedEntry new, Moment now) {
+  match Rows.entries.get((owner, new.entryId)) {
+    Some(before) -> {
+      entry = Entries.rewrite(before, new, now)
+      Entries.written(entry) ++ Entries.invitationsRefreshed(entry)
+    },
+    None -> []
+  }
+}
+
+// An entry that somebody else has shared: its key and its name, sealed to the new key.
+Array<Told> _resealHeld[Stored](AccountId me, HeldEntry held) {
+  shares = Rows.shares.where((row) -> All([row.recipientId.is(me), row.entryId.is(held.entryId)]))
+  _ = shares.change((row) ->
+    [row.sealedEntryKey.set(held.sealedEntryKey), row.sealedName.set(held.sealedName)]
+  )
+  shares.first().fold([], (_, share) -> _heldTold(share))
+}
+
+Array<Told> _heldTold[Stored](Share share) {
+  if share.accepted {
+    entry = Rows.entries.get((share.ownerId, share.entryId))
+    entry.fold([], (_, one) ->
+      [Told.entryWritten(share.recipientId, Entries.sharedView(share, one))]
+    )
+  } else {
+    owner = Rows.accounts.get(share.ownerId)
+    owner.fold([], (_, one) ->
+      [Told.invitationWaiting(share.recipientId, Entries.invitation(share, one))]
+    )
+  }
+}
+
+// The parts of this cut-off, which are not kept any longer. An entry that is missing would stay behind
+// under the key that is taken away, so all have to be there.
+Array<ResealedEntry> _staged[Stored, Fail<RpcError>](
+  Session session,
+  CutOffDeviceRequest request,
+  Moment now
+) {
+  _forget(now)
+  parts = Rows.stagedEntries.where((row) ->
+    All([row.deviceId.is(session.device), row.cutOffId.is(request.cutOffId)])
+  )
+  entries = parts
+    .all()
+    .map((part) -> {
+      Result<ProtobufError, ResealedEntry> read = try(() -> Protobuf.decode(part.resealed))
+      read.toOption().orFail(Refusals.broken)
+    })
+  if entries.length() != Int.fromUInt32(request.stagedEntries) { fail(Refusals.stagedGone) }
+  _ = parts.delete()
+  entries
+}
+
+_forget[Stored](Moment now) {
+  old = Moment(millis = now.millis - patience.toMilliseconds())
+  _ = Rows.stagedEntries.where((row) -> row.stagedAt.isAtMost(old)).delete()
+}

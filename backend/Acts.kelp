@@ -1,0 +1,37 @@
+/// What came of requests that a device may send again when it did not hear the answer, so that a
+/// second one does nothing more. Each has a key of the device's own making.
+
+import Ids (JoinId)
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (Stored)
+import Moment (Moment)
+import Rows
+import Std.Json (JsonError)
+import Std.Time (Duration)
+
+type Outcome = Asked(JoinId request) | Invited
+
+/// For how long an outcome is known.
+Duration memory = Time.minutes(5)
+
+/// The key that a caller gave, for one kind of request.
+String keyOf[Fail<RpcError>](String kind, String given) {
+  Ids.plain(given, "An idempotency key")
+  "${kind}:${given}"
+}
+
+Option<Outcome> remembered[Stored](String key, Moment now) {
+  _ = Rows.acts.where((row) -> row.expiresAt.isAtMost(now)).delete()
+  Rows.acts
+    .get(key)
+    .flatMap((row) -> {
+      Result<JsonError, Outcome> read = try(() -> Json.decode(row.result))
+      read.toOption()
+    })
+}
+
+remember[Stored](String key, Moment now, Outcome outcome) {
+  Rows.acts.put(
+    Rows.Act(actKey = key, result = Json.encode(outcome), expiresAt = now.after(memory))
+  )
+}

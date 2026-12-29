@@ -1,0 +1,111 @@
+import "package:auto_route/auto_route.dart";
+import "package:caffeine/caffeine.dart";
+import "package:flutter/material.dart";
+import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:ownsecret/app/widget/notice.dart";
+import "package:ownsecret/contacts/model/contacts_held.dart";
+import "package:ownsecret/contacts/store/contacts.dart";
+import "package:ownsecret/contacts/store/digits.dart";
+import "package:ownsecret/entries/store/open.dart";
+import "package:ownsecret/link/store/linking.dart";
+import "package:ownsecret/link/widget/link_row.dart";
+import "package:ownsecret/link/widget/make_link.dart";
+import "package:ownsecret/session/model/reach.dart";
+import "package:ownsecret/session/store/session.dart";
+import "package:ownsecret/share/model/share.dart";
+import "package:ownsecret/share/store/shares.dart";
+import "package:ownsecret/share/widget/invite_field.dart";
+import "package:ownsecret/share/widget/key_changed_notice.dart";
+import "package:ownsecret/share/widget/recipient_row.dart";
+
+@RoutePage()
+class SharesScreen extends StatelessWidget {
+  const SharesScreen({super.key, @PathParam("entryId") required this.entryId});
+
+  final String entryId;
+
+  @override
+  Widget build(BuildContext context) => Caffeine(
+    scopeFactory: (ctx) => Caffeine.of(ctx).fork(
+      overrides: <StoreOverride>{
+        recipients,
+        invite,
+        linking,
+        contacts,
+        recipientDigits,
+        openEntryId.overrideWith(Store<String>.accum((_) => entryId)),
+      },
+    ),
+    child: const _Shares(),
+  );
+}
+
+class _Shares extends StatelessWidget {
+  const _Shares();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text("Shared with")),
+    body: const Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: InviteField()),
+            MakeLink(),
+          ],
+        ),
+        _Answer(),
+        LinkingAnswer(),
+        Expanded(child: _Held()),
+      ],
+    ),
+  );
+}
+
+class _Answer extends StatelessWidget {
+  const _Answer();
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = Caffeine.of(context);
+    return Column(
+      children: [
+        if (context.state(accountChanges) case ChangesBlocked(:final reason))
+          Notice(message: reason),
+        if (context.state(contacts) case ContactsUnread(:final reason))
+          Notice(message: reason, tone: NoticeTone.wrong),
+        if (context.state(invite) case InviteFailed(:final reason))
+          Notice(
+            message: reason,
+            tone: NoticeTone.wrong,
+            onForgotten: () => inviteForgotten(scope),
+          ),
+        if (context.state(invite) case InviteKeyChanged(
+          :final entryId,
+          :final email,
+        ))
+          KeyChangedNotice(entryId: entryId, email: email),
+      ],
+    );
+  }
+}
+
+class _Held extends StatelessWidget {
+  const _Held();
+
+  @override
+  Widget build(BuildContext context) => switch (context.state(recipients)) {
+    RecipientsAsking() => const Center(child: CircularProgressIndicator()),
+    RecipientsUnknown(:final reason) => Center(child: Text(reason)),
+    RecipientsKnown(:final held, :final links) =>
+      held.isEmpty && links.isEmpty
+          ? const Center(child: Text("This entry is not shared with anyone."))
+          : ListView(
+              children: [
+                for (final one in held)
+                  RecipientRow(email: one.email, accepted: one.accepted),
+                for (final link in links) LinkRow(link: link),
+              ],
+            ),
+  };
+}

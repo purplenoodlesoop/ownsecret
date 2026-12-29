@@ -1,0 +1,57 @@
+/// What has changed, and who is told of it: the devices of an account that listen, or the device that
+/// asks to join.
+
+import Hub (Hub)
+import Ids (AccountId, EntryId, JoinId)
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Sync (Change)
+
+type Told = ToAccount(AccountId account, Change change) | ToAsker(JoinId)
+
+type Telling = [State<Hub<AccountId, Change>>, State<Hub<JoinId, ()>>]
+
+/// Tells everybody. Only what has been written may be told.
+all[Async, Telling](Array<Told> told) {
+  told.forEach((one) -> match one {
+    ToAccount(account, change) -> Hub.tell(account, change),
+    ToAsker(request) -> Hub.tell(request, ())
+  })
+}
+
+Told entryWritten(AccountId account, Wire.Entry entry) {
+  ToAccount(
+    account,
+    change = ChangeEntryWritten(entryWritten = Sync.EntryWritten(entry = Some(entry)))
+  )
+}
+
+/// `shared` when it was one that somebody else had shared.
+Told entryGone(AccountId account, EntryId entryId, Bool shared) {
+  ToAccount(account, change = ChangeEntryGone(entryGone = Sync.EntryGone(entryId, shared)))
+}
+
+Told invitationWaiting(AccountId account, Wire.Invitation invitation) {
+  invitationWaiting = Sync.InvitationWaiting(invitation = Some(invitation))
+  ToAccount(account, change = ChangeInvitationWaiting(invitationWaiting))
+}
+
+Told devicesWritten(AccountId account, Array<Wire.Device> devices) {
+  ToAccount(account, change = ChangeDevicesWritten(devicesWritten = Sync.DevicesWritten(devices)))
+}
+
+Told keyMaterialWritten(AccountId account, Array<Wire.SealedKeyMaterial> keyMaterial) {
+  keyMaterialWritten = Sync.KeyMaterialWritten(keyMaterial)
+  ToAccount(account, change = ChangeKeyMaterialWritten(keyMaterialWritten))
+}
+
+Told joinWaiting(AccountId account, Wire.JoinRequest request) {
+  ToAccount(account, change = joinChange(request))
+}
+
+Change joinChange(Wire.JoinRequest request) {
+  ChangeJoinWaiting(joinWaiting = Sync.JoinWaiting(joinRequest = Some(request)))
+}
+
+Told joinOver(AccountId account, JoinId request) {
+  ToAccount(account, change = ChangeJoinOver(joinOver = Sync.JoinOver(joinRequestId = request)))
+}

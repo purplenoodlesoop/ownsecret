@@ -1,0 +1,58 @@
+/// Who has an entry besides its owner: the accounts that it is shared with, and whoever has a link.
+
+import Ids (AccountId, EntryId)
+import Lib.Sqlite (Condition, Stored)
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Share (ListSharesResponse)
+import Ownsecret.V1.Sync (Change)
+import Rows (Link)
+import Std.Array
+import Told (Told)
+
+/// Who has the entry or is invited to it, and the links to it. For its owner alone.
+ListSharesResponse list[Stored](AccountId owner, EntryId entry) {
+  recipients = Rows.shares
+    .where((row) -> All([row.ownerId.is(owner), row.entryId.is(entry)]))
+    .sortedBy((row) -> [row.invitedAt.ascending()])
+    .join(Rows.accounts, (share, account) -> account.accountId.equal(share.recipientId))
+    .all()
+  ListSharesResponse(
+    recipients = recipients.map(((share, account)) -> Wire.Recipient(
+      email = account.email,
+      sharedAtMillis = if share.accepted { share.listedAt.millis } else { share.invitedAt.millis },
+      accepted = share.accepted,
+      accountKey = account.accountKey,
+      identityKey = account.identityKey(),
+      accountKeyProof = account.accountKeyProof.getOr(Empty.empty()),
+      shareAnswer = share.shareAnswer.getOr(Empty.empty())
+    )),
+    links = _links(owner, entry)
+  )
+}
+
+/// Tells the owner who has the entry now.
+Told written[Stored](AccountId owner, EntryId entry) {
+  ListSharesResponse(recipients, links) = list(owner, entry)
+  ToAccount(
+    account = owner,
+    change =
+      ChangeSharesWritten(sharesWritten = Sync.SharesWritten(entryId = entry, recipients, links))
+  )
+}
+
+// The first that was made stands first.
+Array<Wire.Link> _links[Stored](AccountId owner, EntryId entry) {
+  Rows.links
+    .where((row) -> All([row.ownerId.is(owner), row.entryId.is(entry)]))
+    .sortedBy((row) -> [row.madeAt.ascending(), row.linkId.ascending()])
+    .all()
+    .map(shown)
+}
+
+Wire.Link shown(Link link) {
+  Wire.Link(
+    linkId = link.linkId.toText(),
+    madeAtMillis = link.madeAt.millis,
+    sealedSecret = link.sealedSecret
+  )
+}

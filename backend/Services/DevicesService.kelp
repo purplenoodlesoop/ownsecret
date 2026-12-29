@@ -1,0 +1,231 @@
+/// The service `Devices`: joining an account, and its devices.
+
+import Acts (Outcome)
+import Address
+import Answers
+import Callers (Answering, Caller, Serving, Settings)
+import CutOffs
+import Devices (Session)
+import Hub
+import Ids (JoinId)
+import Joins (Standing)
+import Lib.Rpc (Calling)
+import Lib.Rpc.Server (Route)
+import Lib.Sqlite
+import Moment (Moment)
+import Ownsecret.V1.Device as Contract (Event, WatchJoinResponse)
+import Refusals
+import Registration (Registration)
+import Std.Bytes (Bytes)
+import Std.Chan (Chan)
+import Std.Time (Duration)
+import Told (Told)
+
+Array<Route<[Serving, r]>> routes(Settings settings) {
+  [
+    Answers.one(settings, Contract.devicesRequestJoin, requestJoin),
+    Answers.many(settings, Contract.devicesWatchJoin, watchJoin),
+    Answers.one(settings, Contract.devicesOfferJoin, offerJoin),
+    Answers.one(settings, Contract.devicesRevealJoin, revealJoin),
+    Answers.one(settings, Contract.devicesCancelJoin, cancelJoin),
+    Answers.one(settings, Contract.devicesApproveJoin, approveJoin),
+    Answers.one(settings, Contract.devicesRefuseJoin, refuseJoin),
+    Answers.one(settings, Contract.devicesListDevices, listDevices),
+    Answers.one(settings, Contract.devicesStageCutOff, stageCutOff),
+    Answers.one(settings, Contract.devicesCutOffDevice, cutOffDevice),
+    Answers.one(settings, Contract.devicesRenewDevice, renewDevice),
+    Answers.one(settings, Contract.devicesWelcomeDevice, welcomeDevice),
+    Answers.one(settings, Contract.devicesSignOut, signOut)
+  ]
+}
+
+// Joining, by the device that asks
+
+Contract.RequestJoinResponse requestJoin[Answering](
+  Caller caller,
+  Contract.RequestJoinRequest request
+) {
+  key = Acts.keyOf("join", request.idempotencyKey)
+  address = Address.parse(request.email)
+  caller.checkPace([address.format()])
+  device = caller.namingItself(request.device)
+  now = Moment.now()
+  Answers.changing(() -> {
+    (asked, told) = match Acts.remembered(key, now) {
+      Some(Asked(request = before)) -> (Joins.again(before, now), []),
+      else -> {
+        isOpenToAll = caller.settings.registration == OpenToAll
+        (made, told) = Joins.ask(address, device, request.joinCommitment, isOpenToAll, now)
+        Acts.remember(key, now, Asked(request = made.joinRequestId))
+        (made, told)
+      }
+    }
+    answer = Contract.RequestJoinResponse(
+      joinRequestId = asked.joinRequestId,
+      expiresAtMillis = asked.expiresAt.millis
+    )
+    (answer, told)
+  })
+}
+
+/// Follows a request until it is over, and speaks whenever something about it has changed.
+watchJoin[Answering](
+  Caller caller,
+  Contract.WatchJoinRequest request,
+  fn[Calling](WatchJoinResponse) send
+) {
+  id = request.joinRequestId
+  key = _asker(caller, id)
+  with stirred = Hub.listening(id)
+  _follow(caller.settings.heartbeat, id, key, stirred, send)
+}
+
+_follow[Answering](
+  Duration heartbeat,
+  JoinId id,
+  Bytes key,
+  Chan<()> stirred,
+  fn[Calling](WatchJoinResponse) send
+) {
+  now = Moment.now()
+  Told.all(Sqlite.transaction(() -> Joins.sweep(now)))
+  say = (Event event) -> send(WatchJoinResponse(event = Some(event)))
+  match Joins.standing(id, key, now) {
+    LetIn(session, sealedKeyMaterial) -> say(Approved(approved = Contract.JoinApproved(
+      accountId = session.account,
+      deviceId = session.device,
+      sealedKeyMaterial
+    ))),
+    Over(outcome) -> say(Ended(ended = Contract.JoinEnded(outcome))),
+    Waiting(asked) -> {
+      accountOffer = asked.accountOffer.getOr(Empty.empty())
+      say(Pending(pending = Contract.JoinPending(accountOffer)))
+      left = Time.milliseconds((asked.expiresAt.millis - now.millis + 1).max(1))
+      Chan.select([stirred.onReceive((_) -> ()), Chan.onTimeout(left.min(heartbeat), () -> ())])
+      _follow(heartbeat, id, key, stirred, send)
+    }
+  }
+}
+
+Contract.RevealJoinResponse revealJoin[Answering](
+  Caller caller,
+  Contract.RevealJoinRequest request
+) {
+  key = _asker(caller, request.joinRequestId)
+  now = Moment.now()
+  Answers.changing(() -> (
+    Contract.RevealJoinResponse,
+    Joins.reveal(request.joinRequestId, key, request.joinOpening, request.joinAnswer, now)
+  ))
+}
+
+Contract.CancelJoinResponse cancelJoin[Answering](
+  Caller caller,
+  Contract.CancelJoinRequest request
+) {
+  key = _asker(caller, request.joinRequestId)
+  now = Moment.now()
+  Answers.changing(() ->
+    (Contract.CancelJoinResponse, Joins.cancel(request.joinRequestId, key, now))
+  )
+}
+
+// The key of the device that made the request, which has to sign whatever concerns it.
+Bytes _asker[Answering](Caller caller, JoinId id) {
+  caller.key((key) -> {
+    now = Moment.now()
+    _ = Joins.standing(id, key, now)
+  })
+}
+
+// Joining, by a device of the account
+
+Contract.OfferJoinResponse offerJoin[Answering](Caller caller, Contract.OfferJoinRequest request) {
+  session = caller.device()
+  now = Moment.now()
+  Answers.changing(() -> (
+    Contract.OfferJoinResponse,
+    Joins.offer(session, request.joinRequestId, request.accountOffer, now)
+  ))
+}
+
+Contract.ApproveJoinResponse approveJoin[Answering](
+  Caller caller,
+  Contract.ApproveJoinRequest request
+) {
+  session = caller.device()
+  now = Moment.now()
+  Answers.changing(() -> (
+    Contract.ApproveJoinResponse,
+    Joins.approve(session, request.joinRequestId, request.sealedKeyMaterial, request.vouch, now)
+  ))
+}
+
+Contract.RefuseJoinResponse refuseJoin[Answering](
+  Caller caller,
+  Contract.RefuseJoinRequest request
+) {
+  session = caller.device()
+  now = Moment.now()
+  Answers.changing(() ->
+    (Contract.RefuseJoinResponse, Joins.refuse(session, request.joinRequestId, now))
+  )
+}
+
+// The account's devices
+
+Contract.ListDevicesResponse listDevices[Answering](Caller caller, Contract.ListDevicesRequest _) {
+  session = caller.anyDevice()
+  Contract.ListDevicesResponse(
+    devices = Devices.list(session.account),
+    currentDeviceId = session.device
+  )
+}
+
+Contract.StageCutOffResponse stageCutOff[Answering](
+  Caller caller,
+  Contract.StageCutOffRequest request
+) {
+  session = caller.device()
+  now = Moment.now()
+  Sqlite.transaction(() -> CutOffs.stage(session, request, now))
+  Contract.StageCutOffResponse
+}
+
+Contract.CutOffDeviceResponse cutOffDevice[Answering](
+  Caller caller,
+  Contract.CutOffDeviceRequest request
+) {
+  session = caller.device()
+  now = Moment.now()
+  answer =
+    Answers.changing(() -> (Contract.CutOffDeviceResponse, CutOffs.cutOff(session, request, now)))
+  // What was sealed to the keys before is not to be read in the file either.
+  _ = Sqlite.wipe()
+  answer
+}
+
+Contract.RenewDeviceResponse renewDevice[Answering](
+  Caller caller,
+  Contract.RenewDeviceRequest request
+) {
+  session = caller.anyDevice()
+  Answers.changing(() ->
+    (Contract.RenewDeviceResponse, session.renew(request.sealingKey, request.vouch))
+  )
+}
+
+Contract.WelcomeDeviceResponse welcomeDevice[Answering](
+  Caller caller,
+  Contract.WelcomeDeviceRequest request
+) {
+  session = caller.device()
+  material = request.keyMaterial.orFail(Refusals.noSuchDevice)
+  Answers.changing(() -> (Contract.WelcomeDeviceResponse, session.welcome(material)))
+}
+
+Contract.SignOutResponse signOut[Answering](Caller caller, Contract.SignOutRequest _) {
+  session = caller.anyDevice()
+  now = Moment.now()
+  Answers.changing(() -> (Contract.SignOutResponse, session.remove(now)))
+}

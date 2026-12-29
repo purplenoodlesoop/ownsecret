@@ -1,0 +1,215 @@
+/// The messages and methods of `ownsecret/v1/sync.proto`, written by protoc-gen-kelp. Do not edit.
+
+import Lib.Protobuf (Described, ProtoFile, ProtobufError, Schema, Value)
+import Lib.Rpc (Streaming)
+import Ids
+import Ownsecret.V1.Common
+
+type WatchRequest
+
+instance Described<WatchRequest> {
+  schema() { Schema(name = "ownsecret.v1.WatchRequest", file = protoFile) }
+}
+
+type Change =
+  | ChangeHeartbeat(Heartbeat heartbeat as "1")
+  | ChangeEntryWritten(EntryWritten entryWritten as "2")
+  | ChangeEntryGone(EntryGone entryGone as "3")
+  | ChangeJoinWaiting(JoinWaiting joinWaiting as "4")
+  | ChangeJoinOver(JoinOver joinOver as "5")
+  | ChangeDevicesWritten(DevicesWritten devicesWritten as "6")
+  | ChangeSharesWritten(SharesWritten sharesWritten as "7")
+  | ChangeKeyMaterialWritten(KeyMaterialWritten keyMaterialWritten as "8")
+  | ChangeInvitationWaiting(InvitationWaiting invitationWaiting as "9")
+
+type WatchResponse(Option<Change> change)
+
+instance Described<WatchResponse> {
+  schema() { Schema(name = "ownsecret.v1.WatchResponse", file = protoFile) }
+}
+
+type Heartbeat
+
+instance Described<Heartbeat> {
+  schema() { Schema(name = "ownsecret.v1.Heartbeat", file = protoFile) }
+}
+
+type EntryWritten(Option<Common.Entry> entry as "1")
+
+instance Described<EntryWritten> {
+  schema() { Schema(name = "ownsecret.v1.EntryWritten", file = protoFile) }
+}
+
+type EntryGone(Ids.EntryId entryId, Bool shared)
+
+// `EntryGone` as it is on the wire.
+
+type _WireEntryGone(String entryId as "1", Bool shared as "2")
+
+_WireEntryGone _toWireEntryGone(EntryGone message) {
+  _WireEntryGone(entryId = message.entryId.toText(), shared = message.shared)
+}
+
+EntryGone _ofWireEntryGone[Fail<ProtobufError>](_WireEntryGone wire) {
+  EntryGone(
+    entryId =
+      Protobuf.textOf("EntryGone.entry_id", Protobuf.required("EntryGone.entry_id", wire.entryId)),
+    shared = wire.shared
+  )
+}
+
+instance Protobuf.Message<EntryGone> {
+  toBytes(message) { Protobuf.encode(message._toWireEntryGone()) },
+  fromBytes(bytes) { _ofWireEntryGone(Protobuf.decode(bytes)) }
+}
+
+instance Value<EntryGone> {
+  toWire(message, encoding) { message._toWireEntryGone().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireEntryGone(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireEntryGone().toFields(format) },
+  fromFields(fields, format, depth) { _ofWireEntryGone(Value.fromFields(fields, format, depth)) }
+}
+
+instance Described<EntryGone> {
+  schema() { Schema(name = "ownsecret.v1.EntryGone", file = protoFile) }
+}
+
+type JoinWaiting(Option<Common.JoinRequest> joinRequest as "1")
+
+instance Described<JoinWaiting> {
+  schema() { Schema(name = "ownsecret.v1.JoinWaiting", file = protoFile) }
+}
+
+type JoinOver(Ids.JoinId joinRequestId)
+
+// `JoinOver` as it is on the wire.
+
+type _WireJoinOver(String joinRequestId as "1")
+
+_WireJoinOver _toWireJoinOver(JoinOver message) {
+  _WireJoinOver(joinRequestId = message.joinRequestId.toText())
+}
+
+JoinOver _ofWireJoinOver[Fail<ProtobufError>](_WireJoinOver wire) {
+  JoinOver(joinRequestId = Protobuf.textOf(
+    "JoinOver.join_request_id",
+    Protobuf.required("JoinOver.join_request_id", wire.joinRequestId)
+  ))
+}
+
+instance Protobuf.Message<JoinOver> {
+  toBytes(message) { Protobuf.encode(message._toWireJoinOver()) },
+  fromBytes(bytes) { _ofWireJoinOver(Protobuf.decode(bytes)) }
+}
+
+instance Value<JoinOver> {
+  toWire(message, encoding) { message._toWireJoinOver().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireJoinOver(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireJoinOver().toFields(format) },
+  fromFields(fields, format, depth) { _ofWireJoinOver(Value.fromFields(fields, format, depth)) }
+}
+
+instance Described<JoinOver> {
+  schema() { Schema(name = "ownsecret.v1.JoinOver", file = protoFile) }
+}
+
+type DevicesWritten(Array<Common.Device> devices as "1")
+
+instance Described<DevicesWritten> {
+  schema() { Schema(name = "ownsecret.v1.DevicesWritten", file = protoFile) }
+}
+
+type SharesWritten(
+  Ids.EntryId entryId,
+  Array<Common.Recipient> recipients,
+  Array<Common.Link> links
+)
+
+// `SharesWritten` as it is on the wire.
+
+type _WireSharesWritten(
+  String entryId as "1",
+  Array<Common.Recipient> recipients as "2",
+  Array<Common.Link> links as "3"
+)
+
+_WireSharesWritten _toWireSharesWritten(SharesWritten message) {
+  _WireSharesWritten(
+    entryId = message.entryId.toText(),
+    recipients = message.recipients,
+    links = message.links
+  )
+}
+
+SharesWritten _ofWireSharesWritten[Fail<ProtobufError>](_WireSharesWritten wire) {
+  SharesWritten(
+    entryId = Protobuf.textOf(
+      "SharesWritten.entry_id",
+      Protobuf.required("SharesWritten.entry_id", wire.entryId)
+    ),
+    recipients = wire.recipients,
+    links = wire.links
+  )
+}
+
+instance Protobuf.Message<SharesWritten> {
+  toBytes(message) { Protobuf.encode(message._toWireSharesWritten()) },
+  fromBytes(bytes) { _ofWireSharesWritten(Protobuf.decode(bytes)) }
+}
+
+instance Value<SharesWritten> {
+  toWire(message, encoding) { message._toWireSharesWritten().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireSharesWritten(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireSharesWritten().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireSharesWritten(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<SharesWritten> {
+  schema() { Schema(name = "ownsecret.v1.SharesWritten", file = protoFile) }
+}
+
+type KeyMaterialWritten(Array<Common.SealedKeyMaterial> keyMaterial as "1")
+
+instance Described<KeyMaterialWritten> {
+  schema() { Schema(name = "ownsecret.v1.KeyMaterialWritten", file = protoFile) }
+}
+
+type InvitationWaiting(Option<Common.Invitation> invitation as "1")
+
+instance Described<InvitationWaiting> {
+  schema() { Schema(name = "ownsecret.v1.InvitationWaiting", file = protoFile) }
+}
+
+Streaming<WatchRequest, WatchResponse> syncWatch = Streaming(path = "/ownsecret.v1.Sync/Watch")
+
+/// `ownsecret/v1/sync.proto` as protoc compiled it, for the JSON form.
+ProtoFile protoFile = ProtoFile(
+  content = """
+    Chdvd25zZWNyZXQvdjEvc3luYy5wcm90bxIMb3duc2VjcmV0LnYxGhlvd25zZWNyZXQvdjEvY29tbW9uLnByb3RvIg4K
+    DFdhdGNoUmVxdWVzdCL9BAoNV2F0Y2hSZXNwb25zZRI3CgloZWFydGJlYXQYASABKAsyFy5vd25zZWNyZXQudjEuSGVh
+    cnRiZWF0SABSCWhlYXJ0YmVhdBJBCg1lbnRyeV93cml0dGVuGAIgASgLMhoub3duc2VjcmV0LnYxLkVudHJ5V3JpdHRl
+    bkgAUgxlbnRyeVdyaXR0ZW4SOAoKZW50cnlfZ29uZRgDIAEoCzIXLm93bnNlY3JldC52MS5FbnRyeUdvbmVIAFIJZW50
+    cnlHb25lEj4KDGpvaW5fd2FpdGluZxgEIAEoCzIZLm93bnNlY3JldC52MS5Kb2luV2FpdGluZ0gAUgtqb2luV2FpdGlu
+    ZxI1Cglqb2luX292ZXIYBSABKAsyFi5vd25zZWNyZXQudjEuSm9pbk92ZXJIAFIIam9pbk92ZXISRwoPZGV2aWNlc193
+    cml0dGVuGAYgASgLMhwub3duc2VjcmV0LnYxLkRldmljZXNXcml0dGVuSABSDmRldmljZXNXcml0dGVuEkQKDnNoYXJl
+    c193cml0dGVuGAcgASgLMhsub3duc2VjcmV0LnYxLlNoYXJlc1dyaXR0ZW5IAFINc2hhcmVzV3JpdHRlbhJUChRrZXlf
+    bWF0ZXJpYWxfd3JpdHRlbhgIIAEoCzIgLm93bnNlY3JldC52MS5LZXlNYXRlcmlhbFdyaXR0ZW5IAFISa2V5TWF0ZXJp
+    YWxXcml0dGVuElAKEmludml0YXRpb25fd2FpdGluZxgJIAEoCzIfLm93bnNlY3JldC52MS5JbnZpdGF0aW9uV2FpdGlu
+    Z0gAUhFpbnZpdGF0aW9uV2FpdGluZ0IICgZjaGFuZ2UiCwoJSGVhcnRiZWF0IjkKDEVudHJ5V3JpdHRlbhIpCgVlbnRy
+    eRgBIAEoCzITLm93bnNlY3JldC52MS5FbnRyeVIFZW50cnkiPgoJRW50cnlHb25lEhkKCGVudHJ5X2lkGAEgASgJUgdl
+    bnRyeUlkEhYKBnNoYXJlZBgCIAEoCFIGc2hhcmVkIksKC0pvaW5XYWl0aW5nEjwKDGpvaW5fcmVxdWVzdBgBIAEoCzIZ
+    Lm93bnNlY3JldC52MS5Kb2luUmVxdWVzdFILam9pblJlcXVlc3QiMgoISm9pbk92ZXISJgoPam9pbl9yZXF1ZXN0X2lk
+    GAEgASgJUg1qb2luUmVxdWVzdElkIkAKDkRldmljZXNXcml0dGVuEi4KB2RldmljZXMYASADKAsyFC5vd25zZWNyZXQu
+    djEuRGV2aWNlUgdkZXZpY2VzIo0BCg1TaGFyZXNXcml0dGVuEhkKCGVudHJ5X2lkGAEgASgJUgdlbnRyeUlkEjcKCnJl
+    Y2lwaWVudHMYAiADKAsyFy5vd25zZWNyZXQudjEuUmVjaXBpZW50UgpyZWNpcGllbnRzEigKBWxpbmtzGAMgAygLMhIu
+    b3duc2VjcmV0LnYxLkxpbmtSBWxpbmtzIlgKEktleU1hdGVyaWFsV3JpdHRlbhJCCgxrZXlfbWF0ZXJpYWwYASADKAsy
+    Hy5vd25zZWNyZXQudjEuU2VhbGVkS2V5TWF0ZXJpYWxSC2tleU1hdGVyaWFsIk0KEUludml0YXRpb25XYWl0aW5nEjgK
+    Cmludml0YXRpb24YASABKAsyGC5vd25zZWNyZXQudjEuSW52aXRhdGlvblIKaW52aXRhdGlvbmIGcHJvdG8z
+    """,
+  imports = [Common.protoFile]
+)

@@ -1,0 +1,45 @@
+/// The messages and methods of `ownsecret/v1/server.proto`, written by protoc-gen-kelp. Do not edit.
+
+import Lib.Protobuf (Described, ProtoFile, Schema)
+import Lib.Rpc (Unary)
+import Std.Bytes (Bytes)
+
+type ServerNameRequest
+
+instance Described<ServerNameRequest> {
+  schema() { Schema(name = "ownsecret.v1.ServerNameRequest", file = protoFile) }
+}
+
+type ServerNameResponse(
+  /// Minted when the server started. Neither side is configured with it, so
+  /// there is nothing for an operator to keep in step; it never travels in
+  /// anything a proxy in front of the server writes, so nothing standing
+  /// there can rewrite it; and a server started afresh answers under another
+  /// name, which is what leaves a proof made before it started proving
+  /// nothing after it.
+  Bytes name as "1",
+  /// The newest form of keys that this server takes, 2 at present. A server
+  /// from before says nothing.
+  UInt32 form as "2"
+)
+
+instance Described<ServerNameResponse> {
+  schema() { Schema(name = "ownsecret.v1.ServerNameResponse", file = protoFile) }
+}
+
+/// The name this server is answering under. Whoever can reach the server
+/// may ask, and a caller asks before it proves anything: a proof is made
+/// for the server it is addressed to, so one made for another server, or
+/// for the name this one was answering under before it started afresh,
+/// proves nothing here.
+Unary<ServerNameRequest, ServerNameResponse> serverServerName =
+  Unary(path = "/ownsecret.v1.Server/ServerName")
+
+/// `ownsecret/v1/server.proto` as protoc compiled it, for the JSON form.
+ProtoFile protoFile = ProtoFile(
+  content = """
+    Chlvd25zZWNyZXQvdjEvc2VydmVyLnByb3RvEgxvd25zZWNyZXQudjEiEwoRU2VydmVyTmFtZVJlcXVlc3QiPAoSU2Vy
+    dmVyTmFtZVJlc3BvbnNlEhIKBG5hbWUYASABKAxSBG5hbWUSEgoEZm9ybRgCIAEoDVIEZm9ybWIGcHJvdG8z
+    """,
+  imports = []
+)

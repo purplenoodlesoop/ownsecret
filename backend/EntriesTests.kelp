@@ -1,0 +1,163 @@
+import Ids (EntryId)
+import Lib.Rpc (Status)
+import Ownsecret.V1.Common as Wire (SealedEntryKey)
+import Ownsecret.V1.Entry as Contract
+import Registration (Registration)
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.String
+import Std.Task
+import Std.Time
+import TestServer (Server, SignedUp, Trying, Who)
+
+anEntryComesBackAsItWasWritten[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  ann.create("one", TestServer.sealed("swordfish"))
+  TestServer.later(Time.seconds(1))
+  ann.create("two", TestServer.text("sealed two"))
+  Test.assertEqual(
+    [
+      ("one", TestServer.sealed("swordfish"), 1, False, ann.account.toText()),
+      ("two", TestServer.text("sealed two"), 1, False, ann.account.toText())
+    ],
+    ann.who
+      .list().entries
+      .map((entry) ->
+        (entry.entryId, entry.sealedContent, entry.version, entry.shared, entry.ownerAccountId)
+      )
+  )
+}
+
+aSaveMadeFromWhatIsThereStands[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  ann.create("one", TestServer.text("first"))
+  TestServer.later(Time.seconds(1))
+  Contract.UpdateEntryResponse(entry) = ann.who.call(
+    Contract.entriesUpdateEntry,
+    TestServer.updateRequest("one", TestServer.text("second"), 2)
+  )
+  Test.assertEqual([Some(TestServer.text("second"))], [entry.map((one) -> one.sealedContent)])
+  Test.assertEqual([("second", 2)], contents(ann))
+}
+
+/// A save that began before another one ended would take that one's place without a word, or stand
+/// sealed with a key that is not the entry's any more.
+aSaveMadeFromAnOlderOneIsRefused[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  ann.create("one", TestServer.text("first"))
+  Test.assertEqual(None, saving(ann, "from the laptop", 2, []))
+  Test.assertEqual(Some(FailedPrecondition), saving(ann, "from the phone", 2, []))
+  Test.assertEqual(Some(FailedPrecondition), saving(ann, "from the past", 1, []))
+  Test.assertEqual(Some(FailedPrecondition), saving(ann, "from the future", 4, []))
+  Test.assertEqual([("from the laptop", 2)], contents(ann))
+  // The phone reads again and repeats.
+  Test.assertEqual(None, saving(ann, "from the phone", 3, []))
+  Test.assertEqual([("from the phone", 3)], contents(ann))
+}
+
+/// Of many saves at the same moment one is written, and everybody else knows that theirs is not.
+ofSavesAtOnceOneStands[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  ann.create("one", TestServer.text("first"))
+  told = Task.all(Array.range(0, 10), 10, (number) -> (number, saving(ann, "${number}", 2, [])))
+  saved = told.filter(((_, status)) -> status == None).map(((number, _)) -> ("${number}", 2))
+  Test.assertEqual(contents(ann), saved)
+}
+
+/// A new key while somebody accepts: the entry's key and its content never part.
+aNewKeyHasToReachEverybodyWhoHasTheEntry[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  bob = server.signUp("bob@example.org")
+  _ = server.signUp("cat@example.org")
+  ann.create("one", TestServer.text("first"))
+  ann.invite("one", "bob@example.org")
+  // This device does not know of another invitation yet.
+  toBob = [
+    TestServer.ownKey("ann@example.org", "for ann"),
+    TestServer.keyFor("bob@example.org", "for bob")
+  ]
+  ann.invite("one", "cat@example.org")
+  Test.assertEqual(Some(FailedPrecondition), saving(ann, "with a new key", 2, toBob))
+  bob.accept("one")
+  Test.assertEqual([("first", 1)], contents(bob))
+  toAll = toBob ++ [TestServer.keyFor("cat@example.org", "for cat")]
+  Test.assertEqual(None, saving(ann, "with a new key", 2, toAll))
+  Test.assertEqual(
+    [(TestServer.text("with a new key"), TestServer.box("for bob"))],
+    bob.who.list().entries.map((entry) -> (entry.sealedContent, entry.sealedEntryKey))
+  )
+}
+
+/// The answer to a save was lost, and the device sends it again.
+aSaveSentTwiceIsOne[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  ann.create("one", TestServer.text("first"))
+  Test.assertEqual(None, saving(ann, "second", 2, []))
+  Test.assertEqual(None, saving(ann, "second", 2, []))
+  Test.assertEqual([("second", 2)], contents(ann))
+}
+
+anEntryCreatedTwiceIsOne[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  ann.create("one", TestServer.text("first"))
+  Test.assertEqual(None, saving(ann, "second", 2, []))
+  ann.create("one", TestServer.text("first"))
+  Test.assertEqual([("second", 2)], contents(ann))
+}
+
+whatSomebodyDoesNotOwnIsNotThere[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  bob = server.signUp("bob@example.org")
+  bob.create("one", TestServer.text("bob's"))
+  Test.assertEqual(Some(NotFound), saving(ann, "ann's", 2, []))
+  Test.assertEqual(Some(NotFound), deleting(ann, "one"))
+  Test.assertEqual([("bob's", 1)], contents(bob))
+}
+
+aDeletedEntryLeavesTheList[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  ann.create("one", TestServer.text("first"))
+  Test.assertEqual(None, deleting(ann, "one"))
+  Test.assertEqual([], contents(ann))
+}
+
+anIdThatIsNoneIsRefused[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  created =
+    ["", "a b"].map((id) -> TestServer.refusal(() -> ann.create(id, TestServer.text("sealed"))))
+  Test.assertEqual([Some(InvalidArgument), Some(InvalidArgument)], created)
+}
+
+Option<Status> saving[Trying](
+  SignedUp who,
+  String content,
+  UInt64 version,
+  Array<SealedEntryKey> entryKeys
+) {
+  request = Contract.UpdateEntryRequest(
+    ...TestServer.updateRequest("one", TestServer.text(content), version),
+    entryKeys
+  )
+  TestServer.refusal(() -> who.who.call(Contract.entriesUpdateEntry, request))
+}
+
+Option<Status> deleting[Trying](SignedUp who, String entry) {
+  request = Contract.DeleteEntryRequest(entryId = EntryId(entry))
+  TestServer.refusal(() -> who.who.call(Contract.entriesDeleteEntry, request))
+}
+
+Array<(String, UInt64)> contents[Trying](SignedUp who) {
+  who.who
+    .list().entries
+    .map((entry) -> (String.fromBytes(entry.sealedContent).getOr("not text"), entry.version))
+}

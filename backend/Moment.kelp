@@ -1,0 +1,13 @@
+/// A moment as the database and the messages have it: milliseconds since 1970.
+
+import Std.Time (Clock, Duration)
+
+type Moment(Int millis)
+
+Moment now[Clock]() {
+  Moment(millis = Time.elapsed(Time.fromUnix(0), Clock.now()).toMilliseconds())
+}
+
+Moment after(Moment moment, Duration duration) {
+  Moment(millis = moment.millis + duration.toMilliseconds())
+}

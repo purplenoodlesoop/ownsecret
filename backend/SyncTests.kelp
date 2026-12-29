@@ -1,0 +1,271 @@
+// What reaches the devices that watch.
+
+import Hub (Hub)
+import Ids (AccountId, EntryId)
+import Lib.Rpc (Status)
+import Ownsecret.V1.Account as Account
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Device as Joining
+import Ownsecret.V1.Entry as Entry
+import Ownsecret.V1.Share as Share
+import Ownsecret.V1.Sync as Contract (Change, WatchResponse)
+import Registration (Registration)
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Chan
+import Std.Map
+import Std.Task
+import TestServer (Heard, Server, SignedUp, Trying, Who)
+
+String annsMail = "ann@example.org"
+
+String bobsMail = "bob@example.org"
+
+aStreamSpeaksAtOnceAndGoesOnSpeaking[Test, Go, Async]() {
+  with (ann, _) = two()
+  with news = watching(ann.who)
+  beat = (Change change) -> match change {
+    ChangeHeartbeat(...) -> Some(()),
+    else -> None
+  }
+  Test.assertEqual(Some(()), next(news, beat))
+  Test.assertEqual(Some(()), next(news, beat))
+}
+
+aWrittenEntryReachesEveryDevice[Test, Go, Async]() {
+  with (ann, _) = two()
+  with here = watching(ann.who)
+  with there = watching(ann.who)
+  here.one()
+  there.one()
+  ann.create("two", TestServer.text("sealed"))
+  Test.assertEqual(Some(("two", False)), next(here, written))
+  Test.assertEqual(Some(("two", False)), next(there, written))
+}
+
+aJoinRequestShowsByItself[Test, Go, Async]() {
+  with (ann, _) = two()
+  _ = ann.who.server.asking(annsMail, "the early one")
+  with news = watching(ann.who)
+  Test.assertEqual(Some("the early one"), next(news, asker))
+  request = ann.who.server.asking(annsMail, "the late one")
+  Test.assertEqual(Some("the late one"), next(news, asker))
+  _ = ann.who.call(Joining.devicesRefuseJoin, Joining.RefuseJoinRequest(joinRequestId = request))
+  Test.assertEqual(
+    Some(request),
+    next(news, (change) -> match change {
+      ChangeJoinOver(joinOver) -> Some(joinOver.joinRequestId),
+      else -> None
+    })
+  )
+}
+
+aShareReachesBothSides[Test, Go, Async]() {
+  with (ann, bob) = two()
+  with annsNews = watching(ann.who)
+  with bobsNews = watching(bob.who)
+  annsNews.one()
+  bobsNews.one()
+  ann.invite("one", bobsMail)
+  Test.assertEqual(Some("one"), next(bobsNews, invited))
+  Test.assertEqual(Some([(bobsMail, False)]), next(annsNews, sharedWith))
+  bob.accept("one")
+  Test.assertEqual(Some(("one", True)), next(bobsNews, written))
+  Test.assertEqual(Some([(bobsMail, True)]), next(annsNews, sharedWith))
+  _ = ann.who.call(
+    Entry.entriesUpdateEntry,
+    TestServer.updateRequest("one", TestServer.text("again"), 2)
+  )
+  Test.assertEqual(Some(("one", True)), next(bobsNews, written))
+  _ = bob.who.call(Share.sharesDropShare, Share.DropShareRequest(entryId = EntryId("one")))
+  Test.assertEqual(Some(("one", True)), next(bobsNews, gone))
+  Test.assertEqual(Some([]), next(annsNews, sharedWith))
+}
+
+whatIsTakenBackReachesTheOther[Test, Go, Async]() {
+  with (ann, bob) = two()
+  ann.invite("one", bobsMail)
+  with news = watching(bob.who)
+  news.one()
+  revoke = (UInt64 version) -> {
+    _ = ann.who.call(
+      Share.sharesRevokeShare,
+      TestServer.revokeRequest("one", bobsMail, version, TestServer.text("afresh"))
+    )
+  }
+  // An invitation, a share, an entry and an account.
+  revoke(2)
+  Test.assertEqual(Some(("one", True)), next(news, gone))
+  _ = ann.who.call(Share.sharesInviteShare, TestServer.inviteRequest("one", bobsMail, "2"))
+  bob.accept("one")
+  revoke(3)
+  Test.assertEqual(Some(("one", True)), next(news, gone))
+  _ = ann.who.call(Share.sharesInviteShare, TestServer.inviteRequest("one", bobsMail, "3"))
+  _ = ann.who.call(Entry.entriesDeleteEntry, Entry.DeleteEntryRequest(entryId = EntryId("one")))
+  Test.assertEqual(Some(("one", True)), next(news, gone))
+  ann.create("two", TestServer.text("sealed"))
+  ann.invite("two", bobsMail)
+  _ = ann.who.call(Account.accountsDeleteAccount, Account.DeleteAccountRequest)
+  Test.assertEqual(Some(("two", True)), next(news, gone))
+}
+
+theDigitsTravelBothWays[Test, Go, Async]() {
+  with (ann, bob) = two()
+  opening = Bytes.fromArray(Array.repeat(0x40, 32))
+  answer = Bytes.fromArray(Array.repeat(0x60, 32))
+  _ = ann.who.call(
+    Share.sharesInviteShare,
+    Share.InviteShareRequest(
+      ...TestServer.inviteRequest("one", bobsMail, "digits"),
+      shareCommitment = TestServer.commitmentOf(opening)
+    )
+  )
+  with annsNews = watching(ann.who)
+  with bobsNews = watching(bob.who)
+  annsNews.one()
+  bobsNews.one()
+  _ = bob.who.call(
+    Share.sharesAnswerInvitation,
+    Share.AnswerInvitationRequest(entryId = EntryId("one"), shareAnswer = answer)
+  )
+  Test.assertEqual(
+    Some([answer]),
+    next(annsNews, (change) -> match change {
+      ChangeSharesWritten(sharesWritten = shares) ->
+        Some(shares.recipients.map((one) -> one.shareAnswer)),
+      else -> None
+    })
+  )
+  _ = ann.who.call(
+    Share.sharesRevealShare,
+    Share.RevealShareRequest(entryId = EntryId("one"), email = bobsMail, shareOpening = opening)
+  )
+  Test.assertEqual(
+    Some(Some(opening)),
+    next(bobsNews, (change) -> match change {
+      ChangeInvitationWaiting(invitationWaiting = waiting) ->
+        Some(waiting.invitation.map((one) -> one.shareOpening)),
+      else -> None
+    })
+  )
+}
+
+aCutOffSendsTheNewKeyMaterial[Test, Go, Async]() {
+  with (ann, _) = two()
+  phone = ann.letIn(annsMail, "the phone")
+  with news = watching(ann.who)
+  news.one()
+  material = Wire.SealedKeyMaterial(
+    deviceId = ann.device,
+    sealedKeyMaterial = TestServer.box("sealed to the first"),
+    vouch = TestServer.text("a vouch")
+  )
+  request = Joining.CutOffDeviceRequest(
+    ...TestServer.cutOffRequest(annsMail, phone),
+    keyMaterial = [material],
+    entries = [
+      Wire.ResealedEntry(
+        entryId = EntryId("one"),
+        version = 2,
+        sealedContent = TestServer.text("afresh"),
+        entryKeys = [],
+        linkKeys = []
+      )
+    ]
+  )
+  _ = ann.who.call(Joining.devicesCutOffDevice, request)
+  Test.assertEqual(
+    Some([annsMail]),
+    next(news, (change) -> match change {
+      ChangeDevicesWritten(devicesWritten = devices) ->
+        Some(devices.devices.map((one) -> one.name)),
+      else -> None
+    })
+  )
+  Test.assertEqual(
+    Some([material]),
+    next(news, (change) -> match change {
+      ChangeKeyMaterialWritten(keyMaterialWritten = keys) -> Some(keys.keyMaterial),
+      else -> None
+    })
+  )
+}
+
+aRemovedDeviceIsToldOnItsStream[Test, Go, Async]() {
+  with (ann, _) = two()
+  with news = watching(ann.who)
+  news.one()
+  _ = ann.who.call(Joining.devicesSignOut, Joining.SignOutRequest)
+  Test.assertEqual(Some(Unauthenticated), news.ending())
+}
+
+/// Whoever does not take its news is let go, and nobody waits for it.
+aSlowListenerHoldsNobodyUp[Test, Async]() {
+  Hub<String, Int> nobody = Empty.empty()
+  (taken, after) = runState(nobody, () -> Hub.listening("news", (slow) -> {
+    Array.range(0, Hub.room + 1).forEach((number) -> Hub.tell("news", number))
+    Task.scope(() -> {
+      (_, count) = runState(0, () -> slow.forEach((_) -> State.update((Int before) -> before + 1)))
+      count
+    })
+  }))
+  Test.assertEqual(Hub.room, taken)
+  Test.assert(after.listeners.isEmpty())
+}
+
+// Two accounts, of which the first has an entry.
+a two[Go, Async, r](a fn[Trying, r]((SignedUp, SignedUp)) action) {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  bob = server.signUp(bobsMail)
+  ann.create("one", TestServer.text("sealed"))
+  action((ann, bob))
+}
+
+a watching[Trying, r](Who who, a fn[Trying, r](Heard<WatchResponse>) action) {
+  who.following(Contract.syncWatch, Contract.WatchRequest, action)
+}
+
+Option<a> next[Async](Heard<WatchResponse> news, Option<a> fn(Change) pick) {
+  news.awaiting((answer) -> answer.change.flatMap(pick))
+}
+
+Option<(String, Bool)> written(Change change) {
+  match change {
+    ChangeEntryWritten(entryWritten = written) ->
+      written.entry.map((entry) -> (entry.entryId, entry.shared)),
+    else -> None
+  }
+}
+
+Option<(String, Bool)> gone(Change change) {
+  match change {
+    ChangeEntryGone(entryGone = gone) -> Some((gone.entryId.toText(), gone.shared)),
+    else -> None
+  }
+}
+
+Option<String> invited(Change change) {
+  match change {
+    ChangeInvitationWaiting(invitationWaiting = waiting) ->
+      waiting.invitation.map((one) -> one.entryId.toText()),
+    else -> None
+  }
+}
+
+Option<String> asker(Change change) {
+  match change {
+    ChangeJoinWaiting(joinWaiting = waiting) ->
+      waiting.joinRequest.flatMap((one) -> one.device).map((device) -> device.name),
+    else -> None
+  }
+}
+
+Option<Array<(String, Bool)>> sharedWith(Change change) {
+  match change {
+    ChangeSharesWritten(sharesWritten = shares) ->
+      Some(shares.recipients.map((one) -> (one.email.toText(), one.accepted))),
+    else -> None
+  }
+}

@@ -1,0 +1,70 @@
+import Address (Address)
+import Lib.Flags (Stopped)
+import Options (Database, Request, Serving)
+import Registration (Registration)
+import Std.Array
+import Std.Set
+import Std.String
+
+theUsualServerIsReachedFromItsOwnMachineAlone[Test]() {
+  match read("serve --database /a.db --open-registration") {
+    Ok(Serve(serving)) -> {
+      Test.assertEqual("127.0.0.1:8443", "${serving.endpoint}")
+      Test.assertEqual(Database(path = "/a.db", isThere = False), serving.database)
+      Test.assertEqual((False, OpenToAll), (serving.isBehindProxy, serving.registration))
+      Test.assertEqual(None, serving.page)
+    },
+    else -> Test.assert(False)
+  }
+}
+
+everyOptionIsHeard[Test]() {
+  words =
+    "serve --host 0.0.0.0 --port 9000 --behind-proxy --database /a.db --existing-database " ++
+    "--allow-address Ann@example.org --allow-address bob@example.org --page /page"
+  match read(words) {
+    Ok(Serve(serving)) -> {
+      Test.assertEqual("0.0.0.0:9000", "${serving.endpoint}")
+      Test.assertEqual(Database(path = "/a.db", isThere = True), serving.database)
+      listed = ["ann@example.org", "bob@example.org"].filterMap(Textual.parse)
+      Test.assertEqual(
+        (True, OnlyListed(Set.fromArray(listed))),
+        (serving.isBehindProxy, serving.registration)
+      )
+      Test.assertEqual(Some("/page"), serving.page)
+    },
+    else -> Test.assert(False)
+  }
+}
+
+whoMayRegisterHasToBeSaidInOneWay[Test]() {
+  Test.assert(isMisused("serve --database /a.db"))
+  Test.assert(
+    isMisused("serve --database /a.db --open-registration --allow-address ann@example.org")
+  )
+  Test.assert(isMisused("serve --open-registration"))
+  Test.assert(isMisused("serve --database /a.db --allow-address ann"))
+}
+
+theAccountsAreListedAndRemoved[Test]() {
+  database = Database(path = "/a.db", isThere = True)
+  Test.assertEqual(Ok(List(database)), read("accounts --database /a.db list"))
+  match read("accounts --database /a.db remove Ann@example.org") {
+    Ok(Remove(from, address)) ->
+      Test.assertEqual((database, "ann@example.org"), (from, address.format())),
+    else -> Test.assert(False)
+  }
+  Test.assert(isMisused("accounts --database /a.db remove"))
+  Test.assert(isMisused("accounts list"))
+}
+
+Result<Stopped, Request> read(String words) {
+  try(() -> Options.commandLine.parse(words.split(" ")))
+}
+
+Bool isMisused(String words) {
+  match read(words) {
+    Err(Misused(_)) -> True,
+    else -> False
+  }
+}

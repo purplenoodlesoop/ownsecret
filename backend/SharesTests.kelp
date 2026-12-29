@@ -1,0 +1,389 @@
+import Contacts
+import Ids (EntryId)
+import Lib.Rpc (Status)
+import Ownsecret.V1.Account as Account
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Entry as Entry
+import Ownsecret.V1.Share as Contract
+import Registration (Registration)
+import Rows
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Time
+import TestServer (Server, SignedUp, Trying, Who)
+
+String annsMail = "ann@example.org"
+
+String bobsMail = "bob@example.org"
+
+anInvitationWaitsAndCarriesNothingOfTheEntry[Test, Go, Async]() {
+  with (ann, bob) = two()
+  ann.invite("one", "BOB@Example.org")
+  // However long it takes.
+  TestServer.later(Time.hours(24 * 365))
+  Entry.ListEntriesResponse(entries, invitations, ...) = bob.who.list()
+  Test.assertEqual([], entries)
+  Test.assertEqual(
+    [("one", annsMail, TestServer.box("the entry's name, sealed to BOB@Example.org"))],
+    invitations.map((one) -> (one.entryId.toText(), one.fromEmail.format(), one.sealedName))
+  )
+  Test.assertEqual([(bobsMail, False)], ann.recipients("one"))
+}
+
+acceptingPutsTheEntryInTheList[Test, Go, Async]() {
+  with (ann, bob) = two()
+  ann.invite("one", bobsMail)
+  bob.accept("one")
+  Entry.ListEntriesResponse(entries, invitations, ...) = bob.who.list()
+  Test.assertEqual([], invitations)
+  Test.assertEqual(
+    [("one", True, TestServer.box("the entry's key, sealed to ${bobsMail}"))],
+    entries.map((one) -> (one.entryId, one.shared, one.sealedEntryKey))
+  )
+  Test.assertEqual([(bobsMail, True)], ann.recipients("one"))
+}
+
+decliningAndDroppingLeaveNothing[Test, Go, Async]() {
+  with (ann, bob) = two()
+  ann.invite("one", bobsMail)
+  Test.assertEqual(None, dropping(bob))
+  Test.assertEqual(([], []), had(bob))
+  Test.assertEqual([], ann.recipients("one"))
+  Test.assertEqual(None, inviting(ann, bobsMail, "again"))
+  bob.accept("one")
+  Test.assertEqual(None, dropping(bob))
+  Test.assertEqual(([], []), had(bob))
+  Test.assertEqual([], ann.recipients("one"))
+  Test.assertEqual((["one"], []), had(ann))
+  Test.assertEqual(Some(NotFound), dropping(bob))
+}
+
+anInvitationIsRefusedFiveWays[Test, Go, Async]() {
+  with (ann, bob) = two()
+  Test.assertEqual(Some(NotFound), inviting(ann, "nobody@example.org", "a"))
+  Test.assertEqual(Some(FailedPrecondition), inviting(ann, annsMail, "b"))
+  Test.assertEqual(None, inviting(ann, bobsMail, "c"))
+  Test.assertEqual(Some(AlreadyExists), inviting(ann, bobsMail, "d"))
+  bob.accept("one")
+  Test.assertEqual(Some(AlreadyExists), inviting(ann, bobsMail, "e"))
+  Test.assertEqual([(bobsMail, True)], ann.recipients("one"))
+  // Another entry under the same id, as an import makes it.
+  cat = ann.who.server.signUp("cat@example.org")
+  cat.create("one", TestServer.text("cat's"))
+  Test.assertEqual(Some(AlreadyExists), inviting(cat, bobsMail, "f"))
+}
+
+/// The answer was lost, and the device sends the same again.
+anInvitationSentTwiceIsOne[Test, Go, Async]() {
+  with (ann, bob) = two()
+  Test.assertEqual(None, inviting(ann, bobsMail, "a"))
+  Test.assertEqual(None, inviting(ann, bobsMail, "a"))
+  Test.assertEqual(([], ["one"]), had(bob))
+}
+
+/// Whoever takes an invitation back and invites again at once must not hear that it is done when
+/// nothing was.
+invitingAgainAtOnceInvitesOrSaysThatItDoesNot[Test, Go, Async]() {
+  with (ann, bob) = two()
+  request = TestServer.inviteRequest("one", bobsMail, "the-same-key")
+  invite = (Contract.InviteShareRequest asked) ->
+    TestServer.refusal(() -> ann.who.call(Contract.sharesInviteShare, asked))
+  Test.assertEqual(None, invite(request))
+  Test.assertEqual(None, revoking(ann, 2, "sealed afresh"))
+  // The very same request may be a late one, with a key that is not the entry's any more.
+  Test.assertEqual(Some(FailedPrecondition), invite(request))
+  Test.assertEqual(([], []), had(bob))
+  // Another press, under the same key, is another invitation.
+  again = Contract.InviteShareRequest(...request, sealedEntryKey = TestServer.box("afresh"))
+  Test.assertEqual(None, invite(again))
+  Test.assertEqual(([], ["one"]), had(bob))
+  Test.assertEqual(None, dropping(bob))
+  Test.assertEqual(None, inviting(ann, bobsMail, "a-key-of-its-own"))
+  Test.assertEqual(([], ["one"]), had(bob))
+}
+
+whoeverHasAnEntryMayOnlyRead[Test, Go, Async]() {
+  with (ann, bob) = two()
+  ann.invite("one", bobsMail)
+  bob.accept("one")
+  asBob = [
+    TestServer.refusal(() -> bob.who.call(
+      Entry.entriesUpdateEntry,
+      TestServer.updateRequest("one", TestServer.text("theirs"), 2)
+    )),
+    TestServer.refusal(() ->
+      bob.who.call(Entry.entriesDeleteEntry, Entry.DeleteEntryRequest(entryId = EntryId("one")))
+    ),
+    inviting(bob, annsMail, "back"),
+    TestServer.refusal(() -> bob.sharing("one"))
+  ]
+  Test.assertEqual(Array.repeat(Some(NotFound), 4), asBob)
+}
+
+aRevocationTakesTheEntryBack[Test, Go, Async]() {
+  with (ann, bob) = two()
+  ann.invite("one", bobsMail)
+  bob.accept("one")
+  Test.assertEqual(None, revoking(ann, 2, "sealed afresh"))
+  Test.assertEqual(([], []), had(bob))
+  Test.assertEqual([], ann.recipients("one"))
+  Test.assertEqual(
+    [(TestServer.text("sealed afresh"), 2, TestServer.kept("ann's new key"))],
+    ann.who.list().entries.map((one) -> (one.sealedContent, one.version, one.sealedEntryKey))
+  )
+  Test.assertEqual(Some(NotFound), revoking(ann, 3, "once more"))
+}
+
+/// Of a revocation made from an older entry nothing happens at all.
+aRevocationMadeFromAnOlderEntryChangesNothing[Test, Go, Async]() {
+  with (ann, bob) = two()
+  ann.invite("one", bobsMail)
+  bob.accept("one")
+  _ = ann.who.call(
+    Entry.entriesUpdateEntry,
+    TestServer.updateRequest("one", TestServer.text("saved meanwhile"), 2)
+  )
+  Test.assertEqual(Some(FailedPrecondition), revoking(ann, 2, "from before"))
+  Test.assertEqual([(bobsMail, True)], ann.recipients("one"))
+  Test.assertEqual(
+    [TestServer.text("saved meanwhile")],
+    bob.who.list().entries.map((one) -> one.sealedContent)
+  )
+}
+
+aDeletedEntryIsGoneForAll[Test, Go, Async]() {
+  with (ann, bob) = two()
+  cat = ann.who.server.signUp("cat@example.org")
+  ann.invite("one", bobsMail)
+  bob.accept("one")
+  ann.invite("one", "cat@example.org")
+  _ = ann.who.call(Entry.entriesDeleteEntry, Entry.DeleteEntryRequest(entryId = EntryId("one")))
+  Test.assertEqual([([], []), ([], [])], [had(bob), had(cat)])
+}
+
+aDeletedAccountTakesItsEntriesAlong[Test, Go, Async]() {
+  with (ann, bob) = two()
+  bob.create("theirs", TestServer.text("sealed"))
+  ann.invite("one", bobsMail)
+  bob.invite("theirs", annsMail)
+  _ = ann.who.call(Account.accountsDeleteAccount, Account.DeleteAccountRequest)
+  Test.assertEqual((["theirs"], []), had(bob))
+  Test.assertEqual([], bob.recipients("theirs"))
+}
+
+/// Somebody who deleted their account and made it again can be invited, with another key and with
+/// digits as the first time.
+anAccountMadeAgainCanBeSharedWith[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  bob = server.signUp(bobsMail)
+  ann.create("one", TestServer.sealed("swordfish"))
+  Test.assertEqual(None, committed(ann, 1))
+  bob.accept("one")
+  _ = bob.who.call(Account.accountsDeleteAccount, Account.DeleteAccountRequest)
+  Test.assertEqual([], ann.recipients("one"))
+  // On another device, with another recovery phrase.
+  request =
+    Account.CreateAccountRequest(...TestServer.signUpRequest("anew@example.org"), email = bobsMail)
+  who = server.device("anew@example.org")
+  made = who.call(Account.accountsCreateAccount, request)
+  anew = SignedUp(account = made.accountId, device = made.deviceId, who)
+  Test.assertEqual(None, committed(ann, 2))
+  Test.assertEqual(None, answering(anew, theAnswer))
+  Test.assertEqual(None, revealing(ann, bobsMail, theOpening))
+  anew.accept("one")
+  Test.assertEqual([(bobsMail, True)], ann.recipients("one"))
+  Test.assertEqual((["one"], []), had(anew))
+  Test.assertEqual(
+    [TestServer.identity("anew@example.org").signingKey],
+    ann.sharing("one").recipients.map((one) -> one.identityKey)
+  )
+}
+
+// The digits
+
+aFirstInvitationCarriesBothIdentitiesAndTheCommitment[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  bob = server.signUp(bobsMail)
+  ann.create("one", TestServer.text("sealed"))
+  short = Contract.InviteShareRequest(
+    ...TestServer.inviteRequest("one", bobsMail, "short"),
+    shareCommitment = TestServer.text("too short")
+  )
+  Test.assertEqual(
+    Some(InvalidArgument),
+    TestServer.refusal(() -> ann.who.call(Contract.sharesInviteShare, short))
+  )
+  Test.assertEqual(None, committed(ann, 1))
+  Test.assertEqual(
+    [
+      (TestServer.identity(annsMail).signingKey, TestServer.commitmentOf(theOpening), Empty.empty())
+    ],
+    bob.who
+      .list().invitations
+      .map((one) -> (one.fromIdentityKey, one.shareCommitment, one.shareOpening))
+  )
+  Test.assertEqual(
+    [(TestServer.identity(bobsMail).signingKey, True, Empty.empty())],
+    ann
+      .sharing("one").recipients
+      .map((one) -> (
+        one.identityKey,
+        Signed.provesAccountKey(one.identityKey, one.accountKey, one.accountKeyProof),
+        one.shareAnswer
+      ))
+  )
+}
+
+onlyTheFirstAnswerCounts[Test, Go, Async]() {
+  with (ann, bob) = two()
+  Test.assertEqual(None, committed(ann, 1))
+  Test.assertEqual(Some(InvalidArgument), answering(bob, TestServer.text("too short")))
+  Test.assertEqual(None, answering(bob, theAnswer))
+  Test.assertEqual(None, answering(bob, filled(0x61)))
+  Test.assertEqual([theAnswer], ann.sharing("one").recipients.map((one) -> one.shareAnswer))
+}
+
+onlyAWaitingInvitationWithACommitmentTakesAnAnswer[Test, Go, Async]() {
+  with (ann, bob) = two()
+  Test.assertEqual(Some(NotFound), answering(bob, theAnswer))
+  ann.invite("one", bobsMail)
+  Test.assertEqual(Some(NotFound), answering(bob, theAnswer))
+  bob.accept("one")
+  Test.assertEqual(Some(NotFound), answering(bob, theAnswer))
+  Test.assertEqual(Some(NotFound), answering(ann, theAnswer))
+}
+
+theCommitmentIsOpenedAfterTheAnswerAndOnlyIfItOpens[Test, Go, Async]() {
+  with (ann, bob) = two()
+  cat = ann.who.server.signUp("cat@example.org")
+  Test.assertEqual(None, committed(ann, 1))
+  Test.assertEqual(Some(FailedPrecondition), revealing(ann, bobsMail, theOpening))
+  Test.assertEqual(None, answering(bob, theAnswer))
+  Test.assertEqual(Some(NotFound), revealing(ann, "cat@example.org", theOpening))
+  Test.assertEqual(Some(NotFound), revealing(cat, bobsMail, theOpening))
+  Test.assertEqual(Some(InvalidArgument), revealing(ann, bobsMail, filled(0x41)))
+  Test.assertEqual(None, revealing(ann, bobsMail, theOpening))
+  Test.assertEqual(None, revealing(ann, bobsMail, theOpening))
+  Test.assertEqual([theOpening], bob.who.list().invitations.map((one) -> one.shareOpening))
+}
+
+// Whom an account knows
+
+contactsFollowOneOnTheOther[Test, Go, Async]() {
+  with (ann, _) = two()
+  Test.assertEqual((0, Empty.empty()), known(ann))
+  told = [(2, "skipping one"), (1, ""), (1, "the first"), (1, "again"), (2, "the second")].map(
+    ((version, sealed)) -> knowing(ann, version, sealed)
+  )
+  Test.assertEqual([Some(Aborted), Some(InvalidArgument), None, Some(Aborted), None], told)
+  Test.assertEqual((2, TestServer.text("the second")), known(ann))
+}
+
+whoWasInvitedIsListedOnce[Test, Go, Async]() {
+  with (ann, bob) = two()
+  _ = ann.who.server.signUp("cat@example.org")
+  _ = ann.who.server.signUp("dan@example.org")
+  ann.create("two", TestServer.text("sealed"))
+  ann.invite("one", "cat@example.org")
+  ann.invite("two", "cat@example.org")
+  ann.invite("one", bobsMail)
+  bob.accept("one")
+  Test.assertEqual([bobsMail, "cat@example.org"], contacts(ann).invitedEmails)
+  Test.assertEqual([], contacts(bob).invitedEmails)
+}
+
+anInvitationAndItsContactsAreWrittenTogether[Test, Go, Async]() {
+  with (ann, _) = two()
+  Test.assertEqual(None, knowing(ann, 1, "the first"))
+  Test.assertEqual(Some(Aborted), committed(ann, 1))
+  Test.assertEqual([], ann.recipients("one"))
+  Test.assertEqual(None, committed(ann, 2))
+  Test.assertEqual((2, TestServer.text("contacts 2")), known(ann))
+  Test.assertEqual([(bobsMail, False)], ann.recipients("one"))
+}
+
+aDeletedAccountKnowsNobody[Test, Go, Async]() {
+  with (ann, _) = two()
+  Test.assertEqual(None, knowing(ann, 1, "remembered"))
+  _ = ann.who.call(Account.accountsDeleteAccount, Account.DeleteAccountRequest)
+  Test.assertEqual(0, Rows.contacts.count())
+}
+
+// Two accounts, of which the first has an entry.
+a two[Go, Async, r](a fn[Trying, r]((SignedUp, SignedUp)) action) {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp(annsMail)
+  bob = server.signUp(bobsMail)
+  ann.create("one", TestServer.sealed("swordfish"))
+  action((ann, bob))
+}
+
+Bytes filled(Byte byte) {
+  Bytes.fromArray(Array.repeat(byte, 32))
+}
+
+Bytes theOpening = filled(0x40)
+
+Bytes theAnswer = filled(0x60)
+
+// The entries that somebody has, and the invitations.
+(Array<String>, Array<String>) had[Trying](SignedUp who) {
+  Entry.ListEntriesResponse(entries, invitations, ...) = who.who.list()
+  (entries.map((one) -> one.entryId), invitations.map((one) -> one.entryId.toText()))
+}
+
+Option<Status> inviting[Trying](SignedUp owner, String email, String key) {
+  request = TestServer.inviteRequest("one", email, key)
+  TestServer.refusal(() -> owner.who.call(Contract.sharesInviteShare, request))
+}
+
+// Invites bob with a commitment, and contacts of this version.
+Option<Status> committed[Trying](SignedUp owner, UInt64 version) {
+  request = Contract.InviteShareRequest(
+    ...TestServer.inviteRequest("one", bobsMail, "with-digits-${version}"),
+    shareCommitment = TestServer.commitmentOf(theOpening),
+    contacts = Some(Wire.SealedContacts(version, sealed = TestServer.text("contacts ${version}")))
+  )
+  TestServer.refusal(() -> owner.who.call(Contract.sharesInviteShare, request))
+}
+
+Option<Status> answering[Trying](SignedUp who, Bytes shareAnswer) {
+  request = Contract.AnswerInvitationRequest(entryId = EntryId("one"), shareAnswer)
+  TestServer.refusal(() -> who.who.call(Contract.sharesAnswerInvitation, request))
+}
+
+Option<Status> revealing[Trying](SignedUp owner, String email, Bytes shareOpening) {
+  request = Contract.RevealShareRequest(entryId = EntryId("one"), email, shareOpening)
+  TestServer.refusal(() -> owner.who.call(Contract.sharesRevealShare, request))
+}
+
+Option<Status> dropping[Trying](SignedUp who) {
+  request = Contract.DropShareRequest(entryId = EntryId("one"))
+  TestServer.refusal(() -> who.who.call(Contract.sharesDropShare, request))
+}
+
+Option<Status> revoking[Trying](SignedUp owner, UInt64 version, String content) {
+  request = Contract.RevokeShareRequest(
+    ...TestServer.revokeRequest("one", bobsMail, version, TestServer.text(content)),
+    entryKeys = [TestServer.ownKey(annsMail, "ann's new key")]
+  )
+  TestServer.refusal(() -> owner.who.call(Contract.sharesRevokeShare, request))
+}
+
+Contract.GetContactsResponse contacts[Trying](SignedUp who) {
+  who.who.call(Contract.sharesGetContacts, Contract.GetContactsRequest)
+}
+
+(UInt64, Bytes) known[Trying](SignedUp who) {
+  held = contacts(who).contacts
+  (held.map((one) -> one.version).getOr(99), held.map((one) -> one.sealed).getOr(Empty.empty()))
+}
+
+Option<Status> knowing[Trying](SignedUp who, UInt64 version, String sealed) {
+  written = Wire.SealedContacts(version, sealed = TestServer.text(sealed))
+  request = Contract.WriteContactsRequest(contacts = Some(written))
+  TestServer.refusal(() -> who.who.call(Contract.sharesWriteContacts, request))
+}

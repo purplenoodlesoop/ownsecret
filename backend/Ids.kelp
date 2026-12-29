@@ -1,0 +1,96 @@
+/// The names of what the server keeps. The server makes up those of accounts, devices and join
+/// requests; a device makes up those of entries and links.
+
+import Lib.Hex
+import Lib.Key
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (LikeItsText)
+import Refusals
+import Std.Array
+import Std.Char
+import Std.String
+
+type AccountId(String)
+
+type DeviceId(String)
+
+type JoinId(String)
+
+type EntryId(String)
+
+type LinkId(String)
+
+/// A new name, which nobody can guess.
+String fresh[Go]() {
+  Hex.encode(Key.random().toBytes().expose()).slice(0, 32)
+}
+
+/// Refuses a name of a caller's own making that is empty, long or holds a space.
+/// `what` is what the refusal calls it.
+plain[Fail<RpcError>](String name, String what) {
+  if name == "" { fail(Refusals.invalid("${what} is not empty.")) }
+  if name.length() > _longest {
+    fail(Refusals.invalid("${what} is at most ${_longest} characters."))
+  }
+  if name.toArray().any((letter) -> letter.isSpace() || _isControl(letter)) {
+    fail(Refusals.invalid("${what} holds no space and no control character."))
+  }
+}
+
+checkEntry[Fail<RpcError>](EntryId entry) {
+  EntryId(name) = entry
+  plain(name, "An entry key")
+}
+
+checkLink[Fail<RpcError>](LinkId link) {
+  LinkId(name) = link
+  plain(name, "A link id")
+}
+
+Int _longest = 128
+
+Bool _isControl(Char letter) {
+  letter < ' ' || letter >= '\u{7f}' && letter < '\u{a0}'
+}
+
+instance Textual<AccountId> {
+  parse(text) { Some(AccountId(text)) },
+  toText(id) {
+    AccountId(name) = id
+    name
+  }
+}
+
+instance Textual<DeviceId> {
+  parse(text) { Some(DeviceId(text)) },
+  toText(id) {
+    DeviceId(name) = id
+    name
+  }
+}
+
+instance Textual<JoinId> {
+  parse(text) { Some(JoinId(text)) },
+  toText(id) {
+    JoinId(name) = id
+    name
+  }
+}
+
+instance Textual<EntryId> {
+  parse(text) { Some(EntryId(text)) },
+  toText(id) {
+    EntryId(name) = id
+    name
+  }
+}
+
+instance LikeItsText<LinkId> {}
+
+instance Textual<LinkId> {
+  parse(text) { Some(LinkId(text)) },
+  toText(id) {
+    LinkId(name) = id
+    name
+  }
+}

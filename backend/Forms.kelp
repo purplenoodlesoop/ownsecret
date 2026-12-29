@@ -1,0 +1,45 @@
+/// The two forms of keys. In the present one everything is sealed with X25519 and ML-KEM-768 together,
+/// and signed with Ed25519 and ML-DSA-65 together. In the former one it was X25519 and Ed25519 alone,
+/// which accounts from before have until they move. SPEC.md has both byte by byte.
+
+import Lib.MlKem
+import Std.Bytes (Bytes)
+
+/// What the server says it takes.
+UInt32 newest = 2
+
+Int _classicalKey = 32
+
+Int _sealingKey = _classicalKey + 1184
+
+/// Whether something can be sealed to this key in the present form.
+Bool isSealingKey(Bytes key) {
+  key.length() == _sealingKey && MlKem.parse(key.slice(_classicalKey, key.length())) != None
+}
+
+/// Whether this is a sealing key of the former form: whatever has not the length of a present one.
+Bool isFormerKey(Bytes key) {
+  key.length() != _sealingKey
+}
+
+/// Whether this is an identity key of the former form, Ed25519 alone.
+Bool isFormerIdentity(Bytes key) {
+  key.length() == _classicalKey
+}
+
+/// Whether this looks like something sealed in the present form. The server cannot know more.
+Bool isSealed(Bytes sealed) {
+  sealed.length() > 1161 && sealed.get(0) == Some(2)
+}
+
+/// Whether this looks like something that an account keeps for itself: the key of an entry, or the
+/// secret of a link.
+Bool isKept(Bytes kept) {
+  [73, 74].contains(kept.length()) && kept.get(0) == Some(3)
+}
+
+/// The two halves of an identity key: Ed25519, and ML-DSA-65 when it has one.
+(Bytes, Option<Bytes>) halves(Bytes identityKey) {
+  second = identityKey.slice(_classicalKey, identityKey.length())
+  (identityKey.slice(0, _classicalKey), if second.isEmpty() { None } else { Some(second) })
+}

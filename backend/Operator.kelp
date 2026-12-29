@@ -1,0 +1,46 @@
+/// What whoever runs the server can do with its accounts: see the addresses, and remove one.
+
+import Accounts
+import Address (Address)
+import Deletion
+import Lib.Sqlite (Stored)
+import Moment (Moment)
+import Std.Array
+import Std.Log (Log)
+import Std.String
+
+/// Where the answers go and the question is asked.
+effect Terminal {
+  say(String line),
+  /// `None` when nobody answers.
+  Option<String> ask(String question)
+}
+
+type Removal = Removed | Declined | NoSuchAddress
+
+list[Stored, Terminal]() {
+  Accounts.addresses().forEach((address) -> Terminal.say(address.format()))
+}
+
+/// Removes the account with this address, as its owner would, once that is confirmed.
+Removal remove[Stored, Terminal, Log](Address address, Moment now) {
+  name = address.format()
+  match Accounts.at(address) {
+    None -> {
+      Terminal.say("No account holds ${name}.")
+      NoSuchAddress
+    },
+    Some(account) -> {
+      answer = Terminal.ask("Remove ${name} and everything it holds? [y/N] ")
+      if ["y", "yes"].contains(answer.getOr("").trim().toLower()) {
+        _ = Sqlite.transaction(() -> Deletion.run(account.accountId, now))
+        Log.info("account-removed", [("address", name)])
+        Terminal.say("Removed ${name}.")
+        Removed
+      } else {
+        Terminal.say("Nothing was removed.")
+        Declined
+      }
+    }
+  }
+}

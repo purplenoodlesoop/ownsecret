@@ -1,0 +1,28 @@
+CREATE TABLE kept_lists (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1)
+);
+
+CREATE TABLE kept_entries (
+  position INTEGER NOT NULL PRIMARY KEY,
+  sealed BLOB NOT NULL
+);
+
+CREATE TABLE kept_invitations (
+  position INTEGER NOT NULL PRIMARY KEY,
+  sealed BLOB NOT NULL
+);
+
+listKept: SELECT COUNT(*) > 0 FROM kept_lists;
+sealedEntries: SELECT sealed FROM kept_entries ORDER BY position;
+sealedInvitations: SELECT sealed FROM kept_invitations ORDER BY position;
+
+markKept: INSERT OR REPLACE INTO kept_lists (id) VALUES (1);
+keepEntry: INSERT OR REPLACE INTO kept_entries (position, sealed) VALUES (:position, :sealed);
+keepInvitation: INSERT OR REPLACE INTO kept_invitations (position, sealed) VALUES (:position, :sealed);
+
+forgetLists: DELETE FROM kept_lists;
+forgetEntries: DELETE FROM kept_entries;
+forgetInvitations: DELETE FROM kept_invitations;
+
+forgetEntriesFrom: DELETE FROM kept_entries WHERE position >= :count;
+forgetInvitationsFrom: DELETE FROM kept_invitations WHERE position >= :count;

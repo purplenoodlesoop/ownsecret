@@ -1,0 +1,159 @@
+// A database that an earlier server made, with three made-up accounts: recorded/earlier.sql. Its devices go on as if nothing had happened.
+
+import Ids (AccountId, DeviceId, EntryId, LinkId)
+import Lib.Rpc (Status)
+import Ownsecret.V1.Account as Account
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Device as Joining
+import Ownsecret.V1.Entry as Entry
+import Ownsecret.V1.Link as Link
+import Ownsecret.V1.Share as Share
+import Registration (Registration)
+import Rows
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.File
+import Std.Process
+import TestServer (Server, SignedUp, Trying, Who)
+
+String annsMail = "ann@example.org"
+
+String bobsMail = "bob@example.org"
+
+String catsMail = "cat@example.org"
+
+everyDeviceIsKnown[Test, Go, Async]() {
+  with server = taken()
+  names = [annsMail, bobsMail, catsMail, "tablet", "phone"]
+  Test.assertEqual(names.map((_) -> None), names.map((name) -> server.device(name).standing()))
+  // One that asked to join and was not let in.
+  Test.assertEqual(Some(PermissionDenied), server.device("laptop").standing())
+  Test.assertEqual([annsMail, "tablet"], devices(server.device("tablet")))
+}
+
+everythingIsThere[Test, Go, Async]() {
+  with server = taken()
+  Entry.ListEntriesResponse(entries, invitations, sealedKeyMaterial) =
+    server.device("tablet").list()
+  Test.assertEqual(
+    [("bank", 1, False), ("photo", 1, False), ("wifi", 2, False)],
+    entries.map((one) -> (one.entryId, one.version, one.shared))
+  )
+  Test.assertEqual(
+    [Some(TestServer.sealed("hunter3"))],
+    [entries.get(2).map((one) -> one.sealedContent)]
+  )
+  Test.assertEqual(Some(1024), entries.get(1).map((one) -> one.sealedContent.length()))
+  Test.assertEqual(
+    [("mail", bobsMail, TestServer.text("name of mail"))],
+    invitations.map((one) -> (one.entryId.toText(), one.fromEmail.toText(), one.sealedName))
+  )
+  Test.assertEqual(TestServer.text("sealed to tablet"), sealedKeyMaterial)
+  Test.assertEqual(
+    [("mail", False), ("bank", True)],
+    server.device("phone").list().entries.map((one) -> (one.entryId, one.shared))
+  )
+  ann = signedUp(server, annsMail)
+  Test.assertEqual([(bobsMail, True), (catsMail, False)], ann.recipients("bank"))
+  Test.assertEqual(["link-a"], ann.sharing("bank").links.map((one) -> one.linkId))
+  Share.GetContactsResponse(contacts, invitedEmails) =
+    ann.who.call(Share.sharesGetContacts, Share.GetContactsRequest)
+  Test.assertEqual(
+    (
+      Some(Wire.SealedContacts(version = 1, sealed = TestServer.text("ann knows bob"))),
+      [bobsMail, catsMail]
+    ),
+    (contacts, invitedEmails)
+  )
+  proof = ann.who.call(Account.accountsGetAccountKeyProof, Account.GetAccountKeyProofRequest)
+  Test.assertEqual(
+    formerProof(annsMail, TestServer.text("account-${annsMail}")),
+    proof.accountKeyProof
+  )
+}
+
+everythingGoesOn[Test, Go, Async]() {
+  with server = taken()
+  ann = signedUp(server, annsMail)
+  _ = ann.who.call(
+    Entry.entriesUpdateEntry,
+    TestServer.updateRequest("bank", TestServer.text("saved now"), 2)
+  )
+  Test.assertEqual(
+    [("bank", TestServer.text("saved now"))],
+    server
+      .device(bobsMail)
+      .list().entries
+      .filter((one) -> one.shared)
+      .map((one) -> (one.entryId, one.sealedContent))
+  )
+  opened = server.nobody().call(Link.linksOpenLink, Link.OpenLinkRequest(linkId = LinkId("link-a")))
+  Test.assertEqual(
+    (EntryId("bank"), TestServer.text("bank sealed to link-a"), 2),
+    (opened.entryId, opened.sealedEntryKey, opened.version)
+  )
+  signedUp(server, catsMail).accept("bank")
+  ann.create("new", TestServer.text("new"))
+  tablet = Rows.devices.where((row) -> row.name.is("tablet")).first().map((row) -> row.deviceId)
+  _ = ann.who.call(
+    Joining.devicesCutOffDevice,
+    TestServer.formerCutOffRequest(tablet.getOr(DeviceId("")))
+  )
+  Test.assertEqual(Some(Unauthenticated), server.device("tablet").standing())
+  _ = ann.who.call(Account.accountsDeleteAccount, Account.DeleteAccountRequest)
+  Test.assertEqual(["mail"], server.device(bobsMail).list().entries.map((one) -> one.entryId))
+}
+
+/// The columns and what is in them are as they were, so that the earlier server could go on too.
+openingItChangesNothingOfWhatIsThere[Test, Go, Async]() {
+  with path = copied()
+  dump = () -> TestServer.files(() -> File.readBytes(path))
+  TestServer.runningOn(path, OpenToAll, (_) -> ())
+  once = dump()
+  TestServer.runningOn(path, OpenToAll, (_) -> ())
+  Test.assertEqual(once, dump())
+}
+
+/// An account from before that never proved its key does so when its phrase is given.
+anAccountProvesItsKeyLater[Test, Go, Async]() {
+  with server = taken()
+  cat = server.device(catsMail)
+  prove = (Bytes accountKeyProof) -> TestServer.refusal(() ->
+    cat.call(Account.accountsProveAccountKey, Account.ProveAccountKeyRequest(accountKeyProof))
+  )
+  key = TestServer.text("account-${catsMail}")
+  Test.assertEqual(Some(InvalidArgument), prove(formerProof(bobsMail, key)))
+  own = formerProof(catsMail, key)
+  Test.assertEqual(None, prove(own))
+  held = cat.call(Account.accountsGetAccountKeyProof, Account.GetAccountKeyProofRequest)
+  Test.assertEqual(own, held.accountKeyProof)
+}
+
+/// With the Ed25519 key alone.
+Bytes formerProof(String email, Bytes key) {
+  phrase = TestServer.phraseOf(email)
+  signed = Signed.accountKeyProof(TestServer.publicOf(phrase), key)
+  TestServer.keyOf(phrase).sign(signed)
+}
+
+// A server with a copy of that database.
+a taken[Go, Async, r](a fn[Trying, r](Server) action) {
+  with path = copied()
+  TestServer.runningOn(path, OpenToAll, action)
+}
+
+a copied[Go, Async, r](a fn[r](String) action) {
+  with path = TestServer.inAFile()
+  recorded = "${Process.variable("KELP_TEST_FILES").getOr("")}/earlier.db"
+  TestServer.files(() -> File.writeBytes(path, File.readBytes(recorded)))
+  action(path)
+}
+
+SignedUp signedUp(Server server, String email) {
+  SignedUp(account = AccountId(""), device = DeviceId(""), who = server.device(email))
+}
+
+Array<String> devices[Trying](Who who) {
+  who.call(Joining.devicesListDevices, Joining.ListDevicesRequest).devices.map((one) -> one.name)
+}

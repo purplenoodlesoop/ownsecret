@@ -1,0 +1,108 @@
+/// Links to an entry. Whoever has one opens the entry with no account. What opens it is in the part of
+/// the link that no browser sends.
+
+import Accounts
+import Entries
+import Holders
+import Ids (AccountId, EntryId, LinkId)
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (Condition, Stored)
+import Moment (Moment)
+import Ownsecret.V1.Common as Wire
+import Ownsecret.V1.Link (MakeLinkRequest, OpenLinkResponse, RevokeLinkRequest)
+import Refusals
+import Rows (Link)
+import Std.Array
+import Std.Bytes
+import Std.Set
+import Std.UInt64
+import Told (Told)
+
+/// The same link made again is the link that is there.
+(Wire.Link, Array<Told>) make[Stored, Fail<RpcError>](
+  AccountId owner,
+  MakeLinkRequest request,
+  Moment now
+) {
+  if request.sealedEntryKey.isEmpty() {
+    fail(Refusals.invalid("A link carries the entry's key sealed to it."))
+  }
+  if request.sealedSecret.isEmpty() {
+    fail(Refusals.invalid("A link carries its secret sealed to the account's key."))
+  }
+  _ = Entries.ofOwner(owner, request.entryId)
+  match Rows.links.get(request.linkId) {
+    Some(there) -> {
+      if !_isOf(there, owner, request.entryId) { fail(Refusals.linkTaken) }
+      (Holders.shown(there), [])
+    },
+    None -> {
+      Accounts.checkSealedFor(owner, [request.sealedEntryKey])
+      Accounts.checkKeptBy(owner, [request.sealedSecret])
+      link = Link(
+        ownerId = owner,
+        entryId = request.entryId,
+        linkId = request.linkId,
+        sealedEntryKey = request.sealedEntryKey,
+        sealedSecret = request.sealedSecret,
+        madeAt = now
+      )
+      Rows.links.insert(link)
+      (Holders.shown(link), [Holders.written(owner, request.entryId)])
+    }
+  }
+}
+
+/// Ends a link. The entry is sealed with a new key, which the link does not get.
+Array<Told> revoke[Stored, Fail<RpcError>](AccountId owner, RevokeLinkRequest request, Moment now) {
+  before = Entries.ofOwner(owner, request.entryId)
+  if !Rows.links.get(request.linkId).any((link) -> _isOf(link, owner, request.entryId)) {
+    fail(Refusals.noSuchLink)
+  }
+  _ = Rows.links.at(request.linkId).delete()
+  entry = Entries.rewrite(
+    before,
+    Wire.ResealedEntry(
+      entryId = request.entryId,
+      version = request.version,
+      sealedContent = request.sealedContent,
+      entryKeys = request.entryKeys,
+      linkKeys = request.linkKeys
+    ),
+    now
+  )
+  [Holders.written(owner, request.entryId)] ++
+    Entries.written(entry) ++
+    Entries.invitationsRefreshed(entry)
+}
+
+/// The entry as it is now, for whoever has the link.
+OpenLinkResponse open[Stored, Fail<RpcError>](LinkId id) {
+  link = Rows.links.get(id).orFail(Refusals.opensNothing)
+  entry = Rows.entries.get((link.ownerId, link.entryId)).orFail(Refusals.opensNothing)
+  OpenLinkResponse(
+    entryId = entry.entryId,
+    ownerAccountId = entry.ownerId,
+    version = UInt64.fromInt(entry.version).getOr(0),
+    sealedContent = entry.sealedContent,
+    sealedEntryKey = link.sealedEntryKey
+  )
+}
+
+/// Seals the secrets of links to another key of the account. One without a secret is one that the
+/// device could not open, and stays.
+Array<Told> reseal[Stored](AccountId owner, Array<Wire.Link> resealed) {
+  entries = resealed
+    .filter((one) -> !one.sealedSecret.isEmpty())
+    .filterMap((one) -> {
+      own =
+        Rows.links.where((row) -> All([row.linkId.is(LinkId(one.linkId)), row.ownerId.is(owner)]))
+      _ = own.change((row) -> [row.sealedSecret.set(one.sealedSecret)])
+      own.pick((row) -> row.entryId).first()
+    })
+  Set.fromArray(entries).toArray().map((entry) -> Holders.written(owner, entry))
+}
+
+Bool _isOf(Link link, AccountId owner, EntryId entry) {
+  link.ownerId == owner && link.entryId == entry
+}

@@ -1,0 +1,147 @@
+// How often a caller may ask, over the wire.
+
+import Callers (Settings)
+import Lib.Rpc (Status)
+import Ownsecret.V1.Account as Account
+import Ownsecret.V1.Device as Joining
+import Ownsecret.V1.Share as Share
+import Ownsecret.V1.Sync
+import Pace
+import Registration (Registration)
+import Rows
+import Std.Array
+import Std.Task
+import Std.Time
+import TestServer (Server, SignedUp, Trying, Who)
+
+oneCallerIsCountedAndNobodyElse[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  often = Pace.fromOneCaller.inAMinute
+  flooding = server.nobody().callingFrom("198.51.100.7")
+  Test.assertEqual(
+    Array.repeat(None, often),
+    Array.range(0, often).map((number) -> checking(flooding, someone(number)))
+  )
+  Test.assertEqual(Some(ResourceExhausted), checking(flooding, someone(often)))
+  Test.assertEqual(None, checking(server.nobody().callingFrom("198.51.100.8"), "ann@example.org"))
+  // What the caller itself writes before the one in front of the server adds to it means nothing.
+  posing = server.nobody().callingFrom("203.0.113.5, 198.51.100.7")
+  Test.assertEqual(Some(ResourceExhausted), checking(posing, "ann@example.org"))
+}
+
+/// With nothing in front of the server, a caller cannot name itself.
+aCallerOnItsOwnIsCountedByItsConnection[Test, Go, Async]() {
+  settings = Settings(...TestServer.settings(OpenToAll), isBehindProxy = False)
+  with server = TestServer.runningWith(settings, None)
+  often = Pace.fromOneCaller.inAMinute
+  told = Array.range(0, often + 1).map((number) ->
+    checking(server.nobody().callingFrom("198.51.100.${number}"), someone(number))
+  )
+  Test.assertEqual(Array.repeat(None, often) ++ [Some(ResourceExhausted)], told)
+}
+
+oneAddressIsCountedWhoeverAsks[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  often = Pace.forOneNamed.inAMinute
+  ask = (Int number) ->
+    checking(server.nobody().callingFrom("198.51.100.${number}"), "ann@example.org")
+  Test.assertEqual(Array.repeat(None, often), Array.range(0, often).map(ask))
+  Test.assertEqual(Some(ResourceExhausted), ask(often))
+  TestServer.later(Time.minutes(1))
+  Test.assertEqual(None, ask(often))
+}
+
+everyOpenCallIsCounted[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  named = Pace.forOneNamed.inAMinute
+  last = (Int times, Option<Status> fn[Trying](Int) ask) -> {
+    Array.range(0, times).forEach((number) -> { _ = ask(number) })
+    ask(times)
+  }
+  signingUp = last(named, (number) -> TestServer.refusal(() ->
+    server
+      .device("bob@example.org")
+      .callingFrom("a ${number}")
+      .call(Account.accountsCreateAccount, TestServer.signUpRequest("bob@example.org"))
+  ))
+  recovering = last(named, (number) -> TestServer.refusal(() ->
+    server
+      .device("fresh")
+      .callingFrom("b ${number}")
+      .call(
+        Account.accountsRecover,
+        Account.RecoverRequest(
+          idempotencyKey = "recovering",
+          identity = Some(TestServer.identity("nobody@example.org")),
+          device = Some(TestServer.newDevice("fresh")),
+          deviceSignature = Empty.empty(),
+          challenge = "never offered"
+        )
+      )
+  ))
+  beginning = last(Pace.fromOneCaller.inAMinute, (_) -> TestServer.refusal(() ->
+    server
+      .nobody()
+      .callingFrom("c")
+      .call(Account.accountsBeginRecovery, Account.BeginRecoveryRequest)
+  ))
+  lookingUp = last(named, (number) -> TestServer.refusal(() ->
+    ann.who
+      .callingFrom("d ${number}")
+      .call(Share.sharesLookupRecipient, Share.LookupRecipientRequest(email = "bob@example.org"))
+  ))
+  Test.assertEqual(
+    Array.repeat(Some(ResourceExhausted), 4),
+    [signingUp, recovering, beginning, lookingUp]
+  )
+}
+
+/// A call that is refused for its pace does nothing, and its proof may be used later.
+aRefusedCallDoesNothing[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  _ = server.signUp("ann@example.org")
+  flooding = server.nobody().callingFrom("198.51.100.7")
+  Array.range(0, Pace.fromOneCaller.inAMinute).forEach((number) -> {
+    _ = checking(flooding, someone(number))
+  })
+  phone = server.device("the phone").callingFrom("198.51.100.7")
+  join = () -> TestServer.refusal(() ->
+    phone.call(Joining.devicesRequestJoin, TestServer.joinRequest("ann@example.org", "the phone"))
+  )
+  Test.assertEqual(Some(ResourceExhausted), join())
+  Test.assertEqual(0, Rows.joinRequests.count())
+  TestServer.later(Time.minutes(1))
+  Test.assertEqual(None, join())
+}
+
+/// Streams that one caller holds open leave the others theirs.
+aCallerHasOnlySoManyCallsGoing[Test, Go, Async]() {
+  with server = TestServer.running(OpenToAll)
+  ann = server.signUp("ann@example.org")
+  crowd = ann.who.callingFrom("198.51.100.7")
+  with holding(crowd, Pace.atOnce)
+  Test.assertEqual(Some(ResourceExhausted), crowd.standing())
+  Test.assertEqual(None, ann.who.callingFrom("198.51.100.8").standing())
+}
+
+// Runs the action while so many streams of this caller are open.
+a holding[Trying, r](Who who, Int count, a fn[Trying, r]() action) {
+  if count == 0 {
+    action()
+  } else {
+    with news = who.following(Sync.syncWatch, Sync.WatchRequest)
+    news.one()
+    holding(who, count - 1, action)
+  }
+}
+
+Option<Status> checking[Trying](Who who, String email) {
+  TestServer.refusal(() ->
+    who.call(Account.accountsCheckAddress, Account.CheckAddressRequest(email))
+  )
+}
+
+String someone(Int number) {
+  "someone-${number}@example.org"
+}

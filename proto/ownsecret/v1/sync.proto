@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+package ownsecret.v1;
+
+import "ownsecret/v1/common.proto";
+
+service Sync {
+  rpc Watch(WatchRequest) returns (stream WatchResponse);
+}
+
+message WatchRequest {}
+
+message WatchResponse {
+  oneof change {
+    Heartbeat heartbeat = 1;
+    EntryWritten entry_written = 2;
+    EntryGone entry_gone = 3;
+    JoinWaiting join_waiting = 4;
+    JoinOver join_over = 5;
+    DevicesWritten devices_written = 6;
+    SharesWritten shares_written = 7;
+    KeyMaterialWritten key_material_written = 8;
+    InvitationWaiting invitation_waiting = 9;
+  }
+}
+
+message Heartbeat {}
+
+message EntryWritten {
+  Entry entry = 1;
+}
+
+message EntryGone {
+  string entry_id = 1;
+  bool shared = 2;
+}
+
+message JoinWaiting {
+  JoinRequest join_request = 1;
+}
+
+message JoinOver {
+  string join_request_id = 1;
+}
+
+message DevicesWritten {
+  repeated Device devices = 1;
+}
+
+message SharesWritten {
+  string entry_id = 1;
+  repeated Recipient recipients = 2;
+  repeated Link links = 3;
+}
+
+message KeyMaterialWritten {
+  repeated SealedKeyMaterial key_material = 1;
+}
+
+message InvitationWaiting {
+  Invitation invitation = 1;
+}

@@ -1,0 +1,40 @@
+# The registrable domain of a host by the public suffix list, private suffixes
+# included, which each language works out for itself from the same list.
+#
+# One line per case: the host as a page or an entry gives it, and its
+# registrable domain; a host that has none is written with a single dash.
+example.org example.org
+www.example.org example.org
+a.b.c.example.org example.org
+EXAMPLE.org example.org
+example.org. example.org
+com -
+org -
+co.uk -
+example.co.uk example.co.uk
+www.example.co.uk example.co.uk
+example.uk example.uk
+github.io -
+one.github.io one.github.io
+pages.one.github.io one.github.io
+blogspot.com -
+one.blogspot.com one.blogspot.com
+s3.amazonaws.com -
+bucket.s3.amazonaws.com bucket.s3.amazonaws.com
+ck -
+other.ck -
+one.other.ck one.other.ck
+www.ck www.ck
+sub.www.ck www.ck
+city.kawasaki.jp city.kawasaki.jp
+other.kawasaki.jp -
+one.other.kawasaki.jp one.other.kawasaki.jp
+xn--bcher-kva.example xn--bcher-kva.example
+shop.xn--85x722f.com.cn xn--85x722f.com.cn
+xn--55qx5d.cn -
+one.xn--55qx5d.cn one.xn--55qx5d.cn
+unlisted-suffix -
+one.unlisted-suffix one.unlisted-suffix
+two.one.unlisted-suffix one.unlisted-suffix
+192.0.2.7 -
+localhost -

@@ -1,0 +1,27 @@
+import Ids
+import Lib.Rpc (RpcError, Status)
+import Std.String
+
+aPlainNameIsTaken[Test]() {
+  Test.assertEqual(None, refusal("one"))
+  Test.assertEqual(None, refusal("a".repeat(128)))
+  Test.assertEqual(None, refusal("ключ"))
+}
+
+noOtherIs[Test]() {
+  names = ["", "a".repeat(129), "a b", "a\tb", "a\n", "a\0", "a\u{a0}", "a\u{85}b"]
+  Test.assertEqual(names.map((_) -> Some(InvalidArgument)), names.map(refusal))
+}
+
+everyFreshNameIsAnother[Test, Go]() {
+  Test.assertEqual(32, Ids.fresh().length())
+  Test.assertNotEqual(Ids.fresh(), Ids.fresh())
+}
+
+Option<Status> refusal(String name) {
+  Result<RpcError, ()> done = try(() -> Ids.plain(name, "A name"))
+  match done {
+    Ok(_) -> None,
+    Err(error) -> Some(error.status)
+  }
+}

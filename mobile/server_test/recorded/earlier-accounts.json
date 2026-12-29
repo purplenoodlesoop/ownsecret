@@ -1,0 +1,58 @@
+{
+  "ann": {
+    "phrase": "velvet elbow skill deliver arrange ketchup express talent laugh spare void unveil",
+    "devices": [
+      {
+        "account": {
+          "server": {
+            "text": "https://vault.example.org"
+          },
+          "accountId": "6c67cc8096112ceba5053ae315cc8d85",
+          "deviceId": "e2e51aadd3902c30d1afe03a2bc852c0",
+          "email": {
+            "text": "ann@example.org"
+          }
+        },
+        "sealingSeed": "qkqlYPlUbS1ABs/MeSjcqhhL74rmrod3j9nMz9x3JII=",
+        "signingSeed": "XJHGbU8LGX+5V/ce8NvElr09BgNKEksdFNmvmmghqO0=",
+        "material": "o6z4W6Os43V8VZWTaf1d9f6SMN7vN+JQSW38fnEpFG4Nu+4/ydweVUR5YVaLJLiCVga5hcFJErrXR2EdS/okhAmWykjoREC707ekz/wA8xAAgJ/QvP+wtJCpZ31q2IkdAAAAAAAAAAFht3iTnPgS9tqpKkcT00DCOtcQVmFa9qWQQcJnTonnmR9ruq+gEsEmuAX4+74j7EJaUYT+ipT13E6J0sV3BsAH"
+      },
+      {
+        "account": {
+          "server": {
+            "text": "https://vault.example.org"
+          },
+          "accountId": "6c67cc8096112ceba5053ae315cc8d85",
+          "deviceId": "668cf090bd6180c5c1ec13081b67d262",
+          "email": {
+            "text": "ann@example.org"
+          }
+        },
+        "sealingSeed": "Y32ELtdQ9vtq+9W/1Qz3IbeEmaDNyFEyiG8PG64/K3Y=",
+        "signingSeed": "qM4wLpbprsfLWzetO6NVZakxjUMPk3yEN/GEAGyTDRc=",
+        "material": "o6z4W6Os43V8VZWTaf1d9f6SMN7vN+JQSW38fnEpFG4Nu+4/ydweVUR5YVaLJLiCVga5hcFJErrXR2EdS/okhAmWykjoREC707ekz/wA8xAAgJ/QvP+wtJCpZ31q2IkdAAAAAAAAAAFht3iTnPgS9tqpKkcT00DCOtcQVmFa9qWQQcJnTonnmR9ruq+gEsEmuAX4+74j7EJaUYT+ipT13E6J0sV3BsAH"
+      }
+    ]
+  },
+  "bob": {
+    "phrase": "expect beef loan receive analyst slush senior hat vibrant clerk false draw",
+    "devices": [
+      {
+        "account": {
+          "server": {
+            "text": "https://vault.example.org"
+          },
+          "accountId": "d14496423ab5d2b08d460bfed8603a3c",
+          "deviceId": "33533ad4805c8bd468df1f8e47d2acf5",
+          "email": {
+            "text": "bob@example.org"
+          }
+        },
+        "sealingSeed": "6vwl+BgpuMQNI1BXgWPbSNa0XfPRO7M2rXKZxa1mENs=",
+        "signingSeed": "JZ8InvHpLKUFdBpWBBM11lvgQPzDxVhyTj+ZC+towTc=",
+        "material": "/zc+npGay5umyqA6JznQ4E3nuHsuxPQX/OaKO+2vTtWySpxGav8Euu1twvQ1lbiY+ivlpW3J/seYUTlG9MacE10zQXf+h9+q8c3VPCXKOtwDVUeHwHZFk2pLtPgd/v1rAAAAAAAAAAHqbDFj2ZqAc//Fd4fcK9TQxIK9O5jl5TxIL+SPiQEqaQn/Iq9mr3zWSK81pgb2HIIlrWE6TSEWHFYIJVj7RCoM"
+      }
+    ]
+  },
+  "link": "https://vault.example.org/#link/4db5e7345658778472f38858e6f01eea/W51PwlYl-dUQNNOQhEe9rIF436tytIRp2oOKzhy3D0I"
+}

@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package ownsecret.v1;
+
+import "ownsecret/v1/common.proto";
+
+service Accounts {
+  rpc CheckAddress(CheckAddressRequest) returns (CheckAddressResponse);
+  rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
+  rpc BeginRecovery(BeginRecoveryRequest) returns (BeginRecoveryResponse);
+  rpc Recover(RecoverRequest) returns (RecoverResponse);
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+  rpc ProveAccountKey(ProveAccountKeyRequest) returns (ProveAccountKeyResponse);
+  rpc GetAccountKeyProof(GetAccountKeyProofRequest) returns (GetAccountKeyProofResponse);
+}
+
+message CheckAddressRequest {
+  string email = 1;
+}
+
+message CheckAddressResponse {
+  AddressAvailability availability = 1;
+}
+
+message CreateAccountRequest {
+  string idempotency_key = 1;
+  string email = 2;
+  AccountIdentity identity = 3;
+  bytes recovery_sealed_key_material = 4;
+  NewDevice device = 5;
+  bytes account_key = 6;
+  bytes account_key_proof = 7;
+}
+
+message CreateAccountResponse {
+  string account_id = 1;
+  string device_id = 2;
+  reserved 3;
+  reserved "device_token";
+}
+
+message BeginRecoveryRequest {}
+
+message BeginRecoveryResponse {
+  string challenge = 1;
+}
+
+message RecoverRequest {
+  string idempotency_key = 1;
+  AccountIdentity identity = 2;
+  NewDevice device = 3;
+  bytes device_signature = 4;
+  string challenge = 5;
+}
+
+message RecoverResponse {
+  string account_id = 1;
+  string device_id = 2;
+  reserved 3;
+  reserved "device_token";
+  bytes recovery_sealed_key_material = 4;
+  string email = 5;
+}
+
+message DeleteAccountRequest {}
+
+message DeleteAccountResponse {}
+
+message ProveAccountKeyRequest {
+  bytes account_key_proof = 1;
+}
+
+message ProveAccountKeyResponse {}
+
+message GetAccountKeyProofRequest {}
+
+message GetAccountKeyProofResponse {
+  bytes account_key_proof = 1;
+}

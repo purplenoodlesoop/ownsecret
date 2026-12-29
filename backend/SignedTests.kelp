@@ -1,0 +1,223 @@
+// The files of vectors/, which the app is held to as well. What only the apps compute, the digits and
+// the bytes that seal an entry, is computed here a second time from the same layout.
+
+import Forms
+import Lib.Hash
+import Lib.Hex
+import Lib.Key
+import Lib.MlDsa
+import Lib.MlKem
+import Signed
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.File (FileError)
+import Std.Int
+import Std.Process
+import Std.String
+import Std.Test
+import TestServer
+
+callProofs[Test, Go]() {
+  held("call-proof", (fields) -> match fields {
+    [server, method, madeAt, nonce, body, signed] -> (
+      signed,
+      Signed.callProof(
+        bytes(server),
+        words(method),
+        Int.parse(madeAt).getOr(0),
+        bytes(nonce),
+        bytes(body)
+      )
+    ),
+    else -> ("six fields", Empty.empty())
+  })
+}
+
+recoveries[Test, Go]() {
+  held("recovery-message", (fields) -> match fields {
+    [challenge, sealing, signing, signed] ->
+      (signed, Signed.recovery(words(challenge), bytes(sealing), bytes(signing))),
+    else -> ("four fields", Empty.empty())
+  })
+}
+
+accountKeyProofs[Test, Go]() {
+  ["account-key-proof", "former/account-key-proof"].forEach((file) -> lines(file).forEach((all) -> {
+    // The former file has the seed first.
+    fields = if all.length() == 5 { all.slice(1, 5) } else { all }
+    match fields {
+      [identity, key, signed, signature] -> {
+        Test.assertEqual(signed, Hex.encode(Signed.accountKeyProof(bytes(identity), bytes(key))))
+        proves = (Bytes one, Bytes other, Bytes proof) -> Signed.provesAccountKey(one, other, proof)
+        own = bytes(signature)
+        Test.assert(proves(bytes(identity), bytes(key), own))
+        Test.assert(!proves(bytes(identity), text("another"), own))
+        Test.assert(!proves(text("no key"), bytes(key), own))
+        Test.assert(!proves(bytes(identity), bytes(key), text("no signature")))
+        Test.assert(!proves(bytes(identity), bytes(key), own.slice(0, 64) ++ own.slice(0, 64)))
+        Test.assert(!proves(bytes(identity).slice(0, 32), bytes(key), own) || own.length() == 64)
+      },
+      else -> Test.assert(False)
+    }
+  }))
+}
+
+shareDigits[Test, Go]() {
+  [("share-code", Signed.tagged), ("former/share-code", Signed.taggedBefore)].forEach(
+    ((file, tag)) -> lines(file).forEach((fields) -> match fields {
+      [owner, opening, invited, answer, commitment, digits] -> {
+        Test.assert(Signed.opensShare(bytes(opening), bytes(commitment)))
+        Test.assert(!Signed.opensShare(text("another"), bytes(commitment)))
+        offering = tag("share-offering", [bytes(owner), bytes(commitment)])
+        transcript =
+          tag("share-transcript", [offering, bytes(invited), bytes(answer), bytes(opening)])
+        Test.assertEqual(digits, digitsOf(transcript))
+      },
+      else -> Test.assert(False)
+    })
+  )
+}
+
+joinDigits[Test, Go]() {
+  lines("join-code").forEach((fields) -> match fields {
+    [name, sealing, signing, opening, offer, commitment, digits] -> {
+      Test.assertEqual(
+        commitment,
+        Hex.encode(Hash.sha256(Signed.tagged("join-commitment", [bytes(opening)])))
+      )
+      offering = Signed.tagged(
+        "join-offering",
+        [text(words(name)), bytes(sealing), bytes(signing), bytes(commitment)]
+      )
+      transcript = Signed.tagged("join-transcript", [offering, bytes(offer), bytes(opening)])
+      Test.assertEqual(digits, digitsOf(transcript))
+    },
+    else -> Test.assert(False)
+  })
+}
+
+entrySeals[Test, Go]() {
+  [("entry-seal", Signed.tagged), ("former/entry-seal", Signed.taggedBefore)].forEach(
+    ((file, tag)) -> held(file, (fields) -> match fields {
+      [account, entry, version, bound] -> (
+        bound,
+        tag("entry-seal", [
+          text(words(account)),
+          text(words(entry)),
+          Signed.eightBytes(Int.parse(version).getOr(0))
+        ])
+      ),
+      else -> ("four fields", Empty.empty())
+    })
+  )
+}
+
+/// Keys that the apps make are keys here, and sealed bytes look sealed.
+keysAndSealedBytes[Test, Go]() {
+  lines("keys").forEach((fields) -> match fields {
+    ["seed", _, sealing] -> Test.assert(Forms.isSealingKey(bytes(sealing))),
+    ["phrase", _, _, lattice, _, identity, sealing, fingerprint] -> {
+      Test.assert(Forms.isSealingKey(bytes(sealing)))
+      (_, public) = Forms.halves(bytes(identity))
+      own = Key.fromBytes(secret(bytes(lattice))).map((seed) -> {
+        (_, made) = MlDsa.fromSeed(seed)
+        made.toBytes()
+      })
+      Test.assertEqual(own, public)
+      Test.assertEqual(
+        fingerprint,
+        Hex.encode(Hash.sha256(Signed.tagged("identity", [bytes(identity)])))
+      )
+    },
+    else -> Test.assert(False)
+  })
+  lines("sealed").forEach((fields) -> match fields.last() {
+    Some(sealed) -> Test.assertEqual(fields.get(3) != Some("-"), Forms.isSealed(bytes(sealed))),
+    None -> Test.assert(False)
+  })
+  Test.assert(!Forms.isSealed(text("sealed in the former form")))
+  Test.assert(!Forms.isSealingKey(TestServer.zeros(32)))
+}
+
+// What NIST and Wycheproof have for the libraries that the server takes
+
+mlKem[Test, Go]() {
+  lines("ml-kem-768").forEach((fields) -> match fields {
+    ["key", _, public] -> Test.assert(MlKem.parse(bytes(public)) != None),
+    ["no-key", public] -> Test.assertEqual(None, MlKem.parse(bytes(public))),
+    ["open-stored", key, ciphertext, agreed] -> {
+      opened =
+        MlKem.parseStored(secret(bytes(key))).flatMap((one) -> one.openStored(bytes(ciphertext)))
+      Test.assertEqual(Some(bytes(agreed)), opened.map((one) -> one.toBytes().expose()))
+    },
+    else -> ()
+  })
+}
+
+mlDsa[Test, Go]() {
+  lines("ml-dsa-65").forEach((fields) -> match fields {
+    ["key", seed, public] -> {
+      made = Key.fromBytes(secret(bytes(seed))).map(MlDsa.fromSeed)
+      Test.assertEqual(Some(bytes(public)), made.map(((_, key)) -> key.toBytes()))
+    },
+    ["verify", answer, public, message, "-", signature] -> Test.assertEqual(
+      answer == "yes",
+      MlDsa.parse(bytes(public)).any((key) -> key.isSigned(bytes(message), bytes(signature)))
+    ),
+    else -> ()
+  })
+}
+
+anotherLayoutIsOtherBytes[Test]() {
+  Test.forAll(((Array<Bytes>, Array<Bytes>) both) -> {
+    (one, other) = both
+    Test.assertEqual(one == other, Signed.tagged("a", one) == Signed.tagged("a", other))
+  })
+  Test.forAll((Array<Bytes> parts) -> Test.assertEqual(
+    parts.map((part) -> part.length() + 8).sum() + 8 + "ownsecret/v2/a".length(),
+    Signed.tagged("a", parts).length()
+  ))
+}
+
+String digitsOf(Bytes transcript) {
+  number = Hash.sha256(transcript)
+    .slice(0, 4)
+    .toArray()
+    .fold(0, (before, byte) -> before * 256 + Int.fromUInt8(byte))
+  "${number % 1_000_000}".padStart(6, '0')
+}
+
+// Each line of the file gives bytes in hexadecimal and what makes them.
+held[Test, Go](String name, (String, Bytes) fn(Array<String>) made) {
+  all = lines(name)
+  Test.assert(!all.isEmpty())
+  all.forEach((fields) -> {
+    (wanted, given) = made(fields)
+    Test.assertEqual(wanted, Hex.encode(given))
+  })
+}
+
+Array<Array<String>> lines[Go](String name) {
+  path = "${Process.variable("KELP_TEST_FILES").getOr("")}/vectors/${name}.txt"
+  Result<FileError, String> read = try(() -> File.read(path))
+  match read {
+    Ok(content) -> content
+      .lines()
+      .filter((line) -> line != "" && !line.startsWith("#"))
+      .map((line) -> line.split(" ")),
+    Err(error) -> unreachable(error.errorMessage())
+  }
+}
+
+// A field without anything is a dash.
+Bytes bytes(String field) {
+  if field == "-" { Empty.empty() } else { Hex.decode(field).getOr(text("not hexadecimal")) }
+}
+
+String words(String field) {
+  if field == "-" { "" } else { field }
+}
+
+Bytes text(String words) {
+  Bytes.fromString(words)
+}

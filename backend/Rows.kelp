@@ -1,0 +1,225 @@
+/// The tables of the database. A file that an earlier server made has all of them but
+/// `removed_devices` and `staged_entries`, and goes on as it is.
+
+import Address (Address)
+import Ids (AccountId, DeviceId, EntryId, JoinId, LinkId)
+import Lib.Sqlite (Schema, Table)
+import Moment (Moment)
+import Std.Bytes (Bytes)
+
+type Account(
+  AccountId accountId,
+  Address email,
+  /// The identity that the recovery phrase gives: its Ed25519 key, by which an account is found.
+  Bytes signingKey,
+  /// Its ML-DSA-65 key. None for an account from before that has not moved.
+  Option<Bytes> latticeKey,
+  Bytes sealingKey,
+  /// What others seal to.
+  Bytes accountKey,
+  Bytes recoverySealedKeyMaterial,
+  Moment createdAt,
+  Option<Bytes> accountKeyProof
+)
+
+Table<AccountId, Account> accounts = Sqlite.table("accounts", (row) -> row.accountId)
+  .unique((row) -> row.email)
+  .replacing(_accounts1, (old) -> Account(...old, latticeKey = None))
+
+type _Account1(
+  AccountId accountId,
+  Address email,
+  Bytes signingKey,
+  Bytes sealingKey,
+  Bytes accountKey,
+  Bytes recoverySealedKeyMaterial,
+  Moment createdAt,
+  Option<Bytes> accountKeyProof
+)
+
+Table<AccountId, _Account1> _accounts1 =
+  Sqlite.table("accounts", (row) -> row.accountId).unique((row) -> row.email)
+
+/// The identity as others are shown it.
+Bytes identityKey(Account account) {
+  account.signingKey ++ account.latticeKey.getOr(Empty.empty())
+}
+
+/// Whether the account has keys of the present form.
+Bool hasMoved(Account account) {
+  account.latticeKey != None
+}
+
+type Device(
+  DeviceId deviceId,
+  AccountId accountId,
+  String name,
+  Bytes publicKey,
+  /// The sealing key of the present form that a device from before has made and takes when its account
+  /// moves.
+  Option<Bytes> renewedKey,
+  /// What tells the other devices that this one has the account's seed.
+  Option<Bytes> vouch,
+  Bytes signingKey,
+  Option<Bytes> sealedKeyMaterial,
+  Moment joinedAt
+)
+
+Table<DeviceId, Device> devices = Sqlite.table("devices", (row) -> row.deviceId)
+  .unique((row) -> row.signingKey)
+  .index((row) -> row.accountId)
+  .replacing(_devices1, (old) -> Device(...old, renewedKey = None, vouch = None))
+
+type _Device1(
+  DeviceId deviceId,
+  AccountId accountId,
+  String name,
+  Bytes publicKey,
+  Bytes signingKey,
+  Option<Bytes> sealedKeyMaterial,
+  Moment joinedAt
+)
+
+Table<DeviceId, _Device1> _devices1 = Sqlite.table("devices", (row) -> row.deviceId)
+  .unique((row) -> row.signingKey)
+  .index((row) -> row.accountId)
+
+/// The key of a device that was removed, so that it can be told so.
+type RemovedDevice(Bytes signingKey, Moment removedAt)
+
+Table<Bytes, RemovedDevice> removedDevices =
+  Sqlite.table("removed_devices", (row) -> row.signingKey)
+
+type JoinAnswer =
+  | Unanswered as "unanswered"
+  | Approved as "approved"
+  | Refused as "refused"
+  | Cancelled as "cancelled"
+  | TimedOut as "expired"
+
+type JoinRequest(
+  JoinId joinRequestId,
+  /// None when nobody has the address, which the one who asks is not told.
+  Option<AccountId> accountId,
+  String name,
+  Bytes publicKey,
+  Bytes signingKey,
+  Bytes commitment,
+  Option<Bytes> accountOffer,
+  Option<Bytes> opening,
+  /// What the new device has encapsulated to the offer.
+  Option<Bytes> encapsulated,
+  Moment expiresAt,
+  JoinAnswer answer,
+  Option<DeviceId> admittedDeviceId,
+  Option<Bytes> sealedKeyMaterial
+)
+
+Table<JoinId, JoinRequest> joinRequests = Sqlite.table("join_requests", (row) -> row.joinRequestId)
+  .index((row) -> row.accountId)
+  .replacing(_joinRequests1, (old) -> JoinRequest(...old, encapsulated = None))
+
+type _JoinRequest1(
+  JoinId joinRequestId,
+  Option<AccountId> accountId,
+  String name,
+  Bytes publicKey,
+  Bytes signingKey,
+  Bytes commitment,
+  Option<Bytes> accountOffer,
+  Option<Bytes> opening,
+  Moment expiresAt,
+  JoinAnswer answer,
+  Option<DeviceId> admittedDeviceId,
+  Option<Bytes> sealedKeyMaterial
+)
+
+Table<JoinId, _JoinRequest1> _joinRequests1 =
+  Sqlite.table("join_requests", (row) -> row.joinRequestId).index((row) -> row.accountId)
+
+type RecoveryChallenge(String challenge, Moment expiresAt)
+
+Table<String, RecoveryChallenge> recoveryChallenges =
+  Sqlite.table("recovery_challenges", (row) -> row.challenge)
+
+type Entry(
+  AccountId ownerId,
+  EntryId entryId,
+  Bytes sealedContent,
+  Bytes sealedEntryKey,
+  Int version,
+  Moment listedAt,
+  Moment updatedAt
+)
+
+Table<(AccountId, EntryId), Entry> entries =
+  Sqlite.table("entries", (row) -> Sqlite.both(row.ownerId, row.entryId))
+
+/// An entry of the owner's that somebody else has, or is invited to.
+type Share(
+  AccountId ownerId,
+  EntryId entryId,
+  AccountId recipientId,
+  Bytes sealedEntryKey,
+  Bytes sealedName,
+  Bool accepted,
+  Moment invitedAt,
+  Moment listedAt,
+  Option<Bytes> shareCommitment,
+  Option<Bytes> shareAnswer,
+  Option<Bytes> shareOpening
+)
+
+Table<((AccountId, EntryId), AccountId), Share> shares = Sqlite.table("shares", (row) ->
+  Sqlite.both(Sqlite.both(row.ownerId, row.entryId), row.recipientId)
+).index((row) -> row.recipientId)
+
+/// What came of a request that may be sent again, for as long as it may be.
+type Act(String actKey, String result, Moment expiresAt)
+
+Table<String, Act> acts = Sqlite.table("acts", (row) -> row.actKey)
+
+/// Whom an account knows, sealed by its devices.
+type Contacts(AccountId accountId, Int version, Bytes sealed)
+
+Table<AccountId, Contacts> contacts = Sqlite.table("contacts", (row) -> row.accountId)
+
+type Link(
+  AccountId ownerId,
+  EntryId entryId,
+  LinkId linkId,
+  Bytes sealedEntryKey,
+  Bytes sealedSecret,
+  Moment madeAt
+)
+
+Table<LinkId, Link> links =
+  Sqlite.table("links", (row) -> row.linkId).index((row) -> Sqlite.both(row.ownerId, row.entryId))
+
+/// An entry sealed afresh for a cut-off that is still to come: a `ResealedEntry` of the contract.
+type StagedEntry(
+  DeviceId deviceId,
+  String cutOffId,
+  EntryId entryId,
+  Bytes resealed,
+  Moment stagedAt
+)
+
+Table<((DeviceId, String), EntryId), StagedEntry> stagedEntries =
+  Sqlite.table("staged_entries", (row) ->
+    Sqlite.both(Sqlite.both(row.deviceId, row.cutOffId), row.entryId)
+  )
+
+Schema schema = Sqlite.schema((
+  accounts,
+  devices,
+  removedDevices,
+  joinRequests,
+  recoveryChallenges,
+  entries,
+  shares,
+  acts,
+  contacts,
+  links,
+  stagedEntries
+))

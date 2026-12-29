@@ -1,0 +1,654 @@
+/// The messages and methods of `ownsecret/v1/device.proto`, written by protoc-gen-kelp. Do not edit.
+
+import Lib.Protobuf (Described, ProtoFile, ProtobufError, Schema, Value)
+import Lib.Rpc (Streaming, Unary)
+import Std.Bytes (Bytes)
+import Ids
+import Ownsecret.V1.Common
+
+type RequestJoinRequest(
+  String idempotencyKey as "1",
+  String email as "2",
+  Option<Common.NewDevice> device as "3",
+  Bytes joinCommitment as "4"
+)
+
+instance Described<RequestJoinRequest> {
+  schema() { Schema(name = "ownsecret.v1.RequestJoinRequest", file = protoFile) }
+}
+
+type RequestJoinResponse(Ids.JoinId joinRequestId, Int expiresAtMillis)
+
+// `RequestJoinResponse` as it is on the wire.
+
+type _WireRequestJoinResponse(String joinRequestId as "1", Int expiresAtMillis as "3")
+
+_WireRequestJoinResponse _toWireRequestJoinResponse(RequestJoinResponse message) {
+  _WireRequestJoinResponse(
+    joinRequestId = message.joinRequestId.toText(),
+    expiresAtMillis = message.expiresAtMillis
+  )
+}
+
+RequestJoinResponse _ofWireRequestJoinResponse[Fail<ProtobufError>](_WireRequestJoinResponse wire) {
+  RequestJoinResponse(
+    joinRequestId = Protobuf.textOf(
+      "RequestJoinResponse.join_request_id",
+      Protobuf.required("RequestJoinResponse.join_request_id", wire.joinRequestId)
+    ),
+    expiresAtMillis = wire.expiresAtMillis
+  )
+}
+
+instance Protobuf.Message<RequestJoinResponse> {
+  toBytes(message) { Protobuf.encode(message._toWireRequestJoinResponse()) },
+  fromBytes(bytes) { _ofWireRequestJoinResponse(Protobuf.decode(bytes)) }
+}
+
+instance Value<RequestJoinResponse> {
+  toWire(message, encoding) { message._toWireRequestJoinResponse().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireRequestJoinResponse(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireRequestJoinResponse().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireRequestJoinResponse(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<RequestJoinResponse> {
+  schema() { Schema(name = "ownsecret.v1.RequestJoinResponse", file = protoFile) }
+}
+
+type WatchJoinRequest(Ids.JoinId joinRequestId)
+
+// `WatchJoinRequest` as it is on the wire.
+
+type _WireWatchJoinRequest(String joinRequestId as "1")
+
+_WireWatchJoinRequest _toWireWatchJoinRequest(WatchJoinRequest message) {
+  _WireWatchJoinRequest(joinRequestId = message.joinRequestId.toText())
+}
+
+WatchJoinRequest _ofWireWatchJoinRequest[Fail<ProtobufError>](_WireWatchJoinRequest wire) {
+  WatchJoinRequest(joinRequestId = Protobuf.textOf(
+    "WatchJoinRequest.join_request_id",
+    Protobuf.required("WatchJoinRequest.join_request_id", wire.joinRequestId)
+  ))
+}
+
+instance Protobuf.Message<WatchJoinRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireWatchJoinRequest()) },
+  fromBytes(bytes) { _ofWireWatchJoinRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<WatchJoinRequest> {
+  toWire(message, encoding) { message._toWireWatchJoinRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireWatchJoinRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireWatchJoinRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireWatchJoinRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<WatchJoinRequest> {
+  schema() { Schema(name = "ownsecret.v1.WatchJoinRequest", file = protoFile) }
+}
+
+type Event =
+  | Pending(JoinPending pending as "1")
+  | Approved(JoinApproved approved as "2")
+  | Ended(JoinEnded ended as "3")
+
+type WatchJoinResponse(Option<Event> event)
+
+instance Described<WatchJoinResponse> {
+  schema() { Schema(name = "ownsecret.v1.WatchJoinResponse", file = protoFile) }
+}
+
+type JoinPending(Bytes accountOffer as "1")
+
+instance Described<JoinPending> {
+  schema() { Schema(name = "ownsecret.v1.JoinPending", file = protoFile) }
+}
+
+type JoinApproved(Ids.AccountId accountId, Ids.DeviceId deviceId, Bytes sealedKeyMaterial)
+
+// `JoinApproved` as it is on the wire.
+
+type _WireJoinApproved(
+  String accountId as "1",
+  String deviceId as "2",
+  Bytes sealedKeyMaterial as "4"
+)
+
+_WireJoinApproved _toWireJoinApproved(JoinApproved message) {
+  _WireJoinApproved(
+    accountId = message.accountId.toText(),
+    deviceId = message.deviceId.toText(),
+    sealedKeyMaterial = message.sealedKeyMaterial
+  )
+}
+
+JoinApproved _ofWireJoinApproved[Fail<ProtobufError>](_WireJoinApproved wire) {
+  JoinApproved(
+    accountId = Protobuf.textOf(
+      "JoinApproved.account_id",
+      Protobuf.required("JoinApproved.account_id", wire.accountId)
+    ),
+    deviceId = Protobuf.textOf(
+      "JoinApproved.device_id",
+      Protobuf.required("JoinApproved.device_id", wire.deviceId)
+    ),
+    sealedKeyMaterial = wire.sealedKeyMaterial
+  )
+}
+
+instance Protobuf.Message<JoinApproved> {
+  toBytes(message) { Protobuf.encode(message._toWireJoinApproved()) },
+  fromBytes(bytes) { _ofWireJoinApproved(Protobuf.decode(bytes)) }
+}
+
+instance Value<JoinApproved> {
+  toWire(message, encoding) { message._toWireJoinApproved().toWire(encoding) },
+  fromWire(wire, encoding, depth) { _ofWireJoinApproved(Value.fromWire(wire, encoding, depth)) },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireJoinApproved().toFields(format) },
+  fromFields(fields, format, depth) { _ofWireJoinApproved(Value.fromFields(fields, format, depth)) }
+}
+
+instance Described<JoinApproved> {
+  schema() { Schema(name = "ownsecret.v1.JoinApproved", file = protoFile) }
+}
+
+type JoinEnded(Common.JoinOutcome outcome as "1")
+
+instance Described<JoinEnded> {
+  schema() { Schema(name = "ownsecret.v1.JoinEnded", file = protoFile) }
+}
+
+type OfferJoinRequest(Ids.JoinId joinRequestId, Bytes accountOffer)
+
+// `OfferJoinRequest` as it is on the wire.
+
+type _WireOfferJoinRequest(String joinRequestId as "1", Bytes accountOffer as "2")
+
+_WireOfferJoinRequest _toWireOfferJoinRequest(OfferJoinRequest message) {
+  _WireOfferJoinRequest(
+    joinRequestId = message.joinRequestId.toText(),
+    accountOffer = message.accountOffer
+  )
+}
+
+OfferJoinRequest _ofWireOfferJoinRequest[Fail<ProtobufError>](_WireOfferJoinRequest wire) {
+  OfferJoinRequest(
+    joinRequestId = Protobuf.textOf(
+      "OfferJoinRequest.join_request_id",
+      Protobuf.required("OfferJoinRequest.join_request_id", wire.joinRequestId)
+    ),
+    accountOffer = wire.accountOffer
+  )
+}
+
+instance Protobuf.Message<OfferJoinRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireOfferJoinRequest()) },
+  fromBytes(bytes) { _ofWireOfferJoinRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<OfferJoinRequest> {
+  toWire(message, encoding) { message._toWireOfferJoinRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireOfferJoinRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireOfferJoinRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireOfferJoinRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<OfferJoinRequest> {
+  schema() { Schema(name = "ownsecret.v1.OfferJoinRequest", file = protoFile) }
+}
+
+type OfferJoinResponse
+
+instance Described<OfferJoinResponse> {
+  schema() { Schema(name = "ownsecret.v1.OfferJoinResponse", file = protoFile) }
+}
+
+type RevealJoinRequest(Ids.JoinId joinRequestId, Bytes joinOpening, Bytes joinAnswer)
+
+// `RevealJoinRequest` as it is on the wire.
+
+type _WireRevealJoinRequest(
+  String joinRequestId as "1",
+  Bytes joinOpening as "2",
+  Bytes joinAnswer as "3"
+)
+
+_WireRevealJoinRequest _toWireRevealJoinRequest(RevealJoinRequest message) {
+  _WireRevealJoinRequest(
+    joinRequestId = message.joinRequestId.toText(),
+    joinOpening = message.joinOpening,
+    joinAnswer = message.joinAnswer
+  )
+}
+
+RevealJoinRequest _ofWireRevealJoinRequest[Fail<ProtobufError>](_WireRevealJoinRequest wire) {
+  RevealJoinRequest(
+    joinRequestId = Protobuf.textOf(
+      "RevealJoinRequest.join_request_id",
+      Protobuf.required("RevealJoinRequest.join_request_id", wire.joinRequestId)
+    ),
+    joinOpening = wire.joinOpening,
+    joinAnswer = wire.joinAnswer
+  )
+}
+
+instance Protobuf.Message<RevealJoinRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireRevealJoinRequest()) },
+  fromBytes(bytes) { _ofWireRevealJoinRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<RevealJoinRequest> {
+  toWire(message, encoding) { message._toWireRevealJoinRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireRevealJoinRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireRevealJoinRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireRevealJoinRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<RevealJoinRequest> {
+  schema() { Schema(name = "ownsecret.v1.RevealJoinRequest", file = protoFile) }
+}
+
+type RevealJoinResponse
+
+instance Described<RevealJoinResponse> {
+  schema() { Schema(name = "ownsecret.v1.RevealJoinResponse", file = protoFile) }
+}
+
+type CancelJoinRequest(Ids.JoinId joinRequestId)
+
+// `CancelJoinRequest` as it is on the wire.
+
+type _WireCancelJoinRequest(String joinRequestId as "1")
+
+_WireCancelJoinRequest _toWireCancelJoinRequest(CancelJoinRequest message) {
+  _WireCancelJoinRequest(joinRequestId = message.joinRequestId.toText())
+}
+
+CancelJoinRequest _ofWireCancelJoinRequest[Fail<ProtobufError>](_WireCancelJoinRequest wire) {
+  CancelJoinRequest(joinRequestId = Protobuf.textOf(
+    "CancelJoinRequest.join_request_id",
+    Protobuf.required("CancelJoinRequest.join_request_id", wire.joinRequestId)
+  ))
+}
+
+instance Protobuf.Message<CancelJoinRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireCancelJoinRequest()) },
+  fromBytes(bytes) { _ofWireCancelJoinRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<CancelJoinRequest> {
+  toWire(message, encoding) { message._toWireCancelJoinRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireCancelJoinRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireCancelJoinRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireCancelJoinRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<CancelJoinRequest> {
+  schema() { Schema(name = "ownsecret.v1.CancelJoinRequest", file = protoFile) }
+}
+
+type CancelJoinResponse
+
+instance Described<CancelJoinResponse> {
+  schema() { Schema(name = "ownsecret.v1.CancelJoinResponse", file = protoFile) }
+}
+
+type ApproveJoinRequest(Ids.JoinId joinRequestId, Bytes sealedKeyMaterial, Bytes vouch)
+
+// `ApproveJoinRequest` as it is on the wire.
+
+type _WireApproveJoinRequest(
+  String joinRequestId as "1",
+  Bytes sealedKeyMaterial as "2",
+  Bytes vouch as "3"
+)
+
+_WireApproveJoinRequest _toWireApproveJoinRequest(ApproveJoinRequest message) {
+  _WireApproveJoinRequest(
+    joinRequestId = message.joinRequestId.toText(),
+    sealedKeyMaterial = message.sealedKeyMaterial,
+    vouch = message.vouch
+  )
+}
+
+ApproveJoinRequest _ofWireApproveJoinRequest[Fail<ProtobufError>](_WireApproveJoinRequest wire) {
+  ApproveJoinRequest(
+    joinRequestId = Protobuf.textOf(
+      "ApproveJoinRequest.join_request_id",
+      Protobuf.required("ApproveJoinRequest.join_request_id", wire.joinRequestId)
+    ),
+    sealedKeyMaterial = wire.sealedKeyMaterial,
+    vouch = wire.vouch
+  )
+}
+
+instance Protobuf.Message<ApproveJoinRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireApproveJoinRequest()) },
+  fromBytes(bytes) { _ofWireApproveJoinRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<ApproveJoinRequest> {
+  toWire(message, encoding) { message._toWireApproveJoinRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireApproveJoinRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireApproveJoinRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireApproveJoinRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<ApproveJoinRequest> {
+  schema() { Schema(name = "ownsecret.v1.ApproveJoinRequest", file = protoFile) }
+}
+
+type ApproveJoinResponse
+
+instance Described<ApproveJoinResponse> {
+  schema() { Schema(name = "ownsecret.v1.ApproveJoinResponse", file = protoFile) }
+}
+
+type RefuseJoinRequest(Ids.JoinId joinRequestId)
+
+// `RefuseJoinRequest` as it is on the wire.
+
+type _WireRefuseJoinRequest(String joinRequestId as "1")
+
+_WireRefuseJoinRequest _toWireRefuseJoinRequest(RefuseJoinRequest message) {
+  _WireRefuseJoinRequest(joinRequestId = message.joinRequestId.toText())
+}
+
+RefuseJoinRequest _ofWireRefuseJoinRequest[Fail<ProtobufError>](_WireRefuseJoinRequest wire) {
+  RefuseJoinRequest(joinRequestId = Protobuf.textOf(
+    "RefuseJoinRequest.join_request_id",
+    Protobuf.required("RefuseJoinRequest.join_request_id", wire.joinRequestId)
+  ))
+}
+
+instance Protobuf.Message<RefuseJoinRequest> {
+  toBytes(message) { Protobuf.encode(message._toWireRefuseJoinRequest()) },
+  fromBytes(bytes) { _ofWireRefuseJoinRequest(Protobuf.decode(bytes)) }
+}
+
+instance Value<RefuseJoinRequest> {
+  toWire(message, encoding) { message._toWireRefuseJoinRequest().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireRefuseJoinRequest(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireRefuseJoinRequest().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireRefuseJoinRequest(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<RefuseJoinRequest> {
+  schema() { Schema(name = "ownsecret.v1.RefuseJoinRequest", file = protoFile) }
+}
+
+type RefuseJoinResponse
+
+instance Described<RefuseJoinResponse> {
+  schema() { Schema(name = "ownsecret.v1.RefuseJoinResponse", file = protoFile) }
+}
+
+type ListDevicesRequest
+
+instance Described<ListDevicesRequest> {
+  schema() { Schema(name = "ownsecret.v1.ListDevicesRequest", file = protoFile) }
+}
+
+type ListDevicesResponse(Array<Common.Device> devices, Ids.DeviceId currentDeviceId)
+
+// `ListDevicesResponse` as it is on the wire.
+
+type _WireListDevicesResponse(Array<Common.Device> devices as "1", String currentDeviceId as "2")
+
+_WireListDevicesResponse _toWireListDevicesResponse(ListDevicesResponse message) {
+  _WireListDevicesResponse(
+    devices = message.devices,
+    currentDeviceId = message.currentDeviceId.toText()
+  )
+}
+
+ListDevicesResponse _ofWireListDevicesResponse[Fail<ProtobufError>](_WireListDevicesResponse wire) {
+  ListDevicesResponse(
+    devices = wire.devices,
+    currentDeviceId = Protobuf.textOf(
+      "ListDevicesResponse.current_device_id",
+      Protobuf.required("ListDevicesResponse.current_device_id", wire.currentDeviceId)
+    )
+  )
+}
+
+instance Protobuf.Message<ListDevicesResponse> {
+  toBytes(message) { Protobuf.encode(message._toWireListDevicesResponse()) },
+  fromBytes(bytes) { _ofWireListDevicesResponse(Protobuf.decode(bytes)) }
+}
+
+instance Value<ListDevicesResponse> {
+  toWire(message, encoding) { message._toWireListDevicesResponse().toWire(encoding) },
+  fromWire(wire, encoding, depth) {
+    _ofWireListDevicesResponse(Value.fromWire(wire, encoding, depth))
+  },
+  kind(encoding) { Protobuf.messageKind() },
+  toFields(message, format) { message._toWireListDevicesResponse().toFields(format) },
+  fromFields(fields, format, depth) {
+    _ofWireListDevicesResponse(Value.fromFields(fields, format, depth))
+  }
+}
+
+instance Described<ListDevicesResponse> {
+  schema() { Schema(name = "ownsecret.v1.ListDevicesResponse", file = protoFile) }
+}
+
+type StageCutOffRequest(
+  /// Made up by the device for this one cut-off. What is staged is that
+  /// device's own, and is dropped an hour after it was sent.
+  String cutOffId as "1",
+  /// An entry sent again takes the place of the one sent before.
+  Array<Common.ResealedEntry> entries as "2"
+)
+
+instance Described<StageCutOffRequest> {
+  schema() { Schema(name = "ownsecret.v1.StageCutOffRequest", file = protoFile) }
+}
+
+type StageCutOffResponse
+
+instance Described<StageCutOffResponse> {
+  schema() { Schema(name = "ownsecret.v1.StageCutOffResponse", file = protoFile) }
+}
+
+type CutOffDeviceRequest(
+  String deviceId as "1",
+  Bytes accountKey as "2",
+  Array<Common.SealedKeyMaterial> keyMaterial as "3",
+  Bytes recoverySealedKeyMaterial as "4",
+  Array<Common.ResealedEntry> entries as "5",
+  Array<Common.HeldEntry> held as "6",
+  Bytes accountKeyProof as "7",
+  Option<Common.SealedContacts> contacts as "8",
+  Array<Common.Link> links as "9",
+  /// The entries staged under this id are written in the same step as those
+  /// above. Empty when nothing was staged.
+  String cutOffId as "10",
+  /// How many entries were staged. When the server has another number, nothing
+  /// is cut off and all of them have to be sent again.
+  UInt32 stagedEntries as "11",
+  /// The recovery phrase's identity in the present form.
+  Option<Common.AccountIdentity> identity as "12",
+  /// The account's key that this was made from. When the server holds another
+  /// one, or an entry, a link or a share that is not named here, nothing is
+  /// written: the device reads again and repeats.
+  Bytes standingAccountKey as "13"
+)
+
+instance Described<CutOffDeviceRequest> {
+  schema() { Schema(name = "ownsecret.v1.CutOffDeviceRequest", file = protoFile) }
+}
+
+type CutOffDeviceResponse
+
+instance Described<CutOffDeviceResponse> {
+  schema() { Schema(name = "ownsecret.v1.CutOffDeviceResponse", file = protoFile) }
+}
+
+type RenewDeviceRequest(Bytes sealingKey as "1", Bytes vouch as "2")
+
+instance Described<RenewDeviceRequest> {
+  schema() { Schema(name = "ownsecret.v1.RenewDeviceRequest", file = protoFile) }
+}
+
+type RenewDeviceResponse
+
+instance Described<RenewDeviceResponse> {
+  schema() { Schema(name = "ownsecret.v1.RenewDeviceResponse", file = protoFile) }
+}
+
+type WelcomeDeviceRequest(Option<Common.SealedKeyMaterial> keyMaterial as "1")
+
+instance Described<WelcomeDeviceRequest> {
+  schema() { Schema(name = "ownsecret.v1.WelcomeDeviceRequest", file = protoFile) }
+}
+
+type WelcomeDeviceResponse
+
+instance Described<WelcomeDeviceResponse> {
+  schema() { Schema(name = "ownsecret.v1.WelcomeDeviceResponse", file = protoFile) }
+}
+
+type SignOutRequest
+
+instance Described<SignOutRequest> {
+  schema() { Schema(name = "ownsecret.v1.SignOutRequest", file = protoFile) }
+}
+
+type SignOutResponse
+
+instance Described<SignOutResponse> {
+  schema() { Schema(name = "ownsecret.v1.SignOutResponse", file = protoFile) }
+}
+
+Unary<RequestJoinRequest, RequestJoinResponse> devicesRequestJoin =
+  Unary(path = "/ownsecret.v1.Devices/RequestJoin")
+
+Streaming<WatchJoinRequest, WatchJoinResponse> devicesWatchJoin =
+  Streaming(path = "/ownsecret.v1.Devices/WatchJoin")
+
+Unary<OfferJoinRequest, OfferJoinResponse> devicesOfferJoin =
+  Unary(path = "/ownsecret.v1.Devices/OfferJoin")
+
+Unary<RevealJoinRequest, RevealJoinResponse> devicesRevealJoin =
+  Unary(path = "/ownsecret.v1.Devices/RevealJoin")
+
+Unary<CancelJoinRequest, CancelJoinResponse> devicesCancelJoin =
+  Unary(path = "/ownsecret.v1.Devices/CancelJoin")
+
+Unary<ApproveJoinRequest, ApproveJoinResponse> devicesApproveJoin =
+  Unary(path = "/ownsecret.v1.Devices/ApproveJoin")
+
+Unary<RefuseJoinRequest, RefuseJoinResponse> devicesRefuseJoin =
+  Unary(path = "/ownsecret.v1.Devices/RefuseJoin")
+
+Unary<ListDevicesRequest, ListDevicesResponse> devicesListDevices =
+  Unary(path = "/ownsecret.v1.Devices/ListDevices")
+
+/// Leaves entries sealed afresh for a cut-off that is to come, for an account
+/// whose entries do not fit into one message. Nothing changes until
+/// CutOffDevice names the same cut_off_id.
+Unary<StageCutOffRequest, StageCutOffResponse> devicesStageCutOff =
+  Unary(path = "/ownsecret.v1.Devices/StageCutOff")
+
+/// Seals everything of the account afresh, for the devices that remain. With
+/// no device_id nobody is cut off, and the account only moves to keys of the
+/// present form.
+Unary<CutOffDeviceRequest, CutOffDeviceResponse> devicesCutOffDevice =
+  Unary(path = "/ownsecret.v1.Devices/CutOffDevice")
+
+/// Gives the calling device a sealing key of the present form, or its vouch.
+Unary<RenewDeviceRequest, RenewDeviceResponse> devicesRenewDevice =
+  Unary(path = "/ownsecret.v1.Devices/RenewDevice")
+
+/// Hands the account's key material to a device that was away as the account
+/// moved.
+Unary<WelcomeDeviceRequest, WelcomeDeviceResponse> devicesWelcomeDevice =
+  Unary(path = "/ownsecret.v1.Devices/WelcomeDevice")
+
+Unary<SignOutRequest, SignOutResponse> devicesSignOut =
+  Unary(path = "/ownsecret.v1.Devices/SignOut")
+
+/// `ownsecret/v1/device.proto` as protoc compiled it, for the JSON form.
+ProtoFile protoFile = ProtoFile(
+  content = """
+    Chlvd25zZWNyZXQvdjEvZGV2aWNlLnByb3RvEgxvd25zZWNyZXQudjEaGW93bnNlY3JldC92MS9jb21tb24ucHJvdG8i
+    rQEKElJlcXVlc3RKb2luUmVxdWVzdBInCg9pZGVtcG90ZW5jeV9rZXkYASABKAlSDmlkZW1wb3RlbmN5S2V5EhQKBWVt
+    YWlsGAIgASgJUgVlbWFpbBIvCgZkZXZpY2UYAyABKAsyFy5vd25zZWNyZXQudjEuTmV3RGV2aWNlUgZkZXZpY2USJwoP
+    am9pbl9jb21taXRtZW50GAQgASgMUg5qb2luQ29tbWl0bWVudCJpChNSZXF1ZXN0Sm9pblJlc3BvbnNlEiYKD2pvaW5f
+    cmVxdWVzdF9pZBgBIAEoCVINam9pblJlcXVlc3RJZBIqChFleHBpcmVzX2F0X21pbGxpcxgDIAEoA1IPZXhwaXJlc0F0
+    TWlsbGlzIjoKEFdhdGNoSm9pblJlcXVlc3QSJgoPam9pbl9yZXF1ZXN0X2lkGAEgASgJUg1qb2luUmVxdWVzdElkIr4B
+    ChFXYXRjaEpvaW5SZXNwb25zZRI1CgdwZW5kaW5nGAEgASgLMhkub3duc2VjcmV0LnYxLkpvaW5QZW5kaW5nSABSB3Bl
+    bmRpbmcSOAoIYXBwcm92ZWQYAiABKAsyGi5vd25zZWNyZXQudjEuSm9pbkFwcHJvdmVkSABSCGFwcHJvdmVkEi8KBWVu
+    ZGVkGAMgASgLMhcub3duc2VjcmV0LnYxLkpvaW5FbmRlZEgAUgVlbmRlZEIHCgVldmVudCIyCgtKb2luUGVuZGluZxIj
+    Cg1hY2NvdW50X29mZmVyGAEgASgMUgxhY2NvdW50T2ZmZXIiegoMSm9pbkFwcHJvdmVkEh0KCmFjY291bnRfaWQYASAB
+    KAlSCWFjY291bnRJZBIbCglkZXZpY2VfaWQYAiABKAlSCGRldmljZUlkEi4KE3NlYWxlZF9rZXlfbWF0ZXJpYWwYBCAB
+    KAxSEXNlYWxlZEtleU1hdGVyaWFsIkAKCUpvaW5FbmRlZBIzCgdvdXRjb21lGAEgASgOMhkub3duc2VjcmV0LnYxLkpv
+    aW5PdXRjb21lUgdvdXRjb21lIl8KEE9mZmVySm9pblJlcXVlc3QSJgoPam9pbl9yZXF1ZXN0X2lkGAEgASgJUg1qb2lu
+    UmVxdWVzdElkEiMKDWFjY291bnRfb2ZmZXIYAiABKAxSDGFjY291bnRPZmZlciITChFPZmZlckpvaW5SZXNwb25zZSJ/
+    ChFSZXZlYWxKb2luUmVxdWVzdBImCg9qb2luX3JlcXVlc3RfaWQYASABKAlSDWpvaW5SZXF1ZXN0SWQSIQoMam9pbl9v
+    cGVuaW5nGAIgASgMUgtqb2luT3BlbmluZxIfCgtqb2luX2Fuc3dlchgDIAEoDFIKam9pbkFuc3dlciIUChJSZXZlYWxK
+    b2luUmVzcG9uc2UiOwoRQ2FuY2VsSm9pblJlcXVlc3QSJgoPam9pbl9yZXF1ZXN0X2lkGAEgASgJUg1qb2luUmVxdWVz
+    dElkIhQKEkNhbmNlbEpvaW5SZXNwb25zZSKCAQoSQXBwcm92ZUpvaW5SZXF1ZXN0EiYKD2pvaW5fcmVxdWVzdF9pZBgB
+    IAEoCVINam9pblJlcXVlc3RJZBIuChNzZWFsZWRfa2V5X21hdGVyaWFsGAIgASgMUhFzZWFsZWRLZXlNYXRlcmlhbBIU
+    CgV2b3VjaBgDIAEoDFIFdm91Y2giFQoTQXBwcm92ZUpvaW5SZXNwb25zZSI7ChFSZWZ1c2VKb2luUmVxdWVzdBImCg9q
+    b2luX3JlcXVlc3RfaWQYASABKAlSDWpvaW5SZXF1ZXN0SWQiFAoSUmVmdXNlSm9pblJlc3BvbnNlIhQKEkxpc3REZXZp
+    Y2VzUmVxdWVzdCJxChNMaXN0RGV2aWNlc1Jlc3BvbnNlEi4KB2RldmljZXMYASADKAsyFC5vd25zZWNyZXQudjEuRGV2
+    aWNlUgdkZXZpY2VzEioKEWN1cnJlbnRfZGV2aWNlX2lkGAIgASgJUg9jdXJyZW50RGV2aWNlSWQiaQoSU3RhZ2VDdXRP
+    ZmZSZXF1ZXN0EhwKCmN1dF9vZmZfaWQYASABKAlSCGN1dE9mZklkEjUKB2VudHJpZXMYAiADKAsyGy5vd25zZWNyZXQu
+    djEuUmVzZWFsZWRFbnRyeVIHZW50cmllcyIVChNTdGFnZUN1dE9mZlJlc3BvbnNlIv4EChNDdXRPZmZEZXZpY2VSZXF1
+    ZXN0EhsKCWRldmljZV9pZBgBIAEoCVIIZGV2aWNlSWQSHwoLYWNjb3VudF9rZXkYAiABKAxSCmFjY291bnRLZXkSQgoM
+    a2V5X21hdGVyaWFsGAMgAygLMh8ub3duc2VjcmV0LnYxLlNlYWxlZEtleU1hdGVyaWFsUgtrZXlNYXRlcmlhbBI/Chxy
+    ZWNvdmVyeV9zZWFsZWRfa2V5X21hdGVyaWFsGAQgASgMUhlyZWNvdmVyeVNlYWxlZEtleU1hdGVyaWFsEjUKB2VudHJp
+    ZXMYBSADKAsyGy5vd25zZWNyZXQudjEuUmVzZWFsZWRFbnRyeVIHZW50cmllcxIrCgRoZWxkGAYgAygLMhcub3duc2Vj
+    cmV0LnYxLkhlbGRFbnRyeVIEaGVsZBIqChFhY2NvdW50X2tleV9wcm9vZhgHIAEoDFIPYWNjb3VudEtleVByb29mEjgK
+    CGNvbnRhY3RzGAggASgLMhwub3duc2VjcmV0LnYxLlNlYWxlZENvbnRhY3RzUghjb250YWN0cxIoCgVsaW5rcxgJIAMo
+    CzISLm93bnNlY3JldC52MS5MaW5rUgVsaW5rcxIcCgpjdXRfb2ZmX2lkGAogASgJUghjdXRPZmZJZBIlCg5zdGFnZWRf
+    ZW50cmllcxgLIAEoDVINc3RhZ2VkRW50cmllcxI5CghpZGVudGl0eRgMIAEoCzIdLm93bnNlY3JldC52MS5BY2NvdW50
+    SWRlbnRpdHlSCGlkZW50aXR5EjAKFHN0YW5kaW5nX2FjY291bnRfa2V5GA0gASgMUhJzdGFuZGluZ0FjY291bnRLZXki
+    FgoUQ3V0T2ZmRGV2aWNlUmVzcG9uc2UiSwoSUmVuZXdEZXZpY2VSZXF1ZXN0Eh8KC3NlYWxpbmdfa2V5GAEgASgMUgpz
+    ZWFsaW5nS2V5EhQKBXZvdWNoGAIgASgMUgV2b3VjaCIVChNSZW5ld0RldmljZVJlc3BvbnNlIloKFFdlbGNvbWVEZXZp
+    Y2VSZXF1ZXN0EkIKDGtleV9tYXRlcmlhbBgBIAEoCzIfLm93bnNlY3JldC52MS5TZWFsZWRLZXlNYXRlcmlhbFILa2V5
+    TWF0ZXJpYWwiFwoVV2VsY29tZURldmljZVJlc3BvbnNlIhAKDlNpZ25PdXRSZXF1ZXN0IhEKD1NpZ25PdXRSZXNwb25z
+    ZWIGcHJvdG8z
+    """,
+  imports = [Common.protoFile]
+)

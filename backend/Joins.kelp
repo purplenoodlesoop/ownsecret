@@ -1,0 +1,233 @@
+/// Requests of new devices to join an account. A device of the account lets one in or refuses it, the
+/// new device can give up, and a request that nobody answers is over after five minutes.
+
+import Address (Address)
+import Devices (Session)
+import Ids (AccountId, DeviceId, JoinId)
+import Lib.Rpc (RpcError)
+import Lib.Sqlite (Condition, Stored)
+import Moment (Moment)
+import Ownsecret.V1.Common as Wire (JoinOutcome)
+import Refusals
+import Rows (JoinAnswer, JoinRequest)
+import Std.Array
+import Std.Bytes (Bytes)
+import Std.Time (Duration)
+import Told (Told)
+
+Duration lifetime = Time.minutes(5)
+
+/// Requests that may wait for one account at the same time.
+Int mostWaiting = 5
+
+/// How a request stands with the one who made it.
+type Standing =
+  | Waiting(JoinRequest)
+  | LetIn(Session session, Bytes sealedKeyMaterial)
+  | Over(JoinOutcome)
+
+/// Asks to join the account with this address. Where nobody has it, the server says so only if it is
+/// open to all: otherwise the request waits, and nobody answers it.
+(JoinRequest, Array<Told>) ask[Go, Stored, Fail<RpcError>](
+  Address address,
+  Wire.NewDevice device,
+  Bytes commitment,
+  Bool isOpenToAll,
+  Moment now
+) {
+  account = Rows.accounts.where((row) -> row.email.is(address)).pick((row) -> row.accountId).first()
+  if account == None && isOpenToAll { fail(Refusals.noSuchAccount) }
+  if account.any((one) -> waiting(one, now).length() >= mostWaiting) {
+    fail(Refusals.tooManyWaiting)
+  }
+  request = JoinRequest(
+    joinRequestId = JoinId(Ids.fresh()),
+    accountId = account,
+    name = device.name,
+    publicKey = device.publicKey,
+    signingKey = device.signingKey,
+    commitment,
+    accountOffer = None,
+    opening = None,
+    encapsulated = None,
+    expiresAt = now.after(lifetime),
+    answer = Unanswered,
+    admittedDeviceId = None,
+    sealedKeyMaterial = None
+  )
+  Rows.joinRequests.insert(request)
+  (request, _toAccount(request, (one) -> Told.joinWaiting(one, _shown(request))))
+}
+
+/// The request as it was made, for a device that asks a second time.
+JoinRequest again[Stored, Fail<RpcError>](JoinId id, Moment now) {
+  request = Rows.joinRequests.get(id).orFail(Refusals.requestOver)
+  _checkWaiting(request, now)
+  request
+}
+
+/// Those that wait for an answer of this account.
+Array<Wire.JoinRequest> waiting[Stored](AccountId account, Moment now) {
+  Rows.joinRequests
+    .where((row) ->
+      All([row.accountId.is(Some(account)), row.answer.is(Unanswered), row.expiresAt.isAbove(now)])
+    )
+    .all()
+    .map(_shown)
+}
+
+/// For the device that asked, which proves it by its key. The id alone, which every device of the
+/// account sees, tells nothing.
+Standing standing[Stored, Fail<RpcError>](JoinId id, Bytes signingKey, Moment now) {
+  request = _asked(id, signingKey)
+  match request.answer {
+    Unanswered -> if _isOver(request, now) { Over(JoinOutcomeExpired) } else { Waiting(request) },
+    Refused -> Over(JoinOutcomeRefused),
+    Cancelled -> Over(JoinOutcomeCancelled),
+    TimedOut -> Over(JoinOutcomeExpired),
+    Approved -> match (request.accountId, request.admittedDeviceId, request.sealedKeyMaterial) {
+      (Some(account), Some(device), Some(sealedKeyMaterial)) ->
+        LetIn(session = Session(account, device), sealedKeyMaterial),
+      else -> fail(Refusals.noSuchRequest)
+    }
+  }
+}
+
+/// The account's part of the digits. The first one counts.
+Array<Told> offer[Stored, Fail<RpcError>](
+  Session session,
+  JoinId id,
+  Bytes accountOffer,
+  Moment now
+) {
+  request = _ofAccount(session, id)
+  _checkWaiting(request, now)
+  if request.accountOffer != None {
+    []
+  } else {
+    _write(JoinRequest(...request, accountOffer = Some(accountOffer)))
+    [ToAsker(id)]
+  }
+}
+
+/// The new device's part, which it gives only after the account's.
+Array<Told> reveal[Stored, Fail<RpcError>](
+  JoinId id,
+  Bytes signingKey,
+  Bytes opening,
+  Bytes encapsulated,
+  Moment now
+) {
+  request = _asked(id, signingKey)
+  _checkWaiting(request, now)
+  if request.accountOffer == None { fail(Refusals.notTakenUp) }
+  opened = JoinRequest(...request, opening = Some(opening), encapsulated = Some(encapsulated))
+  _write(opened)
+  _toAccount(opened, (one) -> Told.joinWaiting(one, _shown(opened)))
+}
+
+Array<Told> cancel[Stored, Fail<RpcError>](JoinId id, Bytes signingKey, Moment now) {
+  _end(_asked(id, signingKey), Cancelled, now)
+}
+
+Array<Told> refuse[Stored, Fail<RpcError>](Session session, JoinId id, Moment now) {
+  _end(_ofAccount(session, id), Refused, now)
+}
+
+/// Lets the device in.
+Array<Told> approve[Go, Stored, Fail<RpcError>](
+  Session session,
+  JoinId id,
+  Bytes sealedKeyMaterial,
+  Bytes vouch,
+  Moment now
+) {
+  request = _ofAccount(session, id)
+  _checkWaiting(request, now)
+  Devices.checkNew(request.signingKey)
+  device = DeviceId(Ids.fresh())
+  Session(...session, device).add(
+    Wire.NewDevice(..._device(request), vouch),
+    Some(sealedKeyMaterial),
+    now
+  )
+  _write(JoinRequest(
+    ...request,
+    answer = Approved,
+    admittedDeviceId = Some(device),
+    sealedKeyMaterial = Some(sealedKeyMaterial)
+  ))
+  [
+    ToAsker(id),
+    Told.joinOver(session.account, id),
+    Told.devicesWritten(session.account, Devices.list(session.account))
+  ]
+}
+
+/// Ends the requests that nobody has answered in time.
+Array<Told> sweep[Stored](Moment now) {
+  late = Rows.joinRequests
+    .where((row) -> All([row.answer.is(Unanswered), row.expiresAt.isAtMost(now)]))
+    .all()
+  late.flatMap((request) -> _answer(request, TimedOut))
+}
+
+Array<Told> _end[Stored, Fail<RpcError>](JoinRequest request, JoinAnswer answer, Moment now) {
+  _checkWaiting(request, now)
+  _answer(request, answer)
+}
+
+Array<Told> _answer[Stored](JoinRequest request, JoinAnswer answer) {
+  _write(JoinRequest(...request, answer))
+  id = request.joinRequestId
+  [ToAsker(id)] ++ _toAccount(request, (account) -> Told.joinOver(account, id))
+}
+
+_write[Stored](JoinRequest request) {
+  _ = Rows.joinRequests.replace(request)
+}
+
+Array<Told> _toAccount(JoinRequest request, Told fn(AccountId) told) {
+  request.accountId.fold([], (_, account) -> [told(account)])
+}
+
+JoinRequest _asked[Stored, Fail<RpcError>](JoinId id, Bytes signingKey) {
+  match Rows.joinRequests.get(id) {
+    Some(request) if request.signingKey == signingKey -> request,
+    else -> fail(Refusals.noSuchRequest)
+  }
+}
+
+JoinRequest _ofAccount[Stored, Fail<RpcError>](Session session, JoinId id) {
+  request = Rows.joinRequests.get(id).orFail(Refusals.noSuchRequest)
+  if request.accountId != Some(session.account) { fail(Refusals.requestElsewhere) }
+  request
+}
+
+_checkWaiting[Fail<RpcError>](JoinRequest request, Moment now) {
+  if request.answer != Unanswered || _isOver(request, now) { fail(Refusals.requestOver) }
+}
+
+Bool _isOver(JoinRequest request, Moment now) {
+  request.expiresAt.millis <= now.millis
+}
+
+Wire.NewDevice _device(JoinRequest request) {
+  Wire.NewDevice(
+    name = request.name,
+    publicKey = request.publicKey,
+    signingKey = request.signingKey,
+    vouch = Empty.empty()
+  )
+}
+
+Wire.JoinRequest _shown(JoinRequest request) {
+  Wire.JoinRequest(
+    joinRequestId = request.joinRequestId,
+    device = Some(_device(request)),
+    expiresAtMillis = request.expiresAt.millis,
+    joinCommitment = request.commitment,
+    joinOpening = request.opening.getOr(Empty.empty()),
+    joinAnswer = request.encapsulated.getOr(Empty.empty())
+  )
+}
