@@ -4,6 +4,7 @@ import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/app/widget/confirm.dart";
+import "package:ownsecret/app/widget/dock.dart";
 import "package:ownsecret/app/widget/notice.dart";
 import "package:ownsecret/contacts/model/refusal.dart";
 import "package:ownsecret/session/model/reach.dart";
@@ -30,14 +31,11 @@ class KeyChangedNotice extends StatelessWidget {
         tone: NoticeTone.wrong,
         onForgotten: () => inviteForgotten(Caffeine.of(context)),
       ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: TextButton(
-          onPressed: context.state(accountChanges) is ChangesAllowed
-              ? () => unawaited(_anew(context))
-              : null,
-          child: const Text("Remember them anew"),
-        ),
+      QuietButton(
+        onPressed: context.state(accountChanges) is ChangesAllowed
+            ? () => unawaited(_anew(context))
+            : null,
+        label: "Remember them anew",
       ),
     ],
   );

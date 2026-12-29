@@ -3,12 +3,13 @@ import "dart:math";
 import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
-import "package:ownsecret/entries/widget/entries_screen.dart";
+import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/phrase/model/recognition.dart";
 import "package:ownsecret/phrase/model/recovery_phrase.dart";
 import "package:ownsecret/phrase/widget/phrase_check_screen.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
+import "package:ownsecret/you/widget/you_screen.dart";
 
 import "fake/harness.dart";
 import "fake/holder_steps.dart";
@@ -30,23 +31,18 @@ extension on WidgetTester {
 }
 
 void main() {
-  Finder inTheBar(String tooltip) => find.descendant(
-    of: find.byType(AppBar),
-    matching: find.byTooltip(tooltip),
-  );
-
   testWidgets("stands beside the devices, export and import, and lock, "
       "and is offered with the server out of reach", (tester) async {
     final (harness, ann) = await tester.held();
-    await tester.pumpWidget(ann.device.showing(const EntriesScreen()));
+    await tester.pumpWidget(ann.device.showing(const YouScreen()));
     await tester.pump();
     for (final beside in [
-      "Devices",
-      "Check the recovery phrase",
-      "Export and import",
-      "Lock",
+      "Your devices",
+      "Twelve words",
+      "Bring in, take out",
+      "Lock now",
     ]) {
-      expect(inTheBar(beside), findsOneWidget);
+      expect(find.text(beside), findsOneWidget);
     }
     reachObserved(
       ann.device.scope,
@@ -55,13 +51,8 @@ void main() {
     await tester.pump();
     expect(
       tester
-          .widget<IconButton>(
-            find.ancestor(
-              of: inTheBar("Check the recovery phrase"),
-              matching: find.byType(IconButton),
-            ),
-          )
-          .onPressed,
+          .widget<WideCard>(find.widgetWithText(WideCard, "Twelve words"))
+          .onTap,
       isNotNull,
     );
     await tester.runAsync(harness.stop);
@@ -99,7 +90,7 @@ void main() {
     await tester.checkWith(ann.phrase.text);
     await tester.settleUntil(() => find.text(Answer.theAccounts.said).hasFound);
 
-    await tester.tap(find.byTooltip("Back"));
+    await tester.tap(find.byTooltip("Close"));
     await tester.pumpAndSettle();
     await tester.tap(find.text("open"));
     await tester.pumpAndSettle();

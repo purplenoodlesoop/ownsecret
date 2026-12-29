@@ -326,4 +326,5 @@ nix run .#keepass-fixtures
 
 ## Licence
 
-MIT, see `LICENSE`.
+MIT, see `LICENSE`. The typeface in `mobile/fonts/`, Rubik, is under the SIL
+Open Font License, which lies beside it and goes with the app.

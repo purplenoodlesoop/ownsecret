@@ -1,4 +1,3 @@
-import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ownsecret/client/model/call_failure.dart";
 import "package:ownsecret/entries/widget/entries_screen.dart";
@@ -53,24 +52,6 @@ void main() {
     expect(tester.pressable("Decline"), isFalse);
     expect(EntryStage.unreachableNotice, findsOneWidget);
     await tester.letGo(gone);
-    await tester.leave(stage);
-  });
-
-  testWidgets("the number above the list is what the account holds", (
-    tester,
-  ) async {
-    final stage = await tester.staged();
-    final waiting = (await tester.runAsync(
-      () => stage.anotherInvited(seed: 8, saved: 46),
-    ))!;
-    await tester.pumpWidget(waiting.showing(const EntriesScreen()));
-    await tester.settleUntil(() => "Bank".drawn);
-    expect(find.text("2 entries"), findsOneWidget);
-
-    await tester.enterText(find.byType(EditableText).first, "Mail");
-    await tester.settleUntil(() => !"Bank".drawn);
-    expect(find.text("2 entries"), findsOneWidget);
-    await tester.letGo(waiting);
     await tester.leave(stage);
   });
 }

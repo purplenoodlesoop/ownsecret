@@ -3,9 +3,7 @@ import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ownsecret/cipher/model/entry_content.dart";
 import "package:ownsecret/entries/model/draft.dart";
-import "package:ownsecret/entries/widget/entry_screen.dart";
 
-import "fake/screens.dart";
 import "support_screens_entry.dart";
 
 void main() {
@@ -13,7 +11,7 @@ void main() {
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     final field = tester.widget<EditableText>(find.byType(EditableText).at(2));
     expect(field.autocorrect, isFalse);
     expect(field.enableSuggestions, isFalse);

@@ -33,12 +33,18 @@ class EntryRoute extends PageRouteInfo<EntryRouteArgs> {
     Key? key,
     required String entryId,
     bool shared = false,
+    String? kind,
     List<PageRouteInfo>? children,
   }) : super(
          EntryRoute.name,
-         args: EntryRouteArgs(key: key, entryId: entryId, shared: shared),
+         args: EntryRouteArgs(
+           key: key,
+           entryId: entryId,
+           shared: shared,
+           kind: kind,
+         ),
          rawPathParams: {'entryId': entryId},
-         rawQueryParams: {'shared': shared},
+         rawQueryParams: {'shared': shared, 'kind': kind},
          initialChildren: children,
        );
 
@@ -53,19 +59,26 @@ class EntryRoute extends PageRouteInfo<EntryRouteArgs> {
         orElse: () => EntryRouteArgs(
           entryId: pathParams.getString('entryId'),
           shared: queryParams.getBool('shared', false),
+          kind: queryParams.optString('kind'),
         ),
       );
       return EntryScreen(
         key: args.key,
         entryId: args.entryId,
         shared: args.shared,
+        kind: args.kind,
       );
     },
   );
 }
 
 class EntryRouteArgs {
-  const EntryRouteArgs({this.key, required this.entryId, this.shared = false});
+  const EntryRouteArgs({
+    this.key,
+    required this.entryId,
+    this.shared = false,
+    this.kind,
+  });
 
   final Key? key;
 
@@ -73,9 +86,11 @@ class EntryRouteArgs {
 
   final bool shared;
 
+  final String? kind;
+
   @override
   String toString() {
-    return 'EntryRouteArgs{key: $key, entryId: $entryId, shared: $shared}';
+    return 'EntryRouteArgs{key: $key, entryId: $entryId, shared: $shared, kind: $kind}';
   }
 
   @override
@@ -84,11 +99,13 @@ class EntryRouteArgs {
     if (other is! EntryRouteArgs) return false;
     return key == other.key &&
         entryId == other.entryId &&
-        shared == other.shared;
+        shared == other.shared &&
+        kind == other.kind;
   }
 
   @override
-  int get hashCode => key.hashCode ^ entryId.hashCode ^ shared.hashCode;
+  int get hashCode =>
+      key.hashCode ^ entryId.hashCode ^ shared.hashCode ^ kind.hashCode;
 }
 
 /// generated route for
@@ -103,6 +120,22 @@ class FillingRoute extends PageRouteInfo<void> {
     name,
     builder: (data) {
       return const FillingScreen();
+    },
+  );
+}
+
+/// generated route for
+/// [KindScreen]
+class KindRoute extends PageRouteInfo<void> {
+  const KindRoute({List<PageRouteInfo>? children})
+    : super(KindRoute.name, initialChildren: children);
+
+  static const String name = 'KindRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const KindScreen();
     },
   );
 }
@@ -204,4 +237,20 @@ class SharesRouteArgs {
 
   @override
   int get hashCode => key.hashCode ^ entryId.hashCode;
+}
+
+/// generated route for
+/// [YouScreen]
+class YouRoute extends PageRouteInfo<void> {
+  const YouRoute({List<PageRouteInfo>? children})
+    : super(YouRoute.name, initialChildren: children);
+
+  static const String name = 'YouRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const YouScreen();
+    },
+  );
 }

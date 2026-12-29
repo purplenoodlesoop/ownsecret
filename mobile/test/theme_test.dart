@@ -9,6 +9,8 @@ void main() {
 
   const nearBlack = 0.06;
 
+  const nearWhite = 0.94;
+
   const apart = 0.3;
 
   double lightnessOf(Color colour) => HSLColor.fromColor(colour).lightness;
@@ -28,7 +30,6 @@ void main() {
   test("both themes draw with the purple itself", () {
     for (final theme in [Appearance.light.theme, Appearance.dark.theme]) {
       expect(theme.colorScheme.primary, Appearance.seed);
-      expect(theme.floatingActionButtonTheme.backgroundColor, Appearance.seed);
     }
   });
 
@@ -37,7 +38,10 @@ void main() {
       lightnessOf(Appearance.dark.theme.colorScheme.surface),
       lessThan(nearBlack),
     );
-    expect(Appearance.light.theme.colorScheme.surface, const Color(0xFFFFFFFF));
+    expect(
+      lightnessOf(Appearance.light.theme.colorScheme.surface),
+      greaterThan(nearWhite),
+    );
     for (final theme in [Appearance.light.theme, Appearance.dark.theme]) {
       expect(
         (lightnessOf(theme.colorScheme.surface) - lightnessOf(Appearance.seed))
@@ -52,6 +56,37 @@ void main() {
       final colours = theme.colorScheme;
       expect(contrast(colours.onPrimary, colours.primary), greaterThan(4.5));
       expect(contrast(colours.onSurface, colours.surface), greaterThan(4.5));
+    }
+  });
+
+  test("whatever is written reads against what it is written on", () {
+    for (final look in Appearance.values) {
+      for (final (ink, ground) in [
+        (look.ink, look.ground),
+        (look.ink, look.card),
+        (look.ink, look.hush),
+        (look.soft, look.ground),
+        (look.soft, look.card),
+        (look.said, look.card),
+        (look.onWrong, look.wrong),
+        (look.onWrong, look.ground),
+      ]) {
+        expect(contrast(ink, ground), greaterThan(4.5), reason: "$look $ink");
+      }
+    }
+  });
+
+  test("an entry has one colour, and its name reads on it", () {
+    for (final look in Appearance.values) {
+      final shades = [
+        for (final at in Iterable<int>.generate(720)) look.flavour("entry $at"),
+      ];
+      expect(look.flavour("entry 7"), shades[7]);
+      for (final one in shades) {
+        expect(contrast(one.ink, one.ground), greaterThan(4.5));
+        expect(contrast(one.soft, one.ground), greaterThan(4.5));
+        expect(contrast(one.ink, one.tile), greaterThan(4.5));
+      }
     }
   });
 }

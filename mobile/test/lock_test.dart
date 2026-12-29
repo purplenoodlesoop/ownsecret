@@ -74,22 +74,10 @@ void main() {
     credential.answer(given: true);
     await tester.settleUntil(() => "Mail".drawn);
 
-    final bar = find.descendant(
-      of: find.byType(AppBar),
-      matching: find.byType(IconButton),
-    );
-    expect(
-      find.descendant(of: bar, matching: find.byTooltip("Devices")),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: bar, matching: find.byTooltip("Export and import")),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: bar, matching: find.byTooltip("Lock")),
-      findsOneWidget,
-    );
+    await tester.toYou();
+    expect(find.text("Your devices"), findsOneWidget);
+    expect(find.text("Bring in, take out"), findsOneWidget);
+    expect(find.text("Lock now"), findsOneWidget);
 
     await tester.runAsync(harness.stop);
     await tester.letGo(shown);
@@ -104,10 +92,11 @@ void main() {
     credential.answer(given: true);
     await tester.settleUntil(() => "Mail".drawn);
 
-    await tester.tap(find.byTooltip("Lock"));
+    await tester.toYou();
+    await tester.tap(find.text("Lock now"));
     await tester.settleUntil(() => credential.waiting > 0);
     await tester.pump();
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(BottomSheet), findsNothing);
     expect(credential.waiting, 1);
     expect("Mail".drawn, isFalse);
     expect(shown.scope.read(session), isA<SessionUnread>());
@@ -130,7 +119,8 @@ void main() {
     credential.answer(given: true);
     await tester.settleUntil(() => "Mail".drawn);
 
-    await tester.tap(find.byTooltip("Lock"));
+    await tester.toYou();
+    await tester.tap(find.text("Lock now"));
     await tester.settleUntil(() => credential.waiting > 0);
     credential.answer(given: false);
     await tester.settleUntil(() => "OwnSecret is locked.".drawn);

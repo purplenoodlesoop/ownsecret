@@ -83,7 +83,7 @@ void main() {
     await tester.tap(find.text("Not now"));
     await tester.settleUntil(() => !"Not now".drawn);
     expect(find.text("Protect this account anew"), findsNothing);
-    expect(find.text("Entries"), findsOne);
+    expect(find.text("Secrets"), findsOne);
     await tester.closeApp(family.harness);
   });
 }

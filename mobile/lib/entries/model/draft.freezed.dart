@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DraftField {
 
- int get id; EntryField get body; int get revision;
+ int get id; EntryField get body; int get revision; bool get made;
 /// Create a copy of DraftField
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $DraftFieldCopyWith<DraftField> get copyWith => _$DraftFieldCopyWithImpl<DraftFi
 @override
 bool operator ==(Object other) {
   final _this = this as DraftField;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DraftField&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.revision, _this.revision) || other.revision == _this.revision));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DraftField&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.revision, _this.revision) || other.revision == _this.revision)&&(identical(other.made, _this.made) || other.made == _this.made));
 }
 
 
 @override
 int get hashCode {
   final _this = this as DraftField;
-  return Object.hash(runtimeType,_this.id,_this.body,_this.revision);
+  return Object.hash(runtimeType,_this.id,_this.body,_this.revision,_this.made);
 }
 
 @override
 String toString() {
   final _this = this as DraftField;
-  return 'DraftField(id: ${_this.id}, body: ${_this.body}, revision: ${_this.revision})';
+  return 'DraftField(id: ${_this.id}, body: ${_this.body}, revision: ${_this.revision}, made: ${_this.made})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $DraftFieldCopyWith<$Res>  {
   factory $DraftFieldCopyWith(DraftField value, $Res Function(DraftField) _then) = _$DraftFieldCopyWithImpl;
 @useResult
 $Res call({
- int id, EntryField body, int revision
+ int id, EntryField body, int revision, bool made
 });
 
 
@@ -68,12 +68,13 @@ class _$DraftFieldCopyWithImpl<$Res>
 
 /// Create a copy of DraftField
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? body = null,Object? revision = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? body = null,Object? revision = null,Object? made = null,}) {
   return _then(DraftField(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as EntryField,revision: null == revision ? _self.revision : revision // ignore: cast_nullable_to_non_nullable
-as int,
+as int,made: null == made ? _self.made : made // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 /// Create a copy of DraftField
@@ -167,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  EntryField body,  int revision)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  EntryField body,  int revision,  bool made)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DraftField() when $default != null:
-return $default(_that.id,_that.body,_that.revision);case _:
+return $default(_that.id,_that.body,_that.revision,_that.made);case _:
   return orElse();
 
 }
@@ -188,10 +189,10 @@ return $default(_that.id,_that.body,_that.revision);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  EntryField body,  int revision)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  EntryField body,  int revision,  bool made)  $default,) {final _that = this;
 switch (_that) {
 case _DraftField():
-return $default(_that.id,_that.body,_that.revision);case _:
+return $default(_that.id,_that.body,_that.revision,_that.made);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +209,10 @@ return $default(_that.id,_that.body,_that.revision);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  EntryField body,  int revision)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  EntryField body,  int revision,  bool made)?  $default,) {final _that = this;
 switch (_that) {
 case _DraftField() when $default != null:
-return $default(_that.id,_that.body,_that.revision);case _:
+return $default(_that.id,_that.body,_that.revision,_that.made);case _:
   return null;
 
 }
@@ -223,12 +224,13 @@ return $default(_that.id,_that.body,_that.revision);case _:
 
 
 class _DraftField extends DraftField {
-  const _DraftField({required this.id, this.body = const EntryField(), this.revision = 0}): super._();
+  const _DraftField({required this.id, this.body = const EntryField(), this.revision = 0, this.made = false}): super._();
   
 
 @override final  int id;
 @override@JsonKey() final  EntryField body;
 @override@JsonKey() final  int revision;
+@override@JsonKey() final  bool made;
 
 /// Create a copy of DraftField
 /// with the given fields replaced by the non-null parameter values.
@@ -240,18 +242,18 @@ _$DraftFieldCopyWith<_DraftField> get copyWith => __$DraftFieldCopyWithImpl<_Dra
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DraftField&&(identical(other.id, id) || other.id == id)&&(identical(other.body, body) || other.body == body)&&(identical(other.revision, revision) || other.revision == revision));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DraftField&&(identical(other.id, id) || other.id == id)&&(identical(other.body, body) || other.body == body)&&(identical(other.revision, revision) || other.revision == revision)&&(identical(other.made, made) || other.made == made));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,body,revision);
+    return Object.hash(runtimeType,id,body,revision,made);
 }
 
 @override
 String toString() {
-    return 'DraftField(id: $id, body: $body, revision: $revision)';
+    return 'DraftField(id: $id, body: $body, revision: $revision, made: $made)';
 }
 
 
@@ -262,7 +264,7 @@ abstract mixin class _$DraftFieldCopyWith<$Res> implements $DraftFieldCopyWith<$
   factory _$DraftFieldCopyWith(_DraftField value, $Res Function(_DraftField) _then) = __$DraftFieldCopyWithImpl;
 @override @useResult
 $Res call({
- int id, EntryField body, int revision
+ int id, EntryField body, int revision, bool made
 });
 
 
@@ -279,12 +281,13 @@ class __$DraftFieldCopyWithImpl<$Res>
 
 /// Create a copy of DraftField
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? body = null,Object? revision = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? body = null,Object? revision = null,Object? made = null,}) {
   return _then(_DraftField(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,body: null == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as EntryField,revision: null == revision ? _self.revision : revision // ignore: cast_nullable_to_non_nullable
-as int,
+as int,made: null == made ? _self.made : made // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

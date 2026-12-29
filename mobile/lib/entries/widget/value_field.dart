@@ -3,6 +3,9 @@ import "dart:async";
 import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:ownsecret/app/theme.dart";
+import "package:ownsecret/app/widget/field.dart";
+import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/entries/model/draft.dart";
 import "package:ownsecret/entries/model/value_editors.dart";
 import "package:ownsecret/entries/store/draft.dart";
@@ -14,71 +17,73 @@ import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
 
 class ValueField extends StatelessWidget {
-  const ValueField({super.key, required this.field, required this.readOnly});
+  const ValueField({super.key, required this.field});
 
   final DraftField field;
-
-  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
     final scope = Caffeine.of(context);
-    final editing = context.state(revealedField) == field.id;
     final controller = context.state(valueEditors, listen: false).of(field);
     return Focus(
       onFocusChange: (has) => fieldFocused(scope, (field: field.id, has: has)),
-      child: InputDecorator(
-        isFocused: editing,
-        isEmpty: field.value.isEmpty,
-        decoration: InputDecoration(
-          labelText: "Value",
-          border: const OutlineInputBorder(),
-          suffixIcon: _ValueButton(field: field, readOnly: readOnly),
-        ),
-        child: _ValueText(
-          controller: controller,
-          readOnly: readOnly,
-          field: field.id,
-        ),
+      child: Row(
+        spacing: Space.between.size,
+        children: [
+          Expanded(
+            child: _ValueText(controller: controller, field: field),
+          ),
+          _ValueButton(field: field),
+        ],
       ),
     );
   }
 }
 
 class _ValueText extends StatelessWidget {
-  const _ValueText({
-    required this.controller,
-    required this.readOnly,
-    required this.field,
-  });
+  const _ValueText({required this.controller, required this.field});
 
   final MaskedValueController controller;
-  final bool readOnly;
-  final int field;
+
+  final DraftField field;
 
   @override
   Widget build(BuildContext context) {
     final scope = Caffeine.of(context);
+    final words = Theme.of(context).textTheme;
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: ConstrainedBox(
           constraints: BoxConstraints(minWidth: constraints.maxWidth),
           child: IntrinsicWidth(
-            child: TextField(
-              controller: controller,
-              readOnly: readOnly,
-              maxLines: null,
-              autocorrect: false,
-              enableSuggestions: false,
-              enableIMEPersonalizedLearning: false,
-              smartDashesType: SmartDashesType.disabled,
-              smartQuotesType: SmartQuotesType.disabled,
-              keyboardType: TextInputType.multiline,
-              textInputAction: TextInputAction.newline,
-              decoration: null,
-              onChanged: (typed) =>
-                  draftValued(scope, (field: field, typed: typed)),
+            child: Named(
+              "Value of ${field.key}",
+              child: TextField(
+                controller: controller,
+                maxLines: null,
+                autocorrect: false,
+                enableSuggestions: false,
+                enableIMEPersonalizedLearning: false,
+                smartDashesType: SmartDashesType.disabled,
+                smartQuotesType: SmartQuotesType.disabled,
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
+                scrollPadding: FieldLook.scrollPadding(context),
+                style: field.isOpen
+                    ? words.labelMedium
+                    : Lettering.secret(words.labelMedium),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  hintText: "Value",
+                  hintStyle: words.labelMedium?.copyWith(
+                    color: Appearance.of(context).soft,
+                  ),
+                ),
+                onChanged: (typed) =>
+                    draftValued(scope, (field: field.id, typed: typed)),
+              ),
             ),
           ),
         ),
@@ -88,25 +93,32 @@ class _ValueText extends StatelessWidget {
 }
 
 class _ValueButton extends StatelessWidget {
-  const _ValueButton({required this.field, required this.readOnly});
+  const _ValueButton({required this.field});
 
   final DraftField field;
-  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
+    final scope = Caffeine.of(context);
     final allowed = context.state(accountChanges) is ChangesAllowed;
-    return field.value.isEmpty && !readOnly
-        ? IconButton(
-            onPressed: allowed ? () => unawaited(_generating(context)) : null,
-            icon: const Icon(Icons.casino_outlined),
-            tooltip: "Generate",
-          )
-        : IconButton(
-            onPressed: () => unawaited(_copying(context)),
-            icon: const Icon(Icons.copy_outlined),
-            tooltip: "Copy",
-          );
+    return switch (field) {
+      DraftField(made: true) => SoftButton(
+        onPressed: () => draftMadeAnew(scope, field.id),
+        icon: Icons.refresh_rounded,
+        tooltip: "Another one",
+      ),
+      DraftField(value: "", isOpen: true) => const SizedBox.shrink(),
+      DraftField(value: "") => SoftButton(
+        onPressed: allowed ? () => unawaited(_generating(context)) : null,
+        icon: Icons.casino_outlined,
+        tooltip: "Generate",
+      ),
+      _ => SoftButton(
+        onPressed: () => unawaited(_copying(context)),
+        icon: Icons.copy_outlined,
+        tooltip: "Copy",
+      ),
+    };
   }
 
   Future<void> _generating(BuildContext context) async {

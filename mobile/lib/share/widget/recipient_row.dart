@@ -4,6 +4,8 @@ import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/app/widget/confirm.dart";
+import "package:ownsecret/app/widget/pieces.dart";
+import "package:ownsecret/app/widget/touch_card.dart";
 import "package:ownsecret/contacts/store/digits.dart";
 import "package:ownsecret/contacts/widget/share_digits.dart";
 import "package:ownsecret/entries/store/open.dart";
@@ -23,16 +25,27 @@ class RecipientRow extends StatelessWidget {
     final digits = accepted
         ? null
         : context.state(recipientDigits)[email.toLowerCase()];
-    return ListTile(
-      leading: Icon(accepted ? Icons.person_outline : Icons.mail_outline),
-      title: Text(email),
-      subtitle: accepted ? null : _Waiting(digits: digits),
-      trailing: IconButton(
-        onPressed: allowed ? () => unawaited(_takingBack(context)) : null,
-        icon: Icon(
-          accepted ? Icons.person_remove_outlined : Icons.undo_outlined,
+    return Spaced(
+      child: TouchCard(
+        padding: const EdgeInsets.fromLTRB(16, 15, 12, 15),
+        child: NamedRow(
+          leading: IconTile(
+            accepted
+                ? Icons.person_outline_rounded
+                : Icons.mail_outline_rounded,
+          ),
+          name: Text(email),
+          under: accepted ? null : _Waiting(digits: digits),
+          trailing: [
+            SoftButton(
+              onPressed: allowed ? () => unawaited(_takingBack(context)) : null,
+              icon: accepted
+                  ? Icons.person_remove_outlined
+                  : Icons.undo_rounded,
+              tooltip: accepted ? "Revoke" : "Withdraw",
+            ),
+          ],
         ),
-        tooltip: accepted ? "Revoke" : "Withdraw",
       ),
     );
   }

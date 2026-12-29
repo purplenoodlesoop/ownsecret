@@ -2,11 +2,13 @@ import "dart:async";
 
 import "package:auto_route/auto_route.dart";
 import "package:caffeine/caffeine.dart";
-import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:ownsecret/app/widget/card_page.dart";
 import "package:ownsecret/app/widget/confirm.dart";
+import "package:ownsecret/app/widget/dock.dart";
 import "package:ownsecret/app/widget/field.dart";
+import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/app/widget/reason.dart";
 import "package:ownsecret/cipher/model/cipher.dart";
 import "package:ownsecret/cipher/model/keys.dart";
@@ -24,64 +26,43 @@ class DevicesScreen extends StatelessWidget {
   const DevicesScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text("Devices")),
-    body: switch (context.state(cutOff)) {
-      CutOffAsking(:final name, :final words, :final error) => _Words(
-        name: name,
-        words: words,
-        error: error,
-      ),
-      CutOffWorking() => const Working(),
-      CutOffNone() => switch (context.state(devices)) {
-        DevicesUnread() => const Working(),
-        DevicesFailed(:final reason) => _Unread(reason: reason),
-        DevicesListed(:final devices, :final currentDeviceId) => _Listed(
-          devices: devices,
-          currentDeviceId: currentDeviceId,
-        ),
-      },
-    },
-  );
-}
-
-class _Unread extends StatelessWidget {
-  const _Unread({required this.reason});
-
-  final String reason;
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(16),
-    children: [
-      Reason(reason),
-      TextButton(
-        onPressed: () => devicesRead(Caffeine.of(context)),
-        child: const Text("Try again"),
-      ),
-      const Divider(),
-      const LeavingControls(),
-    ],
-  );
-}
-
-class _Listed extends StatelessWidget {
-  const _Listed({required this.devices, required this.currentDeviceId});
-
-  final IList<Device> devices;
-  final String currentDeviceId;
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    children: [
-      ...devices.map(
-        (device) =>
-            _Row(device: device, itself: device.deviceId == currentDeviceId),
-      ),
-      const Divider(),
-      const LeavingControls(),
-    ],
-  );
+  Widget build(BuildContext context) => switch (context.state(cutOff)) {
+    CutOffAsking(:final name, :final words, :final error) => _Words(
+      name: name,
+      words: words,
+      error: error,
+    ),
+    CutOffWorking() => CardPage(
+      title: "Your devices",
+      children: const [Working()],
+    ),
+    CutOffNone() => CardPage(
+      title: "Your devices",
+      dock: [
+        RoundButton.close(onPressed: () => Navigator.of(context).maybePop()),
+        const SignOut(),
+      ],
+      children: [
+        ...switch (context.state(devices)) {
+          DevicesUnread() => const [Working()],
+          DevicesFailed(:final reason) => [
+            Reason(reason),
+            QuietButton(
+              onPressed: () => devicesRead(Caffeine.of(context)),
+              label: "Try again",
+            ),
+          ],
+          DevicesListed(:final devices, :final currentDeviceId) => devices.map(
+            (device) => _Row(
+              device: device,
+              itself: device.deviceId == currentDeviceId,
+            ),
+          ),
+        },
+        const LeavingControls(),
+      ],
+    ),
+  };
 }
 
 class _Row extends StatelessWidget {
@@ -109,22 +90,24 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final changes = context.state(accountChanges);
-    return ListTile(
-      title: Text(device.name),
-      subtitle: itself
-          ? const Text("This device")
+    return WideCard(
+      icon: Icons.devices_rounded,
+      name: device.name,
+      under: itself
+          ? "This device"
           : device.carriedKey.isFormerKey
-          ? const Text("Its version of OwnSecret has to be updated")
+          ? "Its version of OwnSecret has to be updated"
           : null,
-      trailing: itself
-          ? null
-          : IconButton(
-              tooltip: "Cut off",
-              icon: const Icon(Icons.link_off),
-              onPressed: changes is ChangesAllowed
-                  ? () => unawaited(_askFor(context))
-                  : null,
-            ),
+      trailing: [
+        if (!itself)
+          SoftButton(
+            tooltip: "Cut off",
+            icon: Icons.link_off,
+            onPressed: changes is ChangesAllowed
+                ? () => unawaited(_askFor(context))
+                : null,
+          ),
+      ],
     );
   }
 }
@@ -139,10 +122,22 @@ class _Words extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = Caffeine.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return CardPage(
+      title: "Cut off $name",
+      dock: [
+        RoundButton(
+          onPressed: () => cutOffDropped(scope),
+          icon: Icons.close_rounded,
+          tooltip: "Leave it",
+        ),
+        PillButton(
+          onPressed: () => cutOffSubmitted(scope),
+          label: "Cut off",
+          weight: Weight.leading,
+        ),
+      ],
       children: [
-        Text(
+        Remark(
           "Cutting $name off seals this account afresh, which takes the "
           "recovery phrase. Nothing is sent until the words are this "
           "account's own.",
@@ -150,18 +145,10 @@ class _Words extends StatelessWidget {
         TypedField(
           label: "The twelve words",
           initial: words,
+          isLong: true,
           onTyped: (text) => cutOffWordsTyped(scope, text),
         ),
         if (error case final String said) Reason(said),
-        const SizedBox(height: 8),
-        FilledButton(
-          onPressed: () => cutOffSubmitted(scope),
-          child: Text("Cut off $name"),
-        ),
-        TextButton(
-          onPressed: () => cutOffDropped(scope),
-          child: const Text("Leave it"),
-        ),
       ],
     );
   }

@@ -143,7 +143,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), "not an address");
     await tester.pump();
     IconButton save() =>
-        tester.widget(find.widgetWithIcon(IconButton, Icons.check));
+        tester.widget(find.widgetWithIcon(IconButton, Icons.check_rounded));
     expect(save().onPressed, null);
 
     await tester.enterText(find.byType(EditableText), "https://example.com");

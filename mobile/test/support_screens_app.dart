@@ -25,7 +25,7 @@ extension ScreenApp on Scope {
 
 extension ScreenFrames on WidgetTester {
   Future<void> frames() async {
-    for (final _ in Iterable<int>.generate(5)) {
+    for (final _ in Iterable<int>.generate(15)) {
       await pump(const Duration(milliseconds: 20));
     }
   }

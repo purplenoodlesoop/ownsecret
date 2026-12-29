@@ -4,6 +4,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:ownsecret/app/widget/notice.dart";
 import "package:ownsecret/client/model/call_failure.dart";
 import "package:ownsecret/entries/store/writes.dart";
+import "package:ownsecret/entries/widget/entry_screen.dart";
 import "package:ownsecret/entries/widget/value_field.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
@@ -12,6 +13,7 @@ import "package:ownsecret/share/store/shares.dart";
 import "fake/entries.dart";
 import "fake/harness.dart";
 import "fake/holder_steps.dart";
+import "fake/screens.dart";
 import "fake/steps.dart";
 
 final class Stage {
@@ -89,9 +91,16 @@ extension EntryStage on WidgetTester {
       .toPlainText();
 
   bool get saveOffered =>
-      widget<IconButton>(find.widgetWithIcon(IconButton, Icons.save_outlined))
-          .onPressed !=
-      null;
+      find.text("Save").evaluate().isNotEmpty &&
+      widget<FilledButton>(find.widgetWithText(FilledButton, "Save"))
+              .onPressed !=
+          null;
+
+  Future<void> changing(Stage stage) async {
+    await open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tap(find.text("Change"));
+    await pumpAndSettle();
+  }
 
   bool pressable(String tooltip) =>
       widget<IconButton>(

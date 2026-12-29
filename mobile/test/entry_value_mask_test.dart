@@ -10,7 +10,7 @@ void main() {
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     expect(tester.shownAt(2), "•••••••••");
 
     await tester.tap(find.byType(EditableText).at(2));
@@ -27,7 +27,7 @@ void main() {
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     await tester.enterText(find.byType(EditableText).at(2), "one\nthree");
     await tester.pumpAndSettle();
     final editing = tester.getRect(EntryStage.valueField);
@@ -45,12 +45,8 @@ void main() {
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     final oneLine = tester.getRect(EntryStage.valueField).height;
-    expect(
-      oneLine,
-      moreOrLessEquals(tester.getRect(find.byType(TextFormField).at(1)).height),
-    );
 
     await tester.enterText(find.byType(EditableText).at(2), "x" * 400);
     await tester.pumpAndSettle();
@@ -72,7 +68,7 @@ void main() {
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     final asked = tester.widget<TextField>(
       find.descendant(
         of: EntryStage.valueField,
@@ -85,14 +81,14 @@ void main() {
 
     await tester.enterText(find.byType(EditableText).at(2), "one\ntwo");
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip("Save"));
-    await tester.settleUntil(() => !tester.saveOffered);
+    await tester.tap(find.text("Save"));
+    await tester.settleUntil(() => "•••\n•••".drawn);
 
-    await tester.tap(find.byTooltip("Back"));
+    await tester.tap(find.byTooltip("Close"));
     await tester.pumpAndSettle();
     await tester.tap(find.text("open"));
     await tester.pumpAndSettle();
-    expect(tester.shownAt(2), "•••\n•••");
+    expect(find.text("•••\n•••"), findsOneWidget);
     await tester.leave(stage);
   });
 

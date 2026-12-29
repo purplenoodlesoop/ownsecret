@@ -1,4 +1,6 @@
 import "package:flutter/material.dart";
+import "package:ownsecret/app/widget/dock.dart";
+import "package:ownsecret/app/widget/sheet.dart";
 
 class Confirm extends StatelessWidget {
   const Confirm({
@@ -20,25 +22,26 @@ class Confirm extends StatelessWidget {
     required String question,
     required String act,
   }) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (_) => Confirm(title: title, question: question, act: act),
+      await Sheet.show<bool>(
+        context,
+        Confirm(title: title, question: question, act: act),
       ) ??
       false;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(title),
-    content: Text(question),
+  Widget build(BuildContext context) => Sheet(
+    title: title,
     actions: [
-      TextButton(
+      PillButton(
+        label: "Cancel",
         onPressed: () => Navigator.of(context).pop(false),
-        child: const Text("Cancel"),
       ),
-      FilledButton(
+      PillButton(
+        label: act,
+        weight: Weight.leading,
         onPressed: () => Navigator.of(context).pop(true),
-        child: Text(act),
       ),
     ],
+    children: [SheetText(question)],
   );
 }

@@ -3,6 +3,7 @@ import "package:freezed_annotation/freezed_annotation.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/cipher/model/entry_content.dart";
 import "package:ownsecret/entries/model/image_place.dart";
+import "package:ownsecret/entries/model/kind.dart";
 import "package:ownsecret/fill/model/login_fields.dart";
 
 part "draft.freezed.dart";
@@ -13,6 +14,7 @@ abstract class DraftField with _$DraftField {
     required int id,
     @Default(EntryField()) EntryField body,
     @Default(0) int revision,
+    @Default(false) bool made,
   }) = _DraftField;
 
   const DraftField._();
@@ -23,6 +25,13 @@ abstract class DraftField with _$DraftField {
     EntryText(:final value) => value,
     EntryImage() => "",
   };
+
+  bool get isOpen => switch (body) {
+    EntryText(:final shown) => shown,
+    EntryImage() => false,
+  };
+
+  bool get isMadeUp => key == EntryKind.passwordKey && value.isNotEmpty;
 }
 
 @freezed
@@ -49,20 +58,23 @@ abstract class EntryDraft with _$EntryDraft {
     loads: loads,
   );
 
-  factory EntryDraft.fresh() =>
-      EntryDraft.of(EntryContent.blank).copyWith(written: false);
+  factory EntryDraft.fresh([EntryContent content = EntryContent.blank]) {
+    final opened = EntryDraft.of(content);
+    return opened.copyWith(
+      written: false,
+      fields: opened.fields
+          .map((field) => field.copyWith(made: field.isMadeUp))
+          .toIList(),
+    );
+  }
 
   EntryContent get content => EntryContent(
     name: name,
     fields: fields.map((field) => field.body).toIList(),
   );
 
-  bool shows(int id) => fields.any(
-    (field) => switch (field.body) {
-      EntryText(:final shown) => shown && field.id == id,
-      EntryImage() => false,
-    },
-  );
+  bool shows(int id) =>
+      fields.any((field) => field.id == id && (field.isOpen || field.made));
 
   bool get changed => content != saved;
 
@@ -75,8 +87,18 @@ abstract class EntryDraft with _$EntryDraft {
     (field) => field.copyWith(body: field.body.copyWith(key: typed)),
   );
 
-  EntryDraft valued(int id, String typed) =>
-      _mapping(id, (field) => field.copyWith(body: field.body.valued(typed)));
+  EntryDraft valued(int id, String typed) => _mapping(
+    id,
+    (field) => field.copyWith(body: field.body.valued(typed), made: false),
+  );
+
+  EntryDraft madeAnew(int id, String made) => _mapping(
+    id,
+    (field) => field.copyWith(
+      body: field.body.valued(made),
+      revision: field.revision + 1,
+    ),
+  );
 
   EntryDraft generatedInto(int id, String generated) => _mapping(
     id,
@@ -104,7 +126,11 @@ abstract class EntryDraft with _$EntryDraft {
   EntryDraft without(int id) =>
       copyWith(fields: fields.where((field) => field.id != id).toIList());
 
-  EntryDraft keptAs(EntryContent kept) => copyWith(saved: kept, written: true);
+  EntryDraft keptAs(EntryContent kept) => copyWith(
+    saved: kept,
+    written: true,
+    fields: fields.map((field) => field.copyWith(made: false)).toIList(),
+  );
 
   EntryDraft _growing(EntryField body) => copyWith(
     fields: fields.add(DraftField(id: nextField, body: body)),

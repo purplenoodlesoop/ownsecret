@@ -56,6 +56,16 @@ flutter:
   uses-material-design: true
   assets:
     - assets/public-suffixes.txt
+    - fonts/OFL.txt
+  fonts:
+    - family: Rubik
+      fonts:
+        - asset: fonts/Rubik-Regular.otf
+          weight: 400
+        - asset: fonts/Rubik-Medium.otf
+          weight: 500
+        - asset: fonts/Rubik-SemiBold.otf
+          weight: 600
 
 hooks:
   user_defines:

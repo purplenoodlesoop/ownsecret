@@ -16,11 +16,11 @@ void main() {
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     await tester.enterText(find.byType(EditableText).first, "Household mail");
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip("Back"));
+    await tester.tap(find.byTooltip("Close"));
     await tester.pumpAndSettle();
     expect(find.text("Leave without saving?"), findsOneWidget);
 
@@ -28,7 +28,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(EntryScreen), findsOneWidget);
 
-    await tester.tap(find.byTooltip("Back"));
+    await tester.tap(find.byTooltip("Close"));
     await tester.pumpAndSettle();
     await tester.tap(find.text("Leave"));
     await tester.pumpAndSettle();
@@ -40,7 +40,7 @@ void main() {
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     expect(find.byType(EditableText), findsNWidgets(3));
 
     await tester.tap(find.byTooltip("Delete field"));
@@ -61,7 +61,7 @@ void main() {
     tester,
   ) async {
     final stage = await tester.staged();
-    await tester.open(stage.hers.scope, EntryScreen(entryId: stage.entryId));
+    await tester.changing(stage);
     expect(tester.saveOffered, isFalse);
 
     await tester.enterText(find.byType(EditableText).first, "Household mail");
@@ -84,7 +84,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.saveOffered, isTrue);
 
-    await tester.tap(find.byTooltip("Save"));
+    await tester.tap(find.text("Save"));
     await tester.settleUntil(() => !tester.saveOffered);
     expect(tester.saveOffered, isFalse);
     await tester.leave(stage);
@@ -98,7 +98,7 @@ void main() {
     await tester.open(stage.hers.scope, EntryScreen(entryId: added));
     expect(tester.saveOffered, isTrue);
 
-    await tester.tap(find.byTooltip("Save"));
+    await tester.tap(find.text("Save"));
     await tester.settleUntil(() => !tester.saveOffered);
     expect(tester.saveOffered, isFalse);
     expect(
@@ -119,7 +119,7 @@ void main() {
       stage.hers.scope,
       EntryScreen(entryId: VaultEntry.mintId(Random(43))),
     );
-    await tester.tap(find.byTooltip("Back"));
+    await tester.tap(find.byTooltip("Close"));
     await tester.pumpAndSettle();
     expect(find.text("Leave without saving?"), findsNothing);
     expect(find.byType(EntryScreen), findsNothing);

@@ -199,11 +199,6 @@ final entries = Store<Entries>.accum((ctx) {
   return const Entries.reading();
 });
 
-final entriesHeldCount = Store<int>.derive(
-  (source) =>
-      source.read(entries).held.length + source.read(entries).shut.length,
-);
-
 extension on StoreAcc<Entries> {
   bool _isBehind(Iterable<pb.Entry> listed) =>
       current is EntriesRead && (read(session).held?.isBehind(listed) ?? false);

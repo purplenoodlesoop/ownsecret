@@ -1,6 +1,11 @@
 import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:ownsecret/app/theme.dart";
+import "package:ownsecret/app/widget/dock.dart";
+import "package:ownsecret/app/widget/pieces.dart";
+import "package:ownsecret/app/widget/sheet.dart";
+import "package:ownsecret/app/widget/touch_card.dart";
 import "package:ownsecret/generator/model/recipe.dart";
 import "package:ownsecret/generator/store/generator.dart";
 
@@ -8,11 +13,7 @@ class GeneratorSheet extends StatelessWidget {
   const GeneratorSheet({super.key});
 
   static Future<String?> ask(BuildContext context) =>
-      showModalBottomSheet<String>(
-        context: context,
-        isScrollControlled: true,
-        builder: (_) => const GeneratorSheet(),
-      );
+      Sheet.show<String>(context, const GeneratorSheet());
 
   @override
   Widget build(BuildContext context) => Caffeine(
@@ -26,27 +27,30 @@ class _Offer extends StatelessWidget {
   const _Offer();
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            "Generate a value",
-            style: Theme.of(context).textTheme.titleMedium,
+  Widget build(BuildContext context) {
+    final scope = Caffeine.of(context);
+    final offered = context.state(candidate);
+    return Sheet(
+      title: "Generate a value",
+      actions: [
+        PillButton(onPressed: () => rolled(scope), label: "Re-roll"),
+        PillButton(
+          onPressed: () => Navigator.of(context).pop(offered),
+          label: "Use this",
+          weight: Weight.leading,
+        ),
+      ],
+      children: [
+        _Candidate(value: offered),
+        const Spaced(
+          child: TouchCard(
+            padding: EdgeInsets.fromLTRB(8, 12, 8, 8),
+            child: Column(children: [_Length(), _Switches()]),
           ),
-          const SizedBox(height: 8),
-          _Candidate(value: context.state(candidate)),
-          const _Length(),
-          const _Switches(),
-          const SizedBox(height: 8),
-          const _Choices(),
-        ],
-      ),
-    ),
-  );
+        ),
+      ],
+    );
+  }
 }
 
 class _Length extends StatelessWidget {
@@ -58,7 +62,10 @@ class _Length extends StatelessWidget {
     final scope = Caffeine.of(context);
     return Row(
       children: [
-        Text("Length ${asked.length}"),
+        Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Text("Length ${asked.length}"),
+        ),
         Expanded(
           child: Slider(
             value: asked.length.toDouble(),
@@ -103,50 +110,22 @@ class _Switches extends StatelessWidget {
   }
 }
 
-class _Choices extends StatelessWidget {
-  const _Choices();
-
-  @override
-  Widget build(BuildContext context) {
-    final offered = context.state(candidate);
-    final scope = Caffeine.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => rolled(scope),
-            icon: const Icon(Icons.casino_outlined),
-            label: const Text("Re-roll"),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: FilledButton(
-            onPressed: () => Navigator.of(context).pop(offered),
-            child: const Text("Use this"),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _Candidate extends StatelessWidget {
   const _Candidate({required this.value});
 
   final String value;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: SelectableText(
-      value,
-      style: const TextStyle(fontFamily: "monospace", fontSize: 18),
+  Widget build(BuildContext context) => Spaced(
+    child: TouchCard(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+      child: SizedBox(
+        width: double.infinity,
+        child: SelectableText(
+          value,
+          style: Lettering.secret(Theme.of(context).textTheme.labelMedium),
+        ),
+      ),
     ),
   );
 }

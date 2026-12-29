@@ -64,19 +64,21 @@ def keeps_its_account(port, server, email):
     signs_up(app, server, email)
     words = phrase(app)
     gives_words_back(app, words)
-    app.shows("0 entries")
+    app.shows("Nothing here yet.")
     app.tap("Add entry")
+    app.tap("Something else")
     app.type("Name", "Bank")
     app.type("Key", "password")
     app.tap("Save")
-    app.rests("Save")
-    app.tap("Back")
-    app.shows("1 entry")
+    app.shows("Touch a card to copy it.")
+    app.tap("Close")
+    app.shows("Bank")
     kept = app.js("localStorage.getItem('ownsecret.kept')")
     assert kept and email not in kept and "Bank" not in kept, kept
     app.open(server + "/")
     app.shows("Bank")
-    app.tap("Lock")
+    app.tap("You")
+    app.tap("Lock now")
     app.shows("Bank")
     print("phrase: " + " ".join(words[position] for position in sorted(words)))
 
@@ -110,9 +112,10 @@ def shows_every_script(port, server, email):
     app.open(server + "/")
     signs_up(app, server, email)
     gives_words_back(app, phrase(app))
-    app.shows("0 entries")
+    app.shows("Nothing here yet.")
     assert fonts(app) == [], fonts(app)
     app.tap("Add entry")
+    app.tap("Something else")
     app.type("Name", "Bank " + " ".join(TEXTS.values()))
     for family in TEXTS:
         app.until(
@@ -134,7 +137,8 @@ def recovers(port, server, *words):
     authenticator = app.passkeys()
     app.open(server + "/")
     brings_back(app, server, words)
-    app.tap("Devices")
+    app.tap("You")
+    app.tap("Your devices")
     app.shows("Chrome on Linux")
     app.loses_passkeys(authenticator)
     app.open(server + "/")
@@ -158,8 +162,9 @@ def makes_a_link(port, server, email):
     app.open(server + "/")
     signs_up(app, server, email)
     gives_words_back(app, phrase(app))
-    app.shows("0 entries")
+    app.shows("Nothing here yet.")
     app.tap("Add entry")
+    app.tap("Something else")
     app.type("Name", "Bank")
     app.type("Key", "password")
     app.tap("Save")
@@ -174,7 +179,7 @@ def makes_a_link(port, server, email):
     app.leaves()
     app.open(link)
     titled(app, "Bank")
-    app.shows("Copy")
+    app.shows("Touch a card to copy it.")
     assert app.js("localStorage.getItem('ownsecret.kept')") == kept
     assert app.signed(authenticator) == signed, signed
     print("link: " + link)
@@ -184,7 +189,7 @@ def opens_a_link(port, server, link):
     app = browser(port)
     app.open(link)
     titled(app, "Bank")
-    app.shows("Copy")
+    app.shows("Touch a card to copy it.")
     assert app.js("localStorage.getItem('ownsecret.kept')") is None
 
 
@@ -195,7 +200,7 @@ def follows_a_pasted_link(port, server, link):
     app.js(f"location.hash = {json.dumps(link.split('#')[1])}")
     app.boots()
     titled(app, "Bank")
-    app.shows("Copy")
+    app.shows("Touch a card to copy it.")
 
 
 def comes_back_inside_an_entry(port, server, email):
@@ -204,18 +209,18 @@ def comes_back_inside_an_entry(port, server, email):
     app.open(server + "/")
     signs_up(app, server, email)
     gives_words_back(app, phrase(app))
-    app.shows("0 entries")
+    app.shows("Nothing here yet.")
     app.tap("Add entry")
+    app.tap("Something else")
     app.type("Name", "Bank")
     app.tap("Save")
-    app.rests("Save")
+    app.shows("Touch a card to copy it.")
     inside = app.js("location.href")
     assert "/entries/" in inside, inside
     app.leaves()
     app.open(inside)
     app.shows("Shared with")
-    app.tap("Back")
-    app.shows("1 entry")
+    app.tap("Close")
     app.shows("Bank")
 
 

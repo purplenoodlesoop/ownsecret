@@ -2,8 +2,11 @@ import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:ownsecret/app/widget/dock.dart";
 import "package:ownsecret/app/widget/field.dart";
+import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/app/widget/reason.dart";
+import "package:ownsecret/app/widget/touch_card.dart";
 import "package:ownsecret/phrase/model/recovery_phrase.dart";
 import "package:ownsecret/signup/model/sign_up.dart";
 import "package:ownsecret/signup/store/sign_up.dart";
@@ -14,24 +17,51 @@ class PhraseShown extends StatelessWidget {
   final RecoveryPhrase phrase;
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(24),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text(
+      const Remark(
         "These twelve words are the only way back into the account "
         "without another of its devices. Write them down: they are shown "
         "this once and no screen shows them again.",
       ),
-      const SizedBox(height: 16),
-      for (final (index, word) in phrase.words.indexed)
-        ListTile(dense: true, leading: Text("${index + 1}"), title: Text(word)),
-      const SizedBox(height: 16),
-      FilledButton(
-        onPressed: () => signUpPhraseKept(Caffeine.of(context)),
-        child: const Text("I have written them down"),
+      Spaced(
+        child: TouchCard(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: Column(
+            children: [
+              for (final (index, word) in phrase.words.indexed)
+                _Word(place: index + 1, word: word),
+            ],
+          ),
+        ),
       ),
     ],
   );
+}
+
+class _Word extends StatelessWidget {
+  const _Word({required this.place, required this.word});
+
+  final int place;
+
+  final String word;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: [
+            SizedBox(width: 38, child: Text("$place", style: words.bodySmall)),
+            Text(word, style: words.titleLarge),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class PhraseAsked extends StatelessWidget {
@@ -44,11 +74,10 @@ class PhraseAsked extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = Caffeine.of(context);
-    return ListView(
-      padding: const EdgeInsets.all(24),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text("Type these words of the phrase back."),
-        const SizedBox(height: 8),
+        const Remark("Type these words of the phrase back."),
         ...words.map(
           (word) => TypedField(
             label: "Word ${word.position + 1}",
@@ -60,14 +89,9 @@ class PhraseAsked extends StatelessWidget {
           ),
         ),
         if (error case final String said) Reason(said),
-        const SizedBox(height: 8),
-        FilledButton(
-          onPressed: () => signUpConfirmed(scope),
-          child: const Text("Make the account"),
-        ),
-        TextButton(
+        QuietButton(
           onPressed: () => signUpWentBack(scope),
-          child: const Text("Read the phrase again"),
+          label: "Read the phrase again",
         ),
       ],
     );

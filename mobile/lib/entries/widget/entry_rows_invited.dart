@@ -9,34 +9,36 @@ class _Invited extends StatelessWidget {
   Widget build(BuildContext context) {
     final allowed = context.state(accountChanges) is ChangesAllowed;
     final scope = Caffeine.of(context);
-    return ListTile(
-      leading: const Icon(Icons.mark_email_unread_outlined),
-      title: Text(invitation.title),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text("Shared by ${invitation.fromEmail}"),
-          if (context.state(invitationDigits)[invitation.entryId]
-              case final String digits)
-            ShareDigits(digits: digits),
-        ],
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: "Decline",
-            icon: const Icon(Icons.close),
-            onPressed: allowed ? () => unawaited(_declining(context)) : null,
+    return Spaced(
+      child: TouchCard(
+        padding: const EdgeInsets.fromLTRB(16, 15, 12, 15),
+        child: NamedRow(
+          leading: const IconTile(Icons.mail_outline_rounded),
+          name: Text(invitation.title),
+          under: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text("Shared by ${invitation.fromEmail}"),
+              if (context.state(invitationDigits)[invitation.entryId]
+                  case final String digits)
+                ShareDigits(digits: digits),
+            ],
           ),
-          IconButton(
-            tooltip: "Accept",
-            icon: const Icon(Icons.check),
-            onPressed: allowed
-                ? () => invitationAccepted(scope, invitation.entryId)
-                : null,
-          ),
-        ],
+          trailing: [
+            SoftButton(
+              tooltip: "Decline",
+              icon: Icons.close_rounded,
+              onPressed: allowed ? () => unawaited(_declining(context)) : null,
+            ),
+            SoftButton(
+              tooltip: "Accept",
+              icon: Icons.check_rounded,
+              onPressed: allowed
+                  ? () => invitationAccepted(scope, invitation.entryId)
+                  : null,
+            ),
+          ],
+        ),
       ),
     );
   }
