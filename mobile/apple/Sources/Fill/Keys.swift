@@ -10,6 +10,8 @@ struct Keys {
 
   private static let picks = "picks"
 
+  private static let names = "names"
+
   var reachable: Bool {
     let probe = item("probe").merging([
       kSecValueData: Data([1]),
@@ -74,16 +76,9 @@ struct Keys {
     SecItemDelete(base as CFDictionary)
   }
 
-  func readPicks() -> [Pick] {
-    let asked = item(Self.picks).merging([kSecReturnData: true]) { $1 }
-    var found: CFTypeRef?
-    guard SecItemCopyMatching(asked as CFDictionary, &found) == errSecSuccess,
-      let held = found as? Data
-    else {
-      return []
-    }
-    return (try? JSONDecoder().decode([Pick].self, from: held)) ?? []
-  }
+  func readPicks() -> [Pick] { readAll(Self.picks) }
+
+  func readNames() -> [Named] { readAll(Self.names) }
 
   func remember(_ pick: Pick) throws {
     let held = readPicks()
@@ -92,10 +87,27 @@ struct Keys {
     }
   }
 
-  func keepPicks(_ picks: [Pick]) throws {
-    forget(Self.picks)
-    let added = item(Self.picks).merging([
-      kSecValueData: try JSONEncoder().encode(picks),
+  func keepPicks(_ picks: [Pick]) throws { try keepAll(picks, as: Self.picks) }
+
+  func keepNames(_ names: [Named]) throws { try keepAll(names, as: Self.names) }
+
+  func forgetNames() { forget(Self.names) }
+
+  private func readAll<Value: Decodable>(_ name: String) -> [Value] {
+    let asked = item(name).merging([kSecReturnData: true]) { $1 }
+    var found: CFTypeRef?
+    guard SecItemCopyMatching(asked as CFDictionary, &found) == errSecSuccess,
+      let held = found as? Data
+    else {
+      return []
+    }
+    return (try? JSONDecoder().decode([Value].self, from: held)) ?? []
+  }
+
+  private func keepAll<Value: Encodable>(_ values: [Value], as name: String) throws {
+    forget(name)
+    let added = item(name).merging([
+      kSecValueData: try JSONEncoder().encode(values),
       kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
     ]) { $1 }
     try Self.succeed(SecItemAdd(added as CFDictionary, nil))

@@ -105,14 +105,26 @@ void main() {
     });
 
     test("keeps the account's keys out of the provider's reach", () {
-      const provider = r"$(AppIdentifierPrefix)codes.yakov.ownsecret.fill";
-      const app =
-          r"<string>$(AppIdentifierPrefix)codes.yakov.ownsecret</string>";
-      for (final signed in const [
-        ("ios/Runner/Runner.entitlements", "ios/Fill/Fill.entitlements"),
-        ("macos/Runner/Signed.entitlements", "macos/Fill/Signed.entitlements"),
+      const mac = r"$(OWNSECRET_BUNDLE)";
+      for (final (runs, fills, bundle) in const [
+        (
+          "ios/Runner/Runner.entitlements",
+          "ios/Fill/Fill.entitlements",
+          "codes.yakov.ownsecret",
+        ),
+        (
+          "macos/Runner/Signed.entitlements",
+          "macos/Fill/Signed.entitlements",
+          mac,
+        ),
+        (
+          "macos/Runner/Signed.entitlements",
+          "macos/Browser/Signed.entitlements",
+          mac,
+        ),
       ]) {
-        final (runs, fills) = signed;
+        final provider = "\$(AppIdentifierPrefix)$bundle.fill";
+        final app = "<string>\$(AppIdentifierPrefix)$bundle</string>";
         expect(read(runs).indexOf(app), greaterThan(0), reason: runs);
         expect(
           read(runs).indexOf(provider),

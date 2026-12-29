@@ -202,6 +202,19 @@ A password typed into a sign-in form can be saved from there: on Android from th
 
 The bundle a Mac builds without an Apple account carries no provider the system will use: Apple gives that right only to an app signed for an account. Linux and the web version have none.
 
+### In a browser on a Mac
+
+macOS offers its providers in Safari and in no other browser. So on macOS 26 and later the signed app also brings an extension for [Sickle](https://github.com/purplenoodlesoop/sickle), which asks for passwords by a way of its own, `app.sickle.passwords`. macOS starts it when Sickle asks and keeps it off until the user has allowed it in Sickle once; the app need not be open. It reads the same sealed copy, by the same rules as above, and is there and gone with it. Sickle asks twice: which user names belong on a page, and then, for the one its user has picked, the user name and the password. Whatever another program, a page or Sickle itself asks:
+
+1. Only Sickle is answered: each message has to come from a program signed by the same Apple team as the extension, under Sickle's identifier. To anybody else, and to everything else that is refused, the answer is the same empty one.
+2. A password is given only after a fresh biometric or the Mac's password, for one entry, named by Sickle and belonging to the page asked about. The system's prompt names that page's host.
+3. Before that Sickle is told the user names of the entries that belong to the one page it asks about, and nothing else: not the name of an entry, not that there are others, not where they belong.
+4. The rules above are checked here and not in Sickle, once for the user names and once more on the unlocked copy.
+
+So that the names can be shown before anything is unlocked, as Safari shows them, the app keeps in the keychain, for as long as the copy is there, what it tells macOS too: the domain and the user name of each entry that has both. To these it adds the user name and the host of an entry for an exact host. macOS is not told of those, since it would decide by itself where to show them; here OwnSecret decides. An entry without a user name is not offered in Sickle.
+
+Sickle taken over by somebody could ask for the user names of one site after another, as could macOS. It gets no password that way, and each prompt it brings up names the host. Another browser needs an extension of its own kind here, since each such point belongs to one browser. Nothing is saved from Sickle.
+
 ## Export and import
 
 Everything the user owns goes into a single file; entries shared with them do not. Exporting asks the user for nothing — the device already holds the key — and hands the finished file to the platform's own share sheet where there is one and to a save dialog where there is none, which is where the user says what becomes of it. The file is protected by its author's recovery phrase; import takes its file from the platform's own file picker and asks for that phrase — so a file another account exported can be imported by supplying theirs, and what it holds becomes the importing account's own. Import adds to what is already there. An import that was cut short is finished by importing the file again: the entries that are there already, just as the file has them, are passed over. A file is refused, with the reason, when an entry in it is one the account already owns and reads another way, or when nothing in it is new. An entry the account has only been shared with is not one it owns, so it does not collide: importing leaves the importer a copy of their own beside the shared one. Sameness is the entry's own identity, not its name, so two entries sharing a name never collide. An imported entry arrives the importer's own and shared with nobody, whatever it was shared with in the account that exported it.

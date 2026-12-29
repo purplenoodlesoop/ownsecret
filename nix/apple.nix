@@ -72,9 +72,11 @@ in
           printf 'DEVELOPMENT_TEAM = %s\n' "$team"
           printf '%s\n' \
             'CODE_SIGN_IDENTITY = Apple Development' \
-            'OWNSECRET_BUNDLE = codes.yakov.ownsecret' \
+            "OWNSECRET_BUNDLE = ''${OWNSECRET_BUNDLE:-codes.yakov.ownsecret}" \
+            "OWNSECRET_BROWSER = ''${OWNSECRET_BROWSER:-app.sickle}" \
             'OWNSECRET_ENTITLEMENTS = Signed' \
             'ENABLE_HARDENED_RUNTIME = YES' \
+            'REGISTER_APP_GROUPS = YES' \
             'EXCLUDED_SOURCE_FILE_NAMES ='
         } > "$signing"
         # Only an app signed by its team can take the place of another one of that team.
