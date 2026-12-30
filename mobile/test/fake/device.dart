@@ -3,7 +3,9 @@ import "dart:math";
 import "package:caffeine/caffeine.dart";
 import "package:grpc/grpc_connection_interface.dart";
 import "package:ownsecret/app/foregrounds.dart";
+import "package:ownsecret/app/network.dart";
 import "package:ownsecret/app/store/foregrounds.dart";
+import "package:ownsecret/app/store/network.dart" as networks;
 import "package:ownsecret/cipher/model/cipher.dart";
 import "package:ownsecret/cipher/store/cipher.dart" as ciphers;
 import "package:ownsecret/client/store/client.dart";
@@ -32,6 +34,7 @@ import "enforcement.dart";
 import "foregrounds.dart";
 import "harness.dart";
 import "images.dart";
+import "network.dart";
 import "transfer.dart";
 import "transport.dart";
 import "waking.dart";
@@ -45,6 +48,7 @@ final class Device {
     required this.imports,
     required this.images,
     required this.resumes,
+    required this.network,
     required this.inFlight,
   });
 
@@ -61,6 +65,8 @@ final class Device {
   final HeldImageTaker images;
 
   final TestForegrounds resumes;
+
+  final TestNetwork network;
 
   final InFlight inFlight;
 
@@ -86,6 +92,7 @@ final class Device {
     required Map<String, ClientChannelBase Function()> elsewhere,
     required Cipher cipher,
     required InFlight inFlight,
+    required TestForegrounds resumes,
     Filler filler = const NoFiller(),
   }) {
     final kept = store ?? MemoryDeviceStore();
@@ -93,7 +100,7 @@ final class Device {
     final exports = MemoryExportTarget();
     final imports = MemoryImportSource();
     final images = HeldImageTaker();
-    final resumes = TestForegrounds();
+    final network = TestNetwork();
     final scope = Scope(
       overrides: {
         ...also,
@@ -119,6 +126,7 @@ final class Device {
         imageTaker.overrideWith(Store<ImageTaker>.accum((_) => images)),
         fillers.filler.overrideWith(Store<Filler>.accum((_) => filler)),
         foregrounds.overrideWith(Store<Foregrounds>.accum((_) => resumes)),
+        networks.network.overrideWith(Store<Network>.accum((_) => network)),
       },
     );
     if (!onScreen) {
@@ -132,6 +140,7 @@ final class Device {
       imports: imports,
       images: images,
       resumes: resumes,
+      network: network,
       inFlight: inFlight,
     );
   }

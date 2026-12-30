@@ -25,7 +25,7 @@ final class ProvenCalls extends ClientInterceptor {
 
   final Prover prover;
 
-  final Future<Bytes> serverName;
+  final Future<Bytes> Function() serverName;
 
   final Future<Bytes> Function() nameNow;
 
@@ -98,14 +98,7 @@ final class ProvenCalls extends ClientInterceptor {
     String method,
     Future<Bytes> body,
   ) async {
-    final Bytes named;
-    try {
-      named = await serverName;
-    } on Object {
-      lost();
-      rethrow;
-    }
-    final proof = await prover.proofFor(named, method, await body);
+    final proof = await prover.proofFor(await serverName(), method, await body);
     metadata[ProvenCalls.metadataKey] = base64Encode(proof.writeToBuffer());
   }
 
@@ -117,7 +110,7 @@ final class ProvenCalls extends ClientInterceptor {
 
   Future<bool> _isStillNamed() async {
     try {
-      return await nameNow() == await serverName;
+      return await nameNow() == await serverName();
     } on Object catch (_) {
       return false;
     }

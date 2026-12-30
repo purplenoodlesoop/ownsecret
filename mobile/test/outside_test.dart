@@ -1,7 +1,10 @@
+import "dart:async";
+
 import "package:flutter_test/flutter_test.dart";
 import "package:grpc/grpc.dart";
 import "package:grpc/grpc_connection_interface.dart";
 import "package:ownsecret/client/model/client.dart";
+import "package:ownsecret/client/model/given_up.dart";
 import "package:ownsecret/client/store/connection.dart";
 import "package:ownsecret/gen/ownsecret/v1/server.pb.dart";
 import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
@@ -120,6 +123,38 @@ void main() {
     await Harness.waitUntil(() => at.followed == 1, "the other stream went on");
     await at.stop();
   });
+
+  test(
+    "a stream given up before it was sent is never opened outside",
+    () async {
+      final at = await Abroad.start();
+      at.edge.moveOutside();
+      final phone = at.device(1);
+      await phone.scope.signUpWith("ann@example.org");
+      await phone.scope.until<Sync, SyncLive>(watching);
+      final named = Completer<void>();
+      at.harness.faults.slow["ServerName"] = named.future;
+      final fresh = OwnSecretClient(
+        server: Harness.server,
+        channel: at.edge.channel,
+      ).provenBy(phone.scope.read(connection)!.prover);
+      for (final _ in Iterable<int>.generate(8)) {
+        final given = fresh.sync
+            .watch(WatchRequest(), options: fresh.stream())
+            .endingWithItsListener
+            .listen((_) {}, onError: (Object _) {});
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        await given.cancel();
+      }
+      final asked = at.harness.world.watchesAsked;
+      named.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(at.harness.world.watchesAsked, asked);
+      expect(at.followed, 1);
+      await fresh.close();
+      await at.stop();
+    },
+  );
 
   test("a phone goes out and comes home, and follows its account by one "
       "stream", () async {

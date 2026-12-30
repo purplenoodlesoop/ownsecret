@@ -1,7 +1,10 @@
+import "dart:io";
+
 import "package:caffeine/caffeine.dart";
 import "package:drift/drift.dart" show driftRuntimeOptions;
 import "package:grpc/grpc.dart";
 import "package:grpc/grpc_connection_interface.dart";
+import "package:http2/transport.dart";
 import "package:ownsecret/address/model/server_address.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/cipher/model/cipher.dart";
@@ -14,6 +17,8 @@ import "package:ownsecret/unlock/model/platform_credential.dart";
 import "device.dart";
 import "edge.dart";
 import "enforcement.dart";
+import "foregrounds.dart";
+import "road.dart";
 import "services/accounts.dart";
 import "services/devices.dart";
 import "services/entries.dart";
@@ -26,6 +31,7 @@ import "world.dart";
 
 export "device.dart";
 export "edge.dart";
+export "road.dart";
 export "world.dart";
 
 final class Harness {
@@ -123,6 +129,7 @@ final class Harness {
     Filler filler = const NoFiller(),
     Set<StoreOverride> also = const {},
     Map<String, ClientChannelBase Function()> elsewhere = const {},
+    TestForegrounds? resumes,
   }) => Device.wired(
     name: name,
     seed: seed,
@@ -138,10 +145,21 @@ final class Harness {
     credential: credential,
     also: also,
     elsewhere: elsewhere,
+    resumes: resumes ?? TestForegrounds(),
     cipher: Harness.cipher,
     inFlight: _inFlight,
     filler: filler,
   );
+
+  Future<Road> road() async {
+    final listening = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    listening.listen(
+      (socket) => _server.serveConnection(
+        connection: ServerTransportConnection.viaSocket(socket),
+      ),
+    );
+    return Road.to(listening);
+  }
 
   ClientChannelBase get channel => _channel;
 
