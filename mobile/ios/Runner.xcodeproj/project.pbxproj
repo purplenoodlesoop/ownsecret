@@ -27,6 +27,8 @@
 		F17801027058908C2C4E0F64 /* Places.swift in Sources */ = {isa = PBXBuildFile; fileRef = F137F95B54603EEE37173882 /* Places.swift */; };
 		F18B89726B2799CD580C136B /* Sealed.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FE815DBEEC8725BFF0E3D7 /* Sealed.swift */; };
 		F1DD1E865D2733C970B381C0 /* Sealed.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FE815DBEEC8725BFF0E3D7 /* Sealed.swift */; };
+		F2C000000000000000000002 /* Names.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2C000000000000000000001 /* Names.swift */; };
+		F2C000000000000000000003 /* Names.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2C000000000000000000001 /* Names.swift */; };
 		F1A101D2DB1CA35D87D9FCC0 /* Shelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D47562824A99AF6E4AABBF /* Shelf.swift */; };
 		F15802E36BC79168E644FCA1 /* Shelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D47562824A99AF6E4AABBF /* Shelf.swift */; };
 		F1263EBBB15A9EBB2F763483 /* Sites.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A61AC3B31E0A66A4FBA659 /* Sites.swift */; };
@@ -113,6 +115,7 @@
 		F13842BA6833C8E53D5C6336 /* Logins.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Logins.swift; sourceTree = "<group>"; };
 		F137F95B54603EEE37173882 /* Places.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Places.swift; sourceTree = "<group>"; };
 		F1FE815DBEEC8725BFF0E3D7 /* Sealed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sealed.swift; sourceTree = "<group>"; };
+		F2C000000000000000000001 /* Names.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Names.swift; sourceTree = "<group>"; };
 		F1D47562824A99AF6E4AABBF /* Shelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shelf.swift; sourceTree = "<group>"; };
 		F1A61AC3B31E0A66A4FBA659 /* Sites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sites.swift; sourceTree = "<group>"; };
 		F15B4B2BEA9E2FC919C9C503 /* Suggestions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Suggestions.swift; sourceTree = "<group>"; };
@@ -213,6 +216,7 @@
 				F13842BA6833C8E53D5C6336 /* Logins.swift */,
 				F137F95B54603EEE37173882 /* Places.swift */,
 				F1FE815DBEEC8725BFF0E3D7 /* Sealed.swift */,
+				F2C000000000000000000001 /* Names.swift */,
 				F1D47562824A99AF6E4AABBF /* Shelf.swift */,
 				F1A61AC3B31E0A66A4FBA659 /* Sites.swift */,
 				F15B4B2BEA9E2FC919C9C503 /* Suggestions.swift */,
@@ -448,6 +452,7 @@
 				F1C7E22799BB86B8BD9840EF /* Logins.swift in Sources */,
 				F112A8F0DCD05791120E5490 /* Places.swift in Sources */,
 				F18B89726B2799CD580C136B /* Sealed.swift in Sources */,
+				F2C000000000000000000002 /* Names.swift in Sources */,
 				F1A101D2DB1CA35D87D9FCC0 /* Shelf.swift in Sources */,
 				F1263EBBB15A9EBB2F763483 /* Sites.swift in Sources */,
 				F12B216435DF4B3815BF5691 /* Suggestions.swift in Sources */,
@@ -469,6 +474,7 @@
 				F1A8CA6D1B5126296FD557F1 /* Logins.swift in Sources */,
 				F17801027058908C2C4E0F64 /* Places.swift in Sources */,
 				F1DD1E865D2733C970B381C0 /* Sealed.swift in Sources */,
+				F2C000000000000000000003 /* Names.swift in Sources */,
 				F15802E36BC79168E644FCA1 /* Shelf.swift in Sources */,
 				F1070DA0108B8131204A1F3C /* Sites.swift in Sources */,
 				F1D2046EDEDBEC5A088397D7 /* Suggestions.swift in Sources */,
