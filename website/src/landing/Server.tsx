@@ -22,33 +22,38 @@ export const Server = () => {
       <div class={s.lead}>
         <h2 class={s.leadTitle}>And this whole side is yours as well</h2>
         <p class={s.leadText}>
-          The server is one program with one file, on a machine that belongs to you or to a friend.
-          You say who may sign up on it. Before you trust it with anything, hear it out.
+          You run the server yourself. It’s one program with one file, on a machine of yours or of a
+          friend, and whoever runs it says who may sign up. The makers of OwnSecret run no server
+          for you and never see what you keep. All that the apps hear from them is that there’s a
+          newer version.
         </p>
       </div>
       <div class={s.speech}>
         <div class={s.bubble}>
-          <h3 class={s.bubbleTitle}>What I get to know</h3>
+          <h3 class={s.bubbleTitle}>What your server can see</h3>
           <p>
-            Your email address, which is only your name here, since I never send mail. What your
-            devices call themselves and when each of them joined.
+            The email address you sign up with, which is only a name to it, since it never sends
+            mail, and what your devices call themselves and when each of them joined.
           </p>
           <p>
-            How many entries you have, how big each is and when it changes, with its earlier
-            versions and what you’ve deleted. Whom you share an entry with, and how many links lead
-            to it.
+            It also sees how many entries you have, how big each one is and when it changes, earlier
+            versions and deleted ones included, and whom you share an entry with and how many links
+            lead to it.
           </p>
           <p>
-            What’s in an entry, what it’s called and what its fields are is sealed before I see it.
+            What’s in an entry, what it’s called and what its fields are never gets there unsealed.
           </p>
         </div>
         <div class={s.bubble}>
-          <h3 class={s.bubbleTitle}>What I could still do to you</h3>
-          <p>I can hold back what I keep, or lose it, so make a copy of my file now and then.</p>
+          <h3 class={s.bubbleTitle}>What could still go wrong</h3>
           <p>
-            And when you use OwnSecret in a browser, that page comes from me. If somebody took me
-            over, they could send you a page that reads what you open in it. The apps get no code
-            from me, so prefer them wherever you can.
+            A server can hold back what it keeps, or lose it, so make a copy of its file now and
+            then.
+          </p>
+          <p>
+            When you use OwnSecret in a browser, the page comes from your server too. Somebody who
+            broke into it could send you a page that reads what you open there. The apps take no
+            code from the server, so prefer them wherever you can.
           </p>
           <p>
             <a href="/docs/security">The whole of it</a>, or byte by byte in the{" "}

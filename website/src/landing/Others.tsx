@@ -57,9 +57,10 @@ export const Sharing = () => {
         </>
       }
       said={
-        <Voice says="I pass it on, but the key isn’t in the part I get">
-          I do know that ida@harbour.example has this entry too, and that there’s a link to it. What
-          opens it stands behind the # of the address, and browsers keep that to themselves.
+        <Voice says="It passes the entry on without the key">
+          Your server does know that ida@harbour.example has this entry too, and that there’s a link
+          to it. What opens it stands behind the # of the address, and browsers keep that to
+          themselves.
         </Voice>
       }
       kept={
@@ -142,9 +143,9 @@ export const Devices = () => {
         </>
       }
       said={
-        <Voice says="If I meddled, you would see it">
-          I carry what the two say to each other. The digits are made of both their keys, so with a
-          key of mine in between, your screens would show different ones.
+        <Voice says="If it meddled, you would see it">
+          The server carries what the two say to each other. The digits are made of both their keys,
+          so with a key of its own in between, your screens would show different ones.
         </Voice>
       }
       kept={
@@ -164,7 +165,7 @@ export const Devices = () => {
                 setJoin("asking");
               }}
             >
-              {isForged ? "Behave again" : "Slip my key in"}
+              {isForged ? "Behave again" : "Slip in a false key"}
             </button>
           </div>
           <div class={c.sealedCard}>
@@ -222,9 +223,9 @@ export const Words = () => {
         </ol>
       }
       said={
-        <Voice says="Those words have never come my way">
-          I keep one more sealed thing for the day you need it, and only the words open it. That’s
-          also why whoever runs me can’t let you back in.
+        <Voice says="Those words never reach your server">
+          It keeps one more sealed thing for the day you need it, and only the words open that. This
+          is also why whoever runs the server can’t let you back in.
         </Voice>
       }
       kept={<SealedCard sealed={sealed} />}
