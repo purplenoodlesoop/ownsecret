@@ -121,20 +121,39 @@ class _WordsFieldState extends State<WordsField> with WidgetsBindingObserver {
     _shown();
   }
 
+  bool get _isWebReadAloud =>
+      kIsWeb && WidgetsBinding.instance.semanticsEnabled;
+
+  void _touched(Giving next) {
+    if (_isWebReadAloud) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
+    _went(next);
+    _movedOn(next);
+  }
+
   void _movedOn(Giving next) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-      if (!next.isWhole) {
-        _typing.requestFocus();
-      } else if (FocusManager.instance.highlightMode ==
-          FocusHighlightMode.traditional) {
-        _last.requestFocus();
+      if (_isWebReadAloud) {
+        Timer.run(() => _focused(next));
       } else {
-        _typing.unfocus();
+        _focused(next);
       }
     });
+  }
+
+  void _focused(Giving next) {
+    if (!mounted) {
+      return;
+    }
+    if (!next.isWhole) {
+      _typing.requestFocus();
+    } else if (FocusManager.instance.highlightMode ==
+        FocusHighlightMode.traditional) {
+      _last.requestFocus();
+    } else {
+      _typing.unfocus();
+    }
   }
 
   void _shown() {
@@ -170,8 +189,7 @@ class _WordsFieldState extends State<WordsField> with WidgetsBindingObserver {
   Future<void> _paste() async {
     final held = await _clipboard;
     if (mounted) {
-      _went(_held.value.giving.pasted(held));
-      _typing.requestFocus();
+      _touched(_held.value.giving.pasted(held));
     }
   }
 
@@ -234,7 +252,7 @@ class _WordsFieldState extends State<WordsField> with WidgetsBindingObserver {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Gathered(giving: giving, last: _last, onChanged: _went),
+                _Gathered(giving: giving, last: _last, onChanged: _touched),
                 if (giving.isWhole)
                   KeyedSubtree(
                     key: _card,
@@ -246,7 +264,7 @@ class _WordsFieldState extends State<WordsField> with WidgetsBindingObserver {
                   WordCard(
                     key: _card,
                     giving: giving,
-                    onGiven: (word) => _went(giving.given(word)),
+                    onGiven: (word) => _touched(giving.given(word)),
                     onPaste: () => unawaited(_paste()),
                     field: _Letters(
                       name: WordCard.nameOf(giving.places[giving.at]),
