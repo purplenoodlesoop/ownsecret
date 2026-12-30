@@ -49,7 +49,13 @@ final contacts = Store<ContactsHeld>.accum((ctx) {
       yield (_) => ContactsHeld.unread(CallFailure.unforeseen(error));
     }
   });
-  ctx.on(contactsSeen).set((record) => ctx.current.seen(record));
+  ctx
+      .on(contactsSeen)
+      .set(
+        (record) => ctx.read(session) is SessionSignedIn
+            ? ctx.current.seen(record)
+            : ctx.current,
+      );
   ctx.on(vault).run((_) => contactsAsked(ctx));
   ctx.on(session).run((_) => contactsAsked(ctx));
   contactsAsked(ctx);

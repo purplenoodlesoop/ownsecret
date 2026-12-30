@@ -8,6 +8,7 @@ import "package:ownsecret/client/model/prover.dart";
 import "package:ownsecret/client/store/client.dart";
 import "package:ownsecret/entries/model/grpc_vault.dart";
 import "package:ownsecret/entries/model/vault.dart";
+import "package:ownsecret/finishing/store/finishing.dart";
 import "package:ownsecret/session/model/account.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
@@ -38,7 +39,10 @@ final connection = Store<Connection?>.accum((ctx) {
     if (wanted?.account == ctx.current?.account) {
       return;
     }
-    await ctx.current?.dialled.close();
+    final leaving = ctx.current;
+    if (!identical(ctx.read(finishing).lingering?.connection, leaving)) {
+      await leaving?.dialled.close();
+    }
     yield (_) =>
         wanted == null ? null : ctx._signedIn(wanted.account, wanted.device);
   });
@@ -79,9 +83,17 @@ extension on StoreAcc<Connection?> {
       prover: prover,
       dialled: dialled,
       client: client,
-      vault: GrpcVault(latest: () => current?.client ?? client),
+      vault: GrpcVault(latest: () => _latest(account)),
     );
   }
+
+  OwnSecretClient _latest(Account account) =>
+      _of(account, current) ??
+      _of(account, read(finishing).lingering?.connection) ??
+      (throw VaultFailure(VaultProblem.sealed, unheld("that was done")));
+
+  OwnSecretClient? _of(Account account, Connection? held) =>
+      held?.account.deviceId == account.deviceId ? held?.client : null;
 }
 
 final prover = Store<Prover?>.derive(

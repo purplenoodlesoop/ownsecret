@@ -108,7 +108,8 @@ extension Resealing on StoreAcc<Write> {
     } on ShareRefusal catch (refusal) {
       yield (_) => Write.failed(refusal.reason);
     } on VaultFailure catch (failure) {
-      if (failure.problem == VaultProblem.gone) {
+      if (failure.problem == VaultProblem.gone ||
+          failure.problem == VaultProblem.sealed) {
         return;
       }
       if (failure.problem == VaultProblem.unreachable) {
@@ -126,8 +127,11 @@ extension Resealing on StoreAcc<Write> {
     VaultEntry standing,
     EntryContent content, {
     bool minting = false,
+    Future<Object?>? alongside,
   }) async {
-    final shares = await talking.sharesOf(standing.entryId);
+    final asked = talking.sharesOf(standing.entryId);
+    await Future.wait([asked, ?alongside]);
+    final shares = await asked;
     final keys = read(cipher);
     final version = standing.version + 1;
     final kept = Holding.of(

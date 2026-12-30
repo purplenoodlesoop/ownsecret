@@ -17,12 +17,19 @@ class ChangeNotices extends StatelessWidget {
       children: [
         if (context.state(accountChanges) case ChangesBlocked(:final reason))
           Notice(message: reason),
-        if (context.state(write) case WriteFailed(:final reason))
-          Notice(
+        switch (context.state(write)) {
+          WriteFailed(:final reason) => Notice(
             message: reason,
             tone: NoticeTone.wrong,
             onForgotten: () => writeForgotten(scope),
           ),
+          final WriteListed listed => Notice(
+            message: listed.outcome,
+            tone: listed.unsaved.isEmpty ? NoticeTone.plain : NoticeTone.wrong,
+            onForgotten: () => writeForgotten(scope),
+          ),
+          WriteIdle() || WriteWorking() => const SizedBox.shrink(),
+        },
       ],
     );
   }

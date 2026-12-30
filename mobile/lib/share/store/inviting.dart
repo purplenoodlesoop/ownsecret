@@ -17,6 +17,7 @@ import "package:ownsecret/entries/model/vault.dart";
 import "package:ownsecret/entries/store/entries.dart";
 import "package:ownsecret/entries/store/rewriting.dart";
 import "package:ownsecret/entries/store/writes.dart";
+import "package:ownsecret/finishing/store/finishing.dart";
 import "package:ownsecret/gen/ownsecret/v1/share.pb.dart" as pb;
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/model/session.dart";
@@ -33,7 +34,7 @@ extension Inviting on StoreAcc<Invite> {
     final talking = read(vault);
     final held = read(session);
     if (talking == null || held is! SessionSignedIn) {
-      return const Invite.failed("This device holds no account.");
+      return Invite.failed(unheld("the invitation was sent"));
     }
     final address = EmailAddressResult.parse(typed);
     if (address is! EmailAddressAccepted) {
@@ -122,6 +123,9 @@ extension Inviting on StoreAcc<Invite> {
         VaultProblem.overtaken ||
         VaultProblem.gone ||
         VaultProblem.refused => failure.reason,
+        VaultProblem.sealed => unheld(
+          "the server said that the invitation was sent. Look whether it was",
+        ),
       });
     } on Object catch (error) {
       return Invite.failed(CallFailure.unforeseen(error));

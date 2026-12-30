@@ -144,6 +144,19 @@ drawn, so the window behind the system's sheet is the locked one.
 only a Mac shows; what is in that window while the sheet is up wants a Mac
 with someone in front of it.
 
+### A Mac and a Linux desktop: quitting waits for what is being written
+
+**The claim.** Quitting while entries are being saved locks the app at once,
+and the app goes when they are saved, or after twenty seconds.
+
+**What the code asks the platform for.** Flutter asks the app before it quits
+(`onExitRequested`, `mobile/lib/app/foregrounds.dart`), and `unlock` answers
+once nothing is under way (`mobile/lib/finishing/store/finishing.dart`). A
+phone and a browser ask nothing: there the app ends when the system ends it.
+
+**What cannot be run here.** The tests ask in the place of the platform. That
+closing the window or quitting from the menu asks wants the desktop.
+
 ## What a capture of the screen holds
 
 The three captures are the same three the README's table names: a

@@ -211,6 +211,36 @@ void main() {
     await tester.runAsync(harness.stop);
   });
 
+  testWidgets("a list that stops halfway says how much of it was saved, and "
+      "goes on with the rest", (tester) async {
+    final (harness, device) = (await tester.runAsync(
+      () => started(HeldFiller()),
+    ))!;
+    final gitHub = (await tester.runAsync(() async {
+      await device.saved(placeless.copyWith(name: "Netflix"), 1);
+      return device.saved(placeless.copyWith(name: "GitHub"), 2);
+    }))!;
+    harness.world.refusing.add(gitHub);
+    tester.view.physicalSize = tall;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(device.showing(const FillingScreen()));
+    await tester.settleUntil(() => "Save all 2 websites".drawn);
+    await tester.tap(find.text("Save all 2 websites"));
+    await tester.settleUntil(() => "Go on: save 1 website".drawn);
+    expect(
+      find.textContaining("1 of 2 entries were saved, and 1 was not."),
+      findsOneWidget,
+    );
+
+    harness.world.refusing.clear();
+    await tester.tap(find.text("Go on: save 1 website"));
+    await tester.settleUntil(() => "1 entry was saved.".drawn);
+    expect(
+      device.entriesHeld.every((entry) => entry.content.sites.isNotEmpty),
+      isTrue,
+    );
+    await tester.runAsync(harness.stop);
+  });
   testWidgets("a site that an entry was picked on is proposed for it", (
     tester,
   ) async {

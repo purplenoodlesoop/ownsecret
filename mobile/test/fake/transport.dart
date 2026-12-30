@@ -1,3 +1,6 @@
+import "dart:async";
+import "dart:math";
+
 import "package:flutter/foundation.dart";
 import "package:grpc/grpc.dart";
 import "package:grpc/grpc_connection_interface.dart";
@@ -55,6 +58,8 @@ final class SharedChannel extends ClientChannelBase {
 final class InFlight extends ServerInterceptor {
   final ValueNotifier<int> _open = ValueNotifier(0);
 
+  final ValueNotifier<int> most = ValueNotifier(0);
+
   bool get quiet => _open.value == 0;
 
   @override
@@ -69,6 +74,7 @@ final class InFlight extends ServerInterceptor {
       return;
     }
     _open.value = _open.value + 1;
+    most.value = max(most.value, _open.value);
     try {
       yield* invoker(call, method, requests);
     } finally {
@@ -82,7 +88,11 @@ final class Faults extends ServerInterceptor {
 
   final unanswered = <String>{};
 
+  final silent = <String>{};
+
   final slow = <String, Future<void>>{};
+
+  final ValueNotifier<Duration> distance = ValueNotifier(Duration.zero);
 
   static const _lost = GrpcError.unavailable("The line is gone.");
 
@@ -93,8 +103,14 @@ final class Faults extends ServerInterceptor {
     Stream<Q> requests,
     ServerStreamingInvoker<Q, R> invoker,
   ) async* {
+    if (!method.streamingResponse && distance.value > Duration.zero) {
+      await Future<void>.delayed(distance.value);
+    }
     if (unheard.contains(method.name)) {
       throw _lost;
+    }
+    if (silent.contains(method.name)) {
+      await Completer<void>().future;
     }
     if (slow.remove(method.name) case final wait?) {
       final answers = await invoker(call, method, requests).toList();

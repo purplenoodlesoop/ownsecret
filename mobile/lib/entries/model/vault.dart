@@ -19,6 +19,7 @@ enum VaultProblem {
   stale,
   overtaken,
   gone,
+  sealed,
   refused,
 }
 
@@ -57,6 +58,7 @@ abstract class VaultFailure with _$VaultFailure implements Exception {
     VaultProblem.stale ||
     VaultProblem.overtaken ||
     VaultProblem.gone ||
+    VaultProblem.sealed ||
     VaultProblem.refused => detail,
   };
 }

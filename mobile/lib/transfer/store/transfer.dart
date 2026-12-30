@@ -2,17 +2,16 @@ import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/cipher/model/cipher.dart";
-import "package:ownsecret/cipher/model/keys.dart";
 import "package:ownsecret/cipher/store/cipher.dart";
 import "package:ownsecret/client/model/call_failure.dart";
-import "package:ownsecret/client/store/connection.dart";
 import "package:ownsecret/entries/model/entry.dart";
 import "package:ownsecret/entries/model/sealing.dart";
 import "package:ownsecret/entries/model/vault.dart";
 import "package:ownsecret/entries/store/entries.dart";
+import "package:ownsecret/finishing/model/side_by_side.dart";
+import "package:ownsecret/finishing/store/finishing.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart" as pb;
 import "package:ownsecret/session/model/reach.dart";
-import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/transfer/model/export_file.dart";
 import "package:ownsecret/transfer/model/exporting.dart";
@@ -63,8 +62,8 @@ final transfer = Store<Transfer>.accum((ctx) {
       return;
     }
     yield (_) => const Transfer.working();
-    final awaited = await ctx._guarded(
-      () => ctx._importing(waiting.picked, secret),
+    final awaited = await ctx.finishingOff(
+      () => ctx._guarded(() => ctx._importing(waiting.picked, secret)),
     );
     yield (_) => awaited;
   });
@@ -88,7 +87,7 @@ extension on StoreAcc<Transfer> {
   Future<Transfer> _exporting() async {
     final material = read(session).held;
     if (material == null) {
-      return const Transfer.failed("This device holds no account.");
+      return Transfer.failed(unheld("anything was exported"));
     }
     final held = read(entries).owned;
     final taken = await read(exportTarget).hand(
@@ -118,11 +117,10 @@ extension on StoreAcc<Transfer> {
   }
 
   Future<Transfer> _importing(Picked picked, String secret) async {
-    final talking = read(vault);
-    final material = read(session).held;
-    final held = read(session);
-    if (talking == null || material == null || held is! SessionSignedIn) {
-      return const Transfer.failed("This device holds no account.");
+    final hands = atHand;
+    final before = read(entries);
+    if (hands == null) {
+      return Transfer.failed(unheld("anything was imported"));
     }
     final opened = switch (picked) {
       PickedExport(:final file) => await Reading.ofExport(
@@ -138,22 +136,16 @@ extension on StoreAcc<Transfer> {
     };
     return switch (opened) {
       ReadingRefused(:final reason) => Transfer.failed(reason),
-      ReadingOpened(:final entries) => await _listing(
-        talking,
-        material,
-        held.account.accountId,
-        entries,
-      ),
+      ReadingOpened(:final entries) => await _listing(hands, before, entries),
     };
   }
 
   Future<Transfer> _listing(
-    Vault talking,
-    KeyMaterial material,
-    String accountId,
+    AtHand hands,
+    Entries before,
     IList<Imported> coming,
   ) async {
-    final standing = coming.against(read(entries));
+    final standing = coming.against(before);
     if (standing.clashes || standing.missing.isEmpty && coming.isNotEmpty) {
       return const Transfer.failed(
         "That file holds an entry this account already owns. "
@@ -161,46 +153,52 @@ extension on StoreAcc<Transfer> {
       );
     }
     final missing = standing.missing;
-    for (final (at, entry) in missing.indexed) {
+    final made = <String>{};
+    final reasons = <String>[];
+    await missing.eachOf((entry) async {
       try {
-        entryListed(this, await _made(talking, material, accountId, entry));
+        entryListed(this, await _made(hands, entry));
+        made.add(entry.id);
+        return true;
       } on Object catch (error) {
-        if (error case VaultFailure(
-          problem: VaultProblem.unreachable,
-          :final reason,
-        )) {
-          reachObserved(this, Reach.unreachable(reason));
-        }
-        final reason = error is VaultFailure
-            ? error.reason
-            : CallFailure.unforeseen(error);
-        return Transfer.failed(
-          at == 0
-              ? reason
-              : "$reason $at of ${missing.length} entries were imported. "
-                    "Import the same file again to bring in the rest.",
-        );
+        reasons.add(_reasonOf(error));
+        return false;
       }
-    }
-    return Transfer.done(_counted(missing.length, "imported"));
+    });
+    return switch (reasons.firstOrNull) {
+      null => Transfer.done(_counted(missing.length, "imported")),
+      final String reason when made.isEmpty => Transfer.failed(reason),
+      final String reason => Transfer.failed(
+        "$reason ${made.length} of ${missing.length} entries were imported. "
+        "Import the same file again to bring in the rest.",
+      ),
+    };
   }
 
-  Future<pb.Entry> _made(
-    Vault talking,
-    KeyMaterial material,
-    String accountId,
-    Imported entry,
-  ) async {
+  String _reasonOf(Object error) {
+    if (error is! VaultFailure) {
+      return CallFailure.unforeseen(error);
+    }
+    if (error.problem == VaultProblem.unreachable) {
+      reachObserved(this, Reach.unreachable(error.reason));
+    }
+    return error.problem == VaultProblem.sealed
+        ? unheld("the server said that all of it was imported")
+        : error.reason;
+  }
+
+  Future<pb.Entry> _made(AtHand hands, Imported entry) async {
+    final material = hands.session.material;
     final keys = read(cipher);
     final entryKey = keys.mintEntryKey(material);
     final sealedContent = await keys.sealedFor(
       entryKey: entryKey,
       content: entry.content,
-      ownerAccountId: accountId,
+      ownerAccountId: hands.session.account.accountId,
       entryId: entry.id,
       version: VaultEntry.firstVersion,
     );
-    return talking.create(
+    return hands.vault.create(
       entryId: entry.id,
       sealedContent: sealedContent,
       sealedEntryKey: await keys.keepEntryKey(material, entryKey, entry.id),

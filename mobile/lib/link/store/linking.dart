@@ -16,6 +16,7 @@ import "package:ownsecret/entries/store/entries.dart";
 import "package:ownsecret/entries/store/holders.dart";
 import "package:ownsecret/entries/store/rewriting.dart";
 import "package:ownsecret/entries/store/writes.dart";
+import "package:ownsecret/finishing/store/finishing.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart" as pb;
 import "package:ownsecret/link/model/link_address.dart";
 import "package:ownsecret/link/model/link_sealing.dart";
@@ -34,13 +35,15 @@ final linkingForgotten = Event<void>();
 final linking = Store<Linking>.accum((ctx) {
   ctx.on(linkAsked).drop((entryId) async* {
     yield (_) => const Linking.working();
-    final awaited = await ctx._making(entryId);
+    final awaited = await ctx.finishingOff(() => ctx._making(entryId));
     yield (_) => awaited;
   });
 
   ctx.on(linkRevokeAsked).drop((asked) async* {
     yield (_) => const Linking.working();
-    final awaited = await ctx._revoking(asked.entryId, asked.linkId);
+    final awaited = await ctx.finishingOff(
+      () => ctx._revoking(asked.entryId, asked.linkId),
+    );
     yield (_) => awaited;
   });
 

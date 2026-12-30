@@ -2,6 +2,8 @@ import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:ownsecret/entries/model/write.dart";
 import "package:ownsecret/entries/store/writes.dart";
+import "package:ownsecret/finishing/model/finishing.dart";
+import "package:ownsecret/finishing/store/finishing.dart";
 import "package:ownsecret/transfer/model/transfer.dart";
 import "package:ownsecret/transfer/store/transfer.dart";
 import "package:ownsecret/update/store/begun.dart";
@@ -23,6 +25,7 @@ final calm = Store<bool>.derive(
       !source.read(phraseGiven) &&
       !source.read(accountLeaving) &&
       !source.read(websiteBegun) &&
+      source.read(finishing) is FinishingQuiet &&
       source.read(write) is! WriteWorking &&
       switch (source.read(transfer)) {
         TransferWorking() || TransferNeeding() => false,
