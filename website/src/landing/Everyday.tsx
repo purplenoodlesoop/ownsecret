@@ -17,7 +17,7 @@ export const Filling = () => {
           <p>
             Open a site or an app, and your device offers the entry that goes with it. A look, a
             finger or your passcode, and you’re in. A page that only pretends to be the one you know
-            has another address, and your password isn’t offered for that one.
+            has another address, so your password isn’t offered there.
           </p>
           <p>
             That works on Android and on the Mac. <a href="/docs/filling-in">Where exactly</a>
@@ -136,8 +136,8 @@ export const Codes = () => {
       }
       said={
         <Voice says="Nothing says there’s a code in it">
-          A login, a card number, a note or a picture all reach your server as one sealed thing
-          each, with no word about what kind of thing it is.
+          Every login, card number, note or picture reaches your server as one sealed thing, with no
+          word about what kind it is.
         </Voice>
       }
       kept={<SealedCard sealed={sealed} />}
@@ -165,8 +165,8 @@ export const Undo = () => {
         <>
           <h2>Go on, delete one</h2>
           <p>
-            It comes back for 30 days, just as it was. And if you only changed it, the entry still
-            knows its last ten versions, so the password you replaced a moment too early isn’t lost.
+            You can bring it back for 30 days, just as it was. If you only changed it, the entry
+            keeps its last ten versions, so the password you replaced a moment too early isn’t lost.
           </p>
         </>
       }

@@ -80,8 +80,8 @@ export const Secret = () => {
       after={
         <>
           <p>
-            OwnSecret is a password manager with a server you run yourself. Your devices seal every
-            entry before it leaves them, and nobody can read it on the server, not even you.
+            OwnSecret is a password manager with a server you run yourself. Each device seals every
+            entry before it leaves, so nobody can read it on the server, not even you.
           </p>
           <div class={s.actions}>
             <a class={c.press} href="#get">
@@ -92,8 +92,8 @@ export const Secret = () => {
             </a>
           </div>
           <p class={s.aside}>
-            The card here is really sealed, by your browser, with AES-GCM and a key that never
-            leaves this tab. The app does it with XChaCha20-Poly1305 and{" "}
+            The card here is really sealed by your browser, with AES-GCM and a key that never leaves
+            this tab. The app does it with XChaCha20-Poly1305 and{" "}
             <a href="/docs/security">post-quantum keys</a>.
           </p>
         </>
@@ -123,10 +123,10 @@ export const Secret = () => {
             <Mark ring={paint.ink} heart={paint.ink} size={34} />
             Your server
           </span>
-          <p class={s.title}>Your server keeps them all and can’t read a single one</p>
+          <p class={s.title}>Your server keeps them all and can’t read any</p>
           <p>
             What reaches your server is already sealed. It can see that this is yours, how big it is
-            and when it changed, while even the name is under the seal.
+            and when it changed, but even the name is under the seal.
           </p>
         </>
       }

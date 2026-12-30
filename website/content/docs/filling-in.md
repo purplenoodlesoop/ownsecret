@@ -6,7 +6,7 @@ order: 2
 
 # Filling in
 
-Once you’ve turned it on in the settings of your system, OwnSecret fills in user names and passwords wherever the system asks for them. In the app, “You” and then “Fill in passwords” leads you to the right place.
+Once you’ve turned it on in your system settings, OwnSecret fills in user names and passwords wherever the system asks for them. In the app, “You” and then “Fill in passwords” takes you to the right place.
 
 ## Where it works
 
@@ -17,22 +17,22 @@ Once you’ve turned it on in the settings of your system, OwnSecret fills in us
 | macOS 26   | In [Sickle](https://github.com/purplenoodlesoop/sickle) too, once OwnSecret is allowed there under Sickle > Password Apps |
 | iOS 17     | In Safari and in apps, when the app for the iPhone is out                                                                 |
 
-Other browsers on a Mac don’t ask the system for passwords, and Linux and the web version have no filling in.
+Other browsers on a Mac don’t ask the system for passwords, while Linux and the web version don’t support filling in.
 
 ## Where an entry is offered
 
-An entry belongs to the site its website field names. It’s offered on that site and on its subdomains, over https and nowhere else. If you want one single host, name the field `exact website`.
+An entry matches the site named in its website field and is offered on that site and its subdomains, over https and nowhere else. To limit it to a single host, name the field `exact website`.
 
-In an app it’s offered when the system itself has proven that the app belongs to the site. In any other app you pick the entry yourself, and OwnSecret says that nothing proves it.
+In an app, an entry is offered when the system itself has proved that the app belongs to the site. In any other app, you pick the entry yourself, and OwnSecret tells you that nothing proves that.
 
-An entry with no website is never offered by itself. The same screen lists those entries and lets you type an address for each.
+An entry with no website is never offered on its own. The screen behind “Fill in passwords” lists those entries and lets you type an address for each.
 
 ## What it reads
 
-For filling in, a device keeps a second sealed copy with the name, user name, password and sites of each entry that has a password, and nothing else. The copy opens after your face, a finger or the passcode, once for each filling in. No call goes to the server, so it works without a connection.
+For filling in, a device keeps a second sealed copy with the name, user name, password and sites of each entry that has a password, and nothing else. That copy unlocks with your face, fingerprint or passcode, once for each filling in. Because no request goes to the server, it works without a connection.
 
-On a Mac and an iPhone the system also gets a list of domains and user names, to suggest them before anything is unlocked. It never gets a password that way. Android gets nothing: every form has the same one offer, whether something matches or not.
+On a Mac or an iPhone, the system also gets a list of domains and user names so it can suggest them before anything is unlocked. It never gets a password that way. Android gets nothing, so every form shows the same single offer, whether something matches or not.
 
 ## Saving a new password
 
-On Android the system offers to save what you typed into a form. The next time you open OwnSecret it shows you what came in, and you keep it or throw it away. A Mac has no such offer for apps like this one.
+On Android, the system offers to save what you typed into a form. The next time you open OwnSecret, it shows you what came in so you can keep it or throw it away. A Mac doesn’t offer this for apps like OwnSecret.

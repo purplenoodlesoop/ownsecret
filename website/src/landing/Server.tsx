@@ -22,9 +22,9 @@ export const Server = () => {
       <div class={s.lead}>
         <h2 class={s.leadTitle}>And this whole side is yours as well</h2>
         <p class={s.leadText}>
-          You run the server yourself. It’s one program with one file, on a machine of yours or of a
-          friend, and whoever runs it says who may sign up. The makers of OwnSecret run no server
-          for you and never see what you keep. All that the apps hear from them is that there’s a
+          You run the server yourself. It’s one program with one file, on your own machine or a
+          friend’s, and whoever runs it decides who may sign up. The makers of OwnSecret run no
+          server for you and never see what you keep. All the apps hear from them is that there’s a
           newer version.
         </p>
       </div>
@@ -37,11 +37,11 @@ export const Server = () => {
           </p>
           <p>
             It also sees how many entries you have, how big each one is and when it changes, earlier
-            versions and deleted ones included, and whom you share an entry with and how many links
+            versions and deleted ones included, and who you share an entry with and how many links
             lead to it.
           </p>
           <p>
-            What’s in an entry, what it’s called and what its fields are never gets there unsealed.
+            What’s in an entry, what it’s called and what its fields are never get there unsealed.
           </p>
         </div>
         <div class={s.bubble}>
@@ -53,7 +53,7 @@ export const Server = () => {
           <p>
             When you use OwnSecret in a browser, the page comes from your server too. Somebody who
             broke into it could send you a page that reads what you open there. The apps take no
-            code from the server, so prefer them wherever you can.
+            code from the server, so use them wherever you can.
           </p>
           <p>
             <a href="/docs/security">The whole of it</a>, or byte by byte in the{" "}
@@ -78,8 +78,8 @@ export const Server = () => {
           </pre>
           <p class={s.shellRow}>
             <span>
-              The apps want https, so it needs something with a certificate in front. On NixOS it’s
-              a module, and <a href="/docs/server">the guide</a> has both in full.
+              The apps want https, so put something with a certificate in front. On NixOS it’s a
+              module, and <a href="/docs/server">the guide</a> has both in full.
             </span>
           </p>
         </div>

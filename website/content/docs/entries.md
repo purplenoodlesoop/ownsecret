@@ -8,7 +8,7 @@ order: 3
 
 An entry has a name and as many fields as you like. A field holds text or a picture, so a login, a card, a note or a photo of your passport can all be entries. When you add one, the app asks which it is, and that only decides the fields it starts with.
 
-Touch a card in an open entry to copy it. Values are hidden until you press the eye. The search looks through names and the names of fields, never through what’s in them.
+In an open entry, touch a card to copy it; values are hidden until you press the eye. Search looks through the names of entries and fields, never through what’s in them.
 
 ## New passwords
 
@@ -24,4 +24,4 @@ The codes are the usual time-based ones (TOTP), with six to eight digits. Fillin
 
 Each save keeps what the entry was before. The last ten versions are there under “Earlier versions”, each with its time, and any of them can be brought back.
 
-A deleted entry waits for 30 days under “You”, in “Deleted entries”. When it comes back it is as it was, with its earlier versions, and it’s shared with nobody. After the 30 days it’s gone.
+A deleted entry waits for 30 days under “You”, in “Deleted entries”. When it comes back, it is as it was, with its earlier versions, and it’s shared with nobody. After the 30 days it’s gone.

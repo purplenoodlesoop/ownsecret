@@ -8,7 +8,7 @@ order: 6
 
 The server is one program with one SQLite file. It runs on Linux and macOS and is built with [Nix](https://nixos.org).
 
-You decide who may sign up: either the addresses you list, or anybody who can reach the server. The server doesn’t start until you’ve said which.
+You decide who may sign up: either the addresses you list or anybody who can reach the server. The server doesn’t start until you’ve said which.
 
 ## With Nix
 
@@ -19,7 +19,7 @@ nix run github:purplenoodlesoop/ownsecret#ownsecret-server -- serve \
     github:purplenoodlesoop/ownsecret#ownsecret-web)"
 ```
 
-Give `--allow-address` once for each address, or `--open-registration` instead. `--page` is the version for browsers and can be left out, and then the server only answers the apps. `--help` says the rest.
+Give `--allow-address` once for each address, or `--open-registration` instead. `--page` serves the web version; leave it out and the server only answers the apps. `--help` shows the rest.
 
 ## On NixOS
 
@@ -42,7 +42,7 @@ Give `--allow-address` once for each address, or `--open-registration` instead. 
 
 ## Put https in front
 
-The server listens on `127.0.0.1:8443` and speaks no TLS. The apps insist on https, so something in front of it needs a certificate and has to pass gRPC on. With nginx on NixOS that is:
+The server listens on `127.0.0.1:8443` and speaks no TLS. The apps insist on https, so something in front of it needs a certificate and must pass gRPC on. With nginx on NixOS, that looks like this:
 
 ```nix
 services.nginx = {
@@ -67,11 +67,11 @@ security.acme.acceptTerms = true;
 security.acme.defaults.email = "someone@example.org";
 ```
 
-The module tells the server that something stands in front of it. If you start the server by hand behind a proxy, add `--behind-proxy`, so that it counts calls for each caller and not for the proxy.
+The NixOS module tells the server that something stands in front of it. If you start the server by hand behind a proxy, add `--behind-proxy` so that it counts calls for each caller instead of for the proxy.
 
-Some calls may reach that proxy through another one of your own, such as the end of a tunnel. Everybody who comes that way counts as one caller, until you name the tunnel in `services.ownsecret.trustedProxies`, or with `--trusted-proxy` by hand, as an address or a network. The proxy in front also has to keep the `X-Forwarded-For` it gets from there: with Traefik that is `entryPoints.<name>.forwardedHeaders.trustedIPs`, and with nginx `$proxy_add_x_forwarded_for` in place of `$remote_addr`. Name nothing but proxies, since a caller at such an address could pass for anybody.
+Some calls may reach that proxy through another one of your own, such as the end of a tunnel. Everybody who comes that way counts as one caller until you name the tunnel as an address or a network in `services.ownsecret.trustedProxies`, or with `--trusted-proxy` when running by hand. The proxy in front also has to keep the `X-Forwarded-For` header it gets from there: with Traefik that is `entryPoints.<name>.forwardedHeaders.trustedIPs`, and with nginx `$proxy_add_x_forwarded_for` in place of `$remote_addr`. Name only proxies, since a caller at any of those addresses could pass for anybody.
 
-`https://vault.example.org` is then what you type into the app.
+`https://vault.example.org` is then the address you type into the app.
 
 ## One name, at home and away
 
@@ -84,14 +84,14 @@ ownsecret-server accounts --database ./ownsecret.db list
 ownsecret-server accounts --database ./ownsecret.db remove someone@example.org
 ```
 
-On NixOS the command is `ownsecret-accounts`, and it knows where the database is. Removing an account asks first, and then its entries are gone from all of its devices.
+On NixOS the command is `ownsecret-accounts`, which already knows where the database is. Removing an account asks for confirmation first; after that, its entries are gone from all of its devices.
 
-Taking an address off the list doesn’t lock anybody out. The list is only about signing up.
+Taking an address off the list doesn’t lock anybody out, because the list is only about signing up.
 
 ## Copies, and moving house
 
-Everything is in the database file and in the one beside it that ends in `-wal`, if there is one. Stop the server before you copy them.
+Everything is in the database file and, if there is one, the file beside it ending in `-wal`. Stop the server before you copy them.
 
-To move the server, stop the old one, copy both files and start the new one with `--existing-database`, or on NixOS with `createDatabase = false`. Then it doesn’t start without its database, where it would otherwise make an empty one.
+To move the server, stop the old one, copy both files and start the new one with `--existing-database`, or with `createDatabase = false` on NixOS. That way it won’t start without its database, instead of making an empty one.
 
-A device never erases itself because a server is empty or older than it is. It says that the server doesn’t know it, and keeps what it has.
+If a server is empty or older than a device, the device never erases itself; it says that the server doesn’t know it and keeps what it has.
