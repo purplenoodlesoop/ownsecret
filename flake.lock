@@ -7,11 +7,11 @@
         "protoc-gen-dart-adt": "protoc-gen-dart-adt"
       },
       "locked": {
-        "lastModified": 1798558990,
-        "narHash": "sha256-AodFRo6ACf0hDPIs+srgpwjABlfvdXr59O/PoYebbdw=",
+        "lastModified": 1798593199,
+        "narHash": "sha256-tHJvTGqWAnR4RzaSSvQrlJCelYhd7un5f0B+6V2VeYM=",
         "owner": "purplenoodlesoop",
         "repo": "core-flake",
-        "rev": "07d7ac8054049bf32a53fddfe0793c4c8740d3b3",
+        "rev": "17e693cf979f50b588030be326e45a41c2f43ab8",
         "type": "github"
       },
       "original": {
@@ -25,11 +25,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798557097,
-        "narHash": "sha256-I6STOf4uVY9dQoOtzmzUW6aUEK566+iu3wY1sSWVZ/U=",
+        "lastModified": 1798592070,
+        "narHash": "sha256-6rRUhOk5V3HzgEXDMj2A2Bvc/cb3BcO3yaraa9GS8m8=",
         "owner": "purplenoodlesoop",
         "repo": "kelp",
-        "rev": "10375a0ee4b80be4b71093a5250f02c61a89f441",
+        "rev": "dffdc2054e837987ccfdae2763c0f080c2b16298",
         "type": "github"
       },
       "original": {

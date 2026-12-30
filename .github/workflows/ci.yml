@@ -17,13 +17,13 @@ concurrency:
 
 jobs:
   check:
-    uses: purplenoodlesoop/core-flake/.github/workflows/check.yml@07d7ac8054049bf32a53fddfe0793c4c8740d3b3
+    uses: purplenoodlesoop/core-flake/.github/workflows/check.yml@17e693cf979f50b588030be326e45a41c2f43ab8
     with:
       parts: '["app","app-apk","app-linux","app-web","browser","checks","nixos","webkit"]'
       minutes: 45
 
   apple:
-    uses: purplenoodlesoop/core-flake/.github/workflows/elsewhere.yml@07d7ac8054049bf32a53fddfe0793c4c8740d3b3
+    uses: purplenoodlesoop/core-flake/.github/workflows/elsewhere.yml@17e693cf979f50b588030be326e45a41c2f43ab8
     with:
       name: apple
       machine: macos-26
