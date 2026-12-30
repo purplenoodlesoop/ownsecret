@@ -133,10 +133,10 @@ void main() {
     await tester.frames();
     await tester.tap(find.text("Cut off"));
     await tester.frames();
-    expect(find.text("The twelve words"), findsOne);
+    expect(find.text("Word 1 of 12"), findsOne);
 
     await tester.enterText(
-      find.byType(TextFormField),
+      find.byType(EditableText),
       RecoveryPhrase.mint(Random(77)).text,
     );
     await tester.frames();

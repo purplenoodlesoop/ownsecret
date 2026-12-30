@@ -1,11 +1,9 @@
-import "dart:math";
-
 import "package:caffeine/caffeine.dart";
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/phrase/model/recognition.dart";
-import "package:ownsecret/phrase/model/recovery_phrase.dart";
+import "package:ownsecret/phrase/model/wordlist.dart";
 import "package:ownsecret/phrase/widget/phrase_check_screen.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
@@ -24,8 +22,8 @@ extension on WidgetTester {
   }
 
   Future<void> checkWith(String words) async {
-    await enterText(find.byType(TextFormField), words);
-    await pump();
+    await enterText(find.byType(EditableText), words);
+    await pumpAndSettle();
     await tap(find.text("Check"));
   }
 }
@@ -67,18 +65,17 @@ void main() {
     await tester.settleUntil(() => find.text(Answer.theAccounts.said).hasFound);
     expect(find.text(Answer.theAccounts.said), findsOneWidget);
 
-    await tester.checkWith(RecoveryPhrase.mint(Random(77)).text);
+    final other = Wordlist.english.words.firstWhere(
+      (word) => word != ann.phrase.words.first,
+    );
+    await tester.tap(find.text("1  ${ann.phrase.words.first}"));
+    await tester.pumpAndSettle();
+    await tester.checkWith("$other ");
     await tester.settleUntil(
       () => find.text(Answer.notTheAccounts.said).hasFound,
     );
     expect(find.text(Answer.notTheAccounts.said), findsOneWidget);
     expect(find.text(Answer.theAccounts.said), findsNothing);
-
-    await tester.checkWith("not a phrase");
-    await tester.settleUntil(
-      () => find.text(Answer.notTheAccounts.said).hasFound,
-    );
-    expect(find.text(Answer.notTheAccounts.said), findsOneWidget);
 
     await tester.runAsync(harness.stop);
     await tester.letGo(ann.device);
@@ -95,11 +92,8 @@ void main() {
     await tester.tap(find.text("open"));
     await tester.pumpAndSettle();
 
-    expect(find.text(ann.phrase.text), findsNothing);
-    expect(
-      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
-      isEmpty,
-    );
+    expect(find.textContaining(ann.phrase.words.first), findsNothing);
+    expect(find.text("Word 1 of 12"), findsOneWidget);
     expect(find.text(Answer.theAccounts.said), findsNothing);
     await tester.runAsync(harness.stop);
     await tester.letGo(ann.device);

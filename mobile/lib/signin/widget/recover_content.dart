@@ -1,11 +1,12 @@
 import "package:caffeine/caffeine.dart";
+import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/address/widget/server_field.dart";
 import "package:ownsecret/app/widget/card_page.dart";
 import "package:ownsecret/app/widget/dock.dart";
-import "package:ownsecret/app/widget/field.dart";
 import "package:ownsecret/app/widget/reason.dart";
+import "package:ownsecret/phrase/widget/words_field.dart";
 import "package:ownsecret/signin/model/entrance.dart";
 import "package:ownsecret/signin/model/recovery.dart";
 import "package:ownsecret/signin/store/entrance.dart";
@@ -33,7 +34,7 @@ class RecoverContent extends StatelessWidget {
             tooltip: "Back",
           ),
           PillButton(
-            onPressed: context.state(recovery) is RecoveryTyping
+            onPressed: context.state(recovery).isReady
                 ? () => recoverySubmitted(scope)
                 : null,
             label: "Bring the account back",
@@ -46,13 +47,15 @@ class RecoverContent extends StatelessWidget {
               initial: server,
               onTyped: (text) => recoveryServerTyped(scope, text),
             ),
-            TypedField(
-              label: "The twelve words",
-              initial: words,
-              isLong: true,
-              onTyped: (text) => recoveryWordsTyped(scope, text),
+            WordsField(
+              initial: words.split(" ").lock,
+              isFirst: false,
+              onGiven: (given) => recoveryWordsTyped(scope, given.join(" ")),
+              outcome: switch (error) {
+                null => null,
+                final String said => Reason(said),
+              },
             ),
-            if (error case final String said) Reason(said),
           ],
           RecoveryWorking() => const [Working()],
         },

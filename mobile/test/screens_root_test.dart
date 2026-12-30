@@ -51,15 +51,15 @@ void main() {
     });
     await tester.frames();
     final word = shown!.phrase.words.first;
-    expect(find.text(word), findsOne);
+    expect(find.text("1  $word"), findsOne);
     await tester.scrollUntilVisible(find.text("I have written them down"), 100);
     await tester.tap(find.text("I have written them down"));
     await tester.frames();
-    expect(find.text(word), findsNothing);
+    expect(find.text("1  $word"), findsNothing);
     expect(find.textContaining("Word "), findsWidgets);
     await tester.tap(find.text("Read the phrase again"));
     await tester.frames();
-    expect(find.text(word), findsOne);
+    expect(find.text("1  $word"), findsOne);
     await tester.closeApp(harness);
   });
 

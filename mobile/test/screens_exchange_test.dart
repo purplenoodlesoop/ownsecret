@@ -5,6 +5,7 @@ import "package:flutter_test/flutter_test.dart";
 import "package:ownsecret/entries/widget/entries_screen.dart";
 import "package:ownsecret/phrase/model/recognition.dart";
 import "package:ownsecret/phrase/model/recovery_phrase.dart";
+import "package:ownsecret/phrase/widget/words_field.dart";
 import "package:ownsecret/renewal/model/renewal_ask.dart";
 import "package:ownsecret/renewal/store/renewal_ask.dart";
 import "package:ownsecret/share/widget/shares_screen.dart";
@@ -74,9 +75,13 @@ void main() {
     await tester.settleUntil(() => "Not now".drawn);
     expect(find.text("Protect this account anew"), findsOne);
     await tester.enterText(
-      find.widgetWithText(TextFormField, "The twelve words"),
+      find.descendant(
+        of: find.byType(WordsField),
+        matching: find.byType(EditableText),
+      ),
       RecoveryPhrase.mint(Random(93)).text,
     );
+    await tester.frames();
     await tester.tap(find.text("Give"));
     await tester.settleUntil(() => Answer.notTheAccounts.said.drawn);
     expect(find.text(Answer.notTheAccounts.said), findsOne);

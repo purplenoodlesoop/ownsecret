@@ -220,6 +220,21 @@ class App:
                     return
         raise TimeoutError(f"typing into {label}")
 
+    # What takes all of it at once leaves no field to read it back from.
+    def pastes(self, label, text, then):
+        field = f"document.querySelector('input[aria-label^={json.dumps(label)}]')"
+        self.until(f"!!{field}", what=f"field {label}")
+        for _ in range(5):
+            self.js(f"(() => {{ const one = {field}; one?.focus(); one?.click(); }})()")
+            time.sleep(0.5)
+            if self.js(f"!!{field} && document.activeElement === {field}"):
+                self.inserts(text)
+            try:
+                return self.shows(then, 5)
+            except TimeoutError:
+                continue
+        raise TimeoutError(f"pasting into {label}")
+
     # Another caller for the server, which lets each ask only so often. All of
     # them come from this one machine.
     def comes_from(self, address):

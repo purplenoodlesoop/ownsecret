@@ -11,6 +11,7 @@ class TouchCard extends StatefulWidget {
     this.rounding = Rounding.card,
     this.padding = const EdgeInsets.all(16),
     this.elevation = 0,
+    this.focusNode,
     super.key,
   });
 
@@ -27,6 +28,8 @@ class TouchCard extends StatefulWidget {
   final EdgeInsetsGeometry padding;
 
   final double elevation;
+
+  final FocusNode? focusNode;
 
   @override
   State<TouchCard> createState() => _TouchCardState();
@@ -80,6 +83,7 @@ class _TouchCardState extends State<TouchCard> {
           onTapHint: widget.does,
           child: InkWell(
             statesController: _states,
+            focusNode: widget.focusNode,
             onTap: act,
             splashFactory: NoSplash.splashFactory,
             child: _Inside(card: widget),

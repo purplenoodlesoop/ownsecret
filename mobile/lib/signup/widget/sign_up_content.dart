@@ -73,7 +73,9 @@ extension on SignUp {
     ),
     if (_next case (final String label, final Event<void> act))
       PillButton(
-        onPressed: () => act(scope),
+        onPressed: this is SignUpConfirming && !isAnswered
+            ? null
+            : () => act(scope),
         label: label,
         weight: Weight.leading,
       ),

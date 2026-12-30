@@ -52,6 +52,8 @@ sealed class PhraseResult with _$PhraseResult {
 
   const factory PhraseResult.refused(PhraseProblem problem) = PhraseRefused;
 
+  static bool isPhrase(String raw) => PhraseResult.parse(raw) is PhraseAccepted;
+
   factory PhraseResult.parse(String raw) {
     final words = raw
         .toLowerCase()
