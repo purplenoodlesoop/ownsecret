@@ -85,6 +85,34 @@ in
       description = "The port to listen on.";
     };
 
+    trustedProxies = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      example = [
+        "192.0.2.7"
+        "2001:db8::/64"
+      ];
+      description = ''
+        Proxies of your own from which the one in front of this server may
+        have a call, each an address or a network: the end of a tunnel, for
+        example.
+
+        What a caller may repeat, and how many calls it may have going at
+        once, are counted for the last name in `X-Forwarded-For`, which is
+        where the one in front says from whom it has the call. For everybody
+        who comes through a tunnel that is the tunnel, and all of them count
+        as one. With the tunnel in this list, the caller is the last name
+        that is not in it.
+
+        Name nothing but proxies here, since a caller at such an address
+        could pass for anybody. The one in front has to keep the header that
+        it gets from them, and add to it. Traefik does so only when told, by
+        `entryPoints.<name>.forwardedHeaders.trustedIPs` with the same
+        addresses, and nginx with `$proxy_add_x_forwarded_for` in place of
+        `$remote_addr`.
+      '';
+    };
+
     page = mkOption {
       type = types.nullOr types.path;
       default = (own pkgs).ownsecret-web;
@@ -189,6 +217,7 @@ in
               "--database ${cfg.database}"
               "--behind-proxy"
             ]
+            ++ concatMap (proxy: [ "--trusted-proxy ${proxy}" ]) cfg.trustedProxies
             ++ optionals (!cfg.createDatabase) [ "--existing-database" ]
             ++ optionals (cfg.page != null) [ "--page ${cfg.page}" ]
             ++ registration

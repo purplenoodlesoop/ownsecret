@@ -1,0 +1,35 @@
+/// The proxies of whoever runs the server, and for whom they call.
+
+import Lib.Ip (Prefix)
+import Std.String
+
+/// One address, or a network of them.
+opaque type Proxy(Prefix network)
+
+/// Who calls, by an `x-forwarded-for`. Each proxy adds at its end from whom it has the call, so that is
+/// the last one who is no proxy of one's own: what stands before it is only what the caller says. Where
+/// there is nobody else, it is the last one.
+Option<String> callerOf(String forwardedFor, Array<Proxy> trusted) {
+  names = forwardedFor.split(",").map(String.trim).filter((name) -> name != "")
+  others = names.filter((name) -> !trusted.any((proxy) -> proxy._isAt(name)))
+  if others.isEmpty() { names.last() } else { others.last() }
+}
+
+Bool _isAt(Proxy proxy, String name) {
+  Ip.parse(name).any((ip) -> proxy.network.contains(ip))
+}
+
+/// An address like `192.0.2.1`, or a network like `192.0.2.0/24`.
+instance Textual<Proxy> {
+  parse(text) {
+    match Ip.parse(text) {
+      Some(ip) -> Some(Proxy(network = ip.alone())),
+      None -> Ip.parsePrefix(text).map((network) -> Proxy(network))
+    }
+  },
+  toText(proxy) { proxy.network.formatPrefix() }
+}
+
+instance Eq<Proxy>
+
+instance Show<Proxy>

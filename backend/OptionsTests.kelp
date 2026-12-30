@@ -9,6 +9,7 @@ theUsualServerIsReachedFromItsOwnMachineAlone[Test]() {
       Test.assertEqual("127.0.0.1:8443", "${serving.endpoint}")
       Test.assertEqual(Database(path = "/a.db", isThere = False), serving.database)
       Test.assertEqual((False, OpenToAll), (serving.isBehindProxy, serving.registration))
+      Test.assertEqual([], serving.trustedProxies)
       Test.assertEqual(None, serving.page)
     },
     else -> Test.assert(False)
@@ -18,7 +19,8 @@ theUsualServerIsReachedFromItsOwnMachineAlone[Test]() {
 everyOptionIsHeard[Test]() {
   words =
     "serve --host 0.0.0.0 --port 9000 --behind-proxy --database /a.db --existing-database " ++
-    "--allow-address Ann@example.org --allow-address bob@example.org --page /page"
+    "--allow-address Ann@example.org --allow-address bob@example.org --page /page " ++
+    "--trusted-proxy 192.0.2.1 --trusted-proxy 2001:db8::/32"
   match read(words) {
     Ok(Serve(serving)) -> {
       Test.assertEqual("0.0.0.0:9000", "${serving.endpoint}")
@@ -28,10 +30,19 @@ everyOptionIsHeard[Test]() {
         (True, OnlyListed(Set.fromArray(listed))),
         (serving.isBehindProxy, serving.registration)
       )
+      proxies = ["192.0.2.1", "2001:db8::/32"].filterMap(Textual.parse)
+      Test.assertEqual(proxies, serving.trustedProxies)
       Test.assertEqual(Some("/page"), serving.page)
     },
     else -> Test.assert(False)
   }
+}
+
+aTrustedProxyIsAnAddressBehindAnotherOne[Test]() {
+  Test.assert(isMisused("serve --database /a.db --open-registration --trusted-proxy 192.0.2.1"))
+  Test.assert(
+    isMisused("serve --database /a.db --open-registration --behind-proxy --trusted-proxy home")
+  )
 }
 
 whoMayRegisterHasToBeSaidInOneWay[Test]() {

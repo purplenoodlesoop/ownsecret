@@ -315,6 +315,7 @@ in
       services.ownsecret = {
         enable = true;
         registration.mode = "open";
+        trustedProxies = [ "192.0.2.0/24" ];
       };
 
       services.nginx = {

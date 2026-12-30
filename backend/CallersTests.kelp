@@ -28,6 +28,19 @@ oneCallerIsCountedAndNobodyElse[Test, Go, Async]() {
   Test.assertEqual(Some(ResourceExhausted), checking(posing, "ann@example.org"))
 }
 
+/// Those who come through a tunnel are told apart, though its address is added to all of them.
+aCallerBehindTwoProxiesIsCountedAlone[Test, Go, Async]() {
+  trusted = ["10.0.0.7"].filterMap(Textual.parse)
+  settings = Settings(...TestServer.settings(OpenToAll), trustedProxies = trusted)
+  with server = TestServer.runningWith(settings, None)
+  outside = (String names) -> server.nobody().callingFrom("${names}, 10.0.0.7")
+  Array.range(0, Pace.fromOneCaller.inAMinute).forEach((number) -> {
+    _ = checking(outside("203.0.113.${number}, 198.51.100.7"), someone(number))
+  })
+  Test.assertEqual(Some(ResourceExhausted), checking(outside("198.51.100.7"), "ann@example.org"))
+  Test.assertEqual(None, checking(outside("198.51.100.8"), "ann@example.org"))
+}
+
 /// With nothing in front of the server, a caller cannot name itself.
 aCallerOnItsOwnIsCountedByItsConnection[Test, Go, Async]() {
   settings = Settings(...TestServer.settings(OpenToAll), isBehindProxy = False)

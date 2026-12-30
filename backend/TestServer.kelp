@@ -87,7 +87,13 @@ a runningWith[Go, Async, r](
 
 Settings settings[Go](Registration registration) {
   with Random.run()
-  Settings(serverName = Random.bytes(32), registration, isBehindProxy = True, heartbeat)
+  Settings(
+    serverName = Random.bytes(32),
+    registration,
+    isBehindProxy = True,
+    trustedProxies = [],
+    heartbeat
+  )
 }
 
 a _served[Go, Trying, r](Settings settings, Option<String> page, a fn[Trying, r](Server) action) {

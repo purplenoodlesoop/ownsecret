@@ -69,6 +69,8 @@ security.acme.defaults.email = "someone@example.org";
 
 The module tells the server that something stands in front of it. If you start the server by hand behind a proxy, add `--behind-proxy`, so that it counts calls for each caller and not for the proxy.
 
+Some calls may reach that proxy through another one of your own, such as the end of a tunnel. Everybody who comes that way counts as one caller, until you name the tunnel in `services.ownsecret.trustedProxies`, or with `--trusted-proxy` by hand, as an address or a network. The proxy in front also has to keep the `X-Forwarded-For` it gets from there: with Traefik that is `entryPoints.<name>.forwardedHeaders.trustedIPs`, and with nginx `$proxy_add_x_forwarded_for` in place of `$remote_addr`. Name nothing but proxies, since a caller at such an address could pass for anybody.
+
 `https://vault.example.org` is then what you type into the app.
 
 ## One name, at home and away
