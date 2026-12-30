@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:ownsecret/entries/store/entry_place.dart";
@@ -9,7 +11,7 @@ abstract interface class EntryCache {
   Future<pb.ListEntriesResponse?> read();
 
   Future<void> keep({
-    required IList<pb.Entry> entries,
+    required FutureOr<IList<pb.Entry>> entries,
     required IList<pb.Invitation> invitations,
   });
 
@@ -31,7 +33,7 @@ final class KeptEntryCache implements EntryCache {
 
   @override
   Future<void> keep({
-    required IList<pb.Entry> entries,
+    required FutureOr<IList<pb.Entry>> entries,
     required IList<pb.Invitation> invitations,
   }) => _database.keep(entries: entries, invitations: invitations);
 

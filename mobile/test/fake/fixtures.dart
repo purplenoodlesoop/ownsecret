@@ -22,6 +22,7 @@ extension Fixture on VaultEntry {
     sealedContent: Bytes.of(const [1]),
     sealedEntryKey: Bytes.of(const [2]),
     entryKey: EntryKey(Bytes.of(const [3])),
+    keyCount: KeyMaterial.firstCount,
     listedAtMillis: listedAtMillis,
     updatedAtMillis: listedAtMillis,
     shared: shared,

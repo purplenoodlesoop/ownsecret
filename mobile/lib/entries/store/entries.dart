@@ -7,6 +7,7 @@ import "package:ownsecret/client/store/connection.dart";
 import "package:ownsecret/entries/model/entry.dart";
 import "package:ownsecret/entries/model/holding.dart";
 import "package:ownsecret/entries/model/opening.dart";
+import "package:ownsecret/entries/model/sealing.dart";
 import "package:ownsecret/entries/model/vault.dart";
 import "package:ownsecret/entries/store/entry_cache.dart";
 import "package:ownsecret/entries/store/holders.dart";
@@ -51,8 +52,13 @@ final entries = Store<Entries>.accum((ctx) {
       return;
     }
     final before = ctx.current;
+    final asked = ctx.read(session).held;
     try {
       final listed = await talking.list();
+      if (ctx.read(session).held != asked) {
+        entriesReread(ctx);
+        return;
+      }
       reachObserved(ctx, const Reach.reachable());
       await ctx.materialArrived(Bytes.of(listed.sealedKeyMaterial));
       if (ctx._isBehind(listed.entries)) {
@@ -193,6 +199,7 @@ final entries = Store<Entries>.accum((ctx) {
     for (final one in ctx.current.shut) {
       entryListed(ctx, one);
     }
+    await ctx._cached(ctx.current);
   });
 
   if (ctx.read(session) is SessionSignedIn) {
@@ -241,15 +248,27 @@ extension on StoreAcc<Entries> {
 
   Future<void> _cached(Entries kept) async => kept is EntriesRead
       ? await read(entryCache).keep(
-          entries: [
-            ...kept.held.map((entry) => entry.sealed),
-            ...kept.shut,
-          ].toIList(),
+          entries: _sealedNow(kept),
           invitations: kept.waiting
               .map((invitation) => invitation.sealed)
               .toIList(),
         )
       : null;
+
+  Future<IList<pb.Entry>> _sealedNow(Entries kept) async {
+    final material = read(session).held;
+    final keys = read(cipher);
+    return [
+      ...await Future.wait(
+        kept.held.map(
+          (entry) async => material == null
+              ? entry.sealed
+              : await keys.sealedUnder(material, entry),
+        ),
+      ),
+      ...kept.shut,
+    ].toIList();
+  }
 
   Future<Entries> _opened(
     IList<pb.Entry> sealed,

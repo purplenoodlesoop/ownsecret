@@ -42,6 +42,7 @@ extension EntryOpening on Cipher {
             sealedContent: Bytes.of(sealed.sealedContent),
             sealedEntryKey: sealedEntryKey,
             entryKey: entryKey,
+            keyCount: material.count,
             listedAtMillis: sealed.listedAtMillis.toInt(),
             updatedAtMillis: sealed.updatedAtMillis.toInt(),
             shared: sealed.shared,

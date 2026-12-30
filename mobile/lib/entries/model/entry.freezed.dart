@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$VaultEntry {
 
- String get entryId; EntryContent get content; Bytes get sealedContent; Bytes get sealedEntryKey; EntryKey get entryKey; int get listedAtMillis; int get updatedAtMillis; bool get shared; int get version; String get ownerAccountId;
+ String get entryId; EntryContent get content; Bytes get sealedContent; Bytes get sealedEntryKey; EntryKey get entryKey; int get keyCount; int get listedAtMillis; int get updatedAtMillis; bool get shared; int get version; String get ownerAccountId;
 /// Create a copy of VaultEntry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $VaultEntryCopyWith<VaultEntry> get copyWith => _$VaultEntryCopyWithImpl<VaultEn
 @override
 bool operator ==(Object other) {
   final _this = this as VaultEntry;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VaultEntry&&(identical(other.entryId, _this.entryId) || other.entryId == _this.entryId)&&(identical(other.content, _this.content) || other.content == _this.content)&&(identical(other.sealedContent, _this.sealedContent) || other.sealedContent == _this.sealedContent)&&(identical(other.sealedEntryKey, _this.sealedEntryKey) || other.sealedEntryKey == _this.sealedEntryKey)&&(identical(other.entryKey, _this.entryKey) || other.entryKey == _this.entryKey)&&(identical(other.listedAtMillis, _this.listedAtMillis) || other.listedAtMillis == _this.listedAtMillis)&&(identical(other.updatedAtMillis, _this.updatedAtMillis) || other.updatedAtMillis == _this.updatedAtMillis)&&(identical(other.shared, _this.shared) || other.shared == _this.shared)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.ownerAccountId, _this.ownerAccountId) || other.ownerAccountId == _this.ownerAccountId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VaultEntry&&(identical(other.entryId, _this.entryId) || other.entryId == _this.entryId)&&(identical(other.content, _this.content) || other.content == _this.content)&&(identical(other.sealedContent, _this.sealedContent) || other.sealedContent == _this.sealedContent)&&(identical(other.sealedEntryKey, _this.sealedEntryKey) || other.sealedEntryKey == _this.sealedEntryKey)&&(identical(other.entryKey, _this.entryKey) || other.entryKey == _this.entryKey)&&(identical(other.keyCount, _this.keyCount) || other.keyCount == _this.keyCount)&&(identical(other.listedAtMillis, _this.listedAtMillis) || other.listedAtMillis == _this.listedAtMillis)&&(identical(other.updatedAtMillis, _this.updatedAtMillis) || other.updatedAtMillis == _this.updatedAtMillis)&&(identical(other.shared, _this.shared) || other.shared == _this.shared)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.ownerAccountId, _this.ownerAccountId) || other.ownerAccountId == _this.ownerAccountId));
 }
 
 
 @override
 int get hashCode {
   final _this = this as VaultEntry;
-  return Object.hash(runtimeType,_this.entryId,_this.content,_this.sealedContent,_this.sealedEntryKey,_this.entryKey,_this.listedAtMillis,_this.updatedAtMillis,_this.shared,_this.version,_this.ownerAccountId);
+  return Object.hash(runtimeType,_this.entryId,_this.content,_this.sealedContent,_this.sealedEntryKey,_this.entryKey,_this.keyCount,_this.listedAtMillis,_this.updatedAtMillis,_this.shared,_this.version,_this.ownerAccountId);
 }
 
 @override
 String toString() {
   final _this = this as VaultEntry;
-  return 'VaultEntry(entryId: ${_this.entryId}, content: ${_this.content}, sealedContent: ${_this.sealedContent}, sealedEntryKey: ${_this.sealedEntryKey}, entryKey: ${_this.entryKey}, listedAtMillis: ${_this.listedAtMillis}, updatedAtMillis: ${_this.updatedAtMillis}, shared: ${_this.shared}, version: ${_this.version}, ownerAccountId: ${_this.ownerAccountId})';
+  return 'VaultEntry(entryId: ${_this.entryId}, content: ${_this.content}, sealedContent: ${_this.sealedContent}, sealedEntryKey: ${_this.sealedEntryKey}, entryKey: ${_this.entryKey}, keyCount: ${_this.keyCount}, listedAtMillis: ${_this.listedAtMillis}, updatedAtMillis: ${_this.updatedAtMillis}, shared: ${_this.shared}, version: ${_this.version}, ownerAccountId: ${_this.ownerAccountId})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $VaultEntryCopyWith<$Res>  {
   factory $VaultEntryCopyWith(VaultEntry value, $Res Function(VaultEntry) _then) = _$VaultEntryCopyWithImpl;
 @useResult
 $Res call({
- String entryId, EntryContent content, Bytes sealedContent, Bytes sealedEntryKey, EntryKey entryKey, int listedAtMillis, int updatedAtMillis, bool shared, int version, String ownerAccountId
+ String entryId, EntryContent content, Bytes sealedContent, Bytes sealedEntryKey, EntryKey entryKey, int keyCount, int listedAtMillis, int updatedAtMillis, bool shared, int version, String ownerAccountId
 });
 
 
@@ -68,14 +68,15 @@ class _$VaultEntryCopyWithImpl<$Res>
 
 /// Create a copy of VaultEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? entryId = null,Object? content = null,Object? sealedContent = null,Object? sealedEntryKey = null,Object? entryKey = null,Object? listedAtMillis = null,Object? updatedAtMillis = null,Object? shared = null,Object? version = null,Object? ownerAccountId = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? entryId = null,Object? content = null,Object? sealedContent = null,Object? sealedEntryKey = null,Object? entryKey = null,Object? keyCount = null,Object? listedAtMillis = null,Object? updatedAtMillis = null,Object? shared = null,Object? version = null,Object? ownerAccountId = null,}) {
   return _then(VaultEntry(
 entryId: null == entryId ? _self.entryId : entryId // ignore: cast_nullable_to_non_nullable
 as String,content: null == content ? _self.content : content // ignore: cast_nullable_to_non_nullable
 as EntryContent,sealedContent: null == sealedContent ? _self.sealedContent : sealedContent // ignore: cast_nullable_to_non_nullable
 as Bytes,sealedEntryKey: null == sealedEntryKey ? _self.sealedEntryKey : sealedEntryKey // ignore: cast_nullable_to_non_nullable
 as Bytes,entryKey: null == entryKey ? _self.entryKey : entryKey // ignore: cast_nullable_to_non_nullable
-as EntryKey,listedAtMillis: null == listedAtMillis ? _self.listedAtMillis : listedAtMillis // ignore: cast_nullable_to_non_nullable
+as EntryKey,keyCount: null == keyCount ? _self.keyCount : keyCount // ignore: cast_nullable_to_non_nullable
+as int,listedAtMillis: null == listedAtMillis ? _self.listedAtMillis : listedAtMillis // ignore: cast_nullable_to_non_nullable
 as int,updatedAtMillis: null == updatedAtMillis ? _self.updatedAtMillis : updatedAtMillis // ignore: cast_nullable_to_non_nullable
 as int,shared: null == shared ? _self.shared : shared // ignore: cast_nullable_to_non_nullable
 as bool,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
@@ -183,10 +184,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String entryId,  EntryContent content,  Bytes sealedContent,  Bytes sealedEntryKey,  EntryKey entryKey,  int listedAtMillis,  int updatedAtMillis,  bool shared,  int version,  String ownerAccountId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String entryId,  EntryContent content,  Bytes sealedContent,  Bytes sealedEntryKey,  EntryKey entryKey,  int keyCount,  int listedAtMillis,  int updatedAtMillis,  bool shared,  int version,  String ownerAccountId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VaultEntry() when $default != null:
-return $default(_that.entryId,_that.content,_that.sealedContent,_that.sealedEntryKey,_that.entryKey,_that.listedAtMillis,_that.updatedAtMillis,_that.shared,_that.version,_that.ownerAccountId);case _:
+return $default(_that.entryId,_that.content,_that.sealedContent,_that.sealedEntryKey,_that.entryKey,_that.keyCount,_that.listedAtMillis,_that.updatedAtMillis,_that.shared,_that.version,_that.ownerAccountId);case _:
   return orElse();
 
 }
@@ -204,10 +205,10 @@ return $default(_that.entryId,_that.content,_that.sealedContent,_that.sealedEntr
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String entryId,  EntryContent content,  Bytes sealedContent,  Bytes sealedEntryKey,  EntryKey entryKey,  int listedAtMillis,  int updatedAtMillis,  bool shared,  int version,  String ownerAccountId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String entryId,  EntryContent content,  Bytes sealedContent,  Bytes sealedEntryKey,  EntryKey entryKey,  int keyCount,  int listedAtMillis,  int updatedAtMillis,  bool shared,  int version,  String ownerAccountId)  $default,) {final _that = this;
 switch (_that) {
 case _VaultEntry():
-return $default(_that.entryId,_that.content,_that.sealedContent,_that.sealedEntryKey,_that.entryKey,_that.listedAtMillis,_that.updatedAtMillis,_that.shared,_that.version,_that.ownerAccountId);case _:
+return $default(_that.entryId,_that.content,_that.sealedContent,_that.sealedEntryKey,_that.entryKey,_that.keyCount,_that.listedAtMillis,_that.updatedAtMillis,_that.shared,_that.version,_that.ownerAccountId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -224,10 +225,10 @@ return $default(_that.entryId,_that.content,_that.sealedContent,_that.sealedEntr
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String entryId,  EntryContent content,  Bytes sealedContent,  Bytes sealedEntryKey,  EntryKey entryKey,  int listedAtMillis,  int updatedAtMillis,  bool shared,  int version,  String ownerAccountId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String entryId,  EntryContent content,  Bytes sealedContent,  Bytes sealedEntryKey,  EntryKey entryKey,  int keyCount,  int listedAtMillis,  int updatedAtMillis,  bool shared,  int version,  String ownerAccountId)?  $default,) {final _that = this;
 switch (_that) {
 case _VaultEntry() when $default != null:
-return $default(_that.entryId,_that.content,_that.sealedContent,_that.sealedEntryKey,_that.entryKey,_that.listedAtMillis,_that.updatedAtMillis,_that.shared,_that.version,_that.ownerAccountId);case _:
+return $default(_that.entryId,_that.content,_that.sealedContent,_that.sealedEntryKey,_that.entryKey,_that.keyCount,_that.listedAtMillis,_that.updatedAtMillis,_that.shared,_that.version,_that.ownerAccountId);case _:
   return null;
 
 }
@@ -239,7 +240,7 @@ return $default(_that.entryId,_that.content,_that.sealedContent,_that.sealedEntr
 
 
 class _VaultEntry extends VaultEntry {
-  const _VaultEntry({required this.entryId, required this.content, required this.sealedContent, required this.sealedEntryKey, required this.entryKey, required this.listedAtMillis, required this.updatedAtMillis, required this.shared, required this.version, required this.ownerAccountId}): super._();
+  const _VaultEntry({required this.entryId, required this.content, required this.sealedContent, required this.sealedEntryKey, required this.entryKey, required this.keyCount, required this.listedAtMillis, required this.updatedAtMillis, required this.shared, required this.version, required this.ownerAccountId}): super._();
   
 
 @override final  String entryId;
@@ -247,6 +248,7 @@ class _VaultEntry extends VaultEntry {
 @override final  Bytes sealedContent;
 @override final  Bytes sealedEntryKey;
 @override final  EntryKey entryKey;
+@override final  int keyCount;
 @override final  int listedAtMillis;
 @override final  int updatedAtMillis;
 @override final  bool shared;
@@ -263,18 +265,18 @@ _$VaultEntryCopyWith<_VaultEntry> get copyWith => __$VaultEntryCopyWithImpl<_Vau
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VaultEntry&&(identical(other.entryId, entryId) || other.entryId == entryId)&&(identical(other.content, content) || other.content == content)&&(identical(other.sealedContent, sealedContent) || other.sealedContent == sealedContent)&&(identical(other.sealedEntryKey, sealedEntryKey) || other.sealedEntryKey == sealedEntryKey)&&(identical(other.entryKey, entryKey) || other.entryKey == entryKey)&&(identical(other.listedAtMillis, listedAtMillis) || other.listedAtMillis == listedAtMillis)&&(identical(other.updatedAtMillis, updatedAtMillis) || other.updatedAtMillis == updatedAtMillis)&&(identical(other.shared, shared) || other.shared == shared)&&(identical(other.version, version) || other.version == version)&&(identical(other.ownerAccountId, ownerAccountId) || other.ownerAccountId == ownerAccountId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VaultEntry&&(identical(other.entryId, entryId) || other.entryId == entryId)&&(identical(other.content, content) || other.content == content)&&(identical(other.sealedContent, sealedContent) || other.sealedContent == sealedContent)&&(identical(other.sealedEntryKey, sealedEntryKey) || other.sealedEntryKey == sealedEntryKey)&&(identical(other.entryKey, entryKey) || other.entryKey == entryKey)&&(identical(other.keyCount, keyCount) || other.keyCount == keyCount)&&(identical(other.listedAtMillis, listedAtMillis) || other.listedAtMillis == listedAtMillis)&&(identical(other.updatedAtMillis, updatedAtMillis) || other.updatedAtMillis == updatedAtMillis)&&(identical(other.shared, shared) || other.shared == shared)&&(identical(other.version, version) || other.version == version)&&(identical(other.ownerAccountId, ownerAccountId) || other.ownerAccountId == ownerAccountId));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,entryId,content,sealedContent,sealedEntryKey,entryKey,listedAtMillis,updatedAtMillis,shared,version,ownerAccountId);
+    return Object.hash(runtimeType,entryId,content,sealedContent,sealedEntryKey,entryKey,keyCount,listedAtMillis,updatedAtMillis,shared,version,ownerAccountId);
 }
 
 @override
 String toString() {
-    return 'VaultEntry(entryId: $entryId, content: $content, sealedContent: $sealedContent, sealedEntryKey: $sealedEntryKey, entryKey: $entryKey, listedAtMillis: $listedAtMillis, updatedAtMillis: $updatedAtMillis, shared: $shared, version: $version, ownerAccountId: $ownerAccountId)';
+    return 'VaultEntry(entryId: $entryId, content: $content, sealedContent: $sealedContent, sealedEntryKey: $sealedEntryKey, entryKey: $entryKey, keyCount: $keyCount, listedAtMillis: $listedAtMillis, updatedAtMillis: $updatedAtMillis, shared: $shared, version: $version, ownerAccountId: $ownerAccountId)';
 }
 
 
@@ -285,7 +287,7 @@ abstract mixin class _$VaultEntryCopyWith<$Res> implements $VaultEntryCopyWith<$
   factory _$VaultEntryCopyWith(_VaultEntry value, $Res Function(_VaultEntry) _then) = __$VaultEntryCopyWithImpl;
 @override @useResult
 $Res call({
- String entryId, EntryContent content, Bytes sealedContent, Bytes sealedEntryKey, EntryKey entryKey, int listedAtMillis, int updatedAtMillis, bool shared, int version, String ownerAccountId
+ String entryId, EntryContent content, Bytes sealedContent, Bytes sealedEntryKey, EntryKey entryKey, int keyCount, int listedAtMillis, int updatedAtMillis, bool shared, int version, String ownerAccountId
 });
 
 
@@ -302,14 +304,15 @@ class __$VaultEntryCopyWithImpl<$Res>
 
 /// Create a copy of VaultEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? entryId = null,Object? content = null,Object? sealedContent = null,Object? sealedEntryKey = null,Object? entryKey = null,Object? listedAtMillis = null,Object? updatedAtMillis = null,Object? shared = null,Object? version = null,Object? ownerAccountId = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? entryId = null,Object? content = null,Object? sealedContent = null,Object? sealedEntryKey = null,Object? entryKey = null,Object? keyCount = null,Object? listedAtMillis = null,Object? updatedAtMillis = null,Object? shared = null,Object? version = null,Object? ownerAccountId = null,}) {
   return _then(_VaultEntry(
 entryId: null == entryId ? _self.entryId : entryId // ignore: cast_nullable_to_non_nullable
 as String,content: null == content ? _self.content : content // ignore: cast_nullable_to_non_nullable
 as EntryContent,sealedContent: null == sealedContent ? _self.sealedContent : sealedContent // ignore: cast_nullable_to_non_nullable
 as Bytes,sealedEntryKey: null == sealedEntryKey ? _self.sealedEntryKey : sealedEntryKey // ignore: cast_nullable_to_non_nullable
 as Bytes,entryKey: null == entryKey ? _self.entryKey : entryKey // ignore: cast_nullable_to_non_nullable
-as EntryKey,listedAtMillis: null == listedAtMillis ? _self.listedAtMillis : listedAtMillis // ignore: cast_nullable_to_non_nullable
+as EntryKey,keyCount: null == keyCount ? _self.keyCount : keyCount // ignore: cast_nullable_to_non_nullable
+as int,listedAtMillis: null == listedAtMillis ? _self.listedAtMillis : listedAtMillis // ignore: cast_nullable_to_non_nullable
 as int,updatedAtMillis: null == updatedAtMillis ? _self.updatedAtMillis : updatedAtMillis // ignore: cast_nullable_to_non_nullable
 as int,shared: null == shared ? _self.shared : shared // ignore: cast_nullable_to_non_nullable
 as bool,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
