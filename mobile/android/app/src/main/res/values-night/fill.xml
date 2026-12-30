@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fill_card">#1A1720</color>
+    <color name="fill_hush">#26212F</color>
+    <color name="fill_ink">#F6F2FB</color>
+    <color name="fill_soft">#A29AB0</color>
+    <color name="fill_wrong">#FFB4B8</color>
+
+    <style name="FillDialog" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar" />
+</resources>

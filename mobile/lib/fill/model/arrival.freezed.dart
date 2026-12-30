@@ -792,8 +792,8 @@ return $default(_that.app,_that.name,_that.entryId);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _Pick implements Pick {
-  const _Pick({required this.app, required this.name, required this.entryId});
+class _Pick extends Pick {
+  const _Pick({required this.app, required this.name, required this.entryId}): super._();
   factory _Pick.fromJson(Map<String, dynamic> json) => _$PickFromJson(json);
 
 @override final  String app;

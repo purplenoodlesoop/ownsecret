@@ -88,7 +88,7 @@ class _Picks extends StatelessWidget {
         : Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SectionName("Apps you picked an entry for"),
+              const SectionName("Apps and sites you picked an entry for"),
               for (final pick in picks) _PickRow(pick: pick),
             ],
           );
@@ -102,7 +102,7 @@ class _PickRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => WideCard(
-    icon: Icons.apps_rounded,
+    icon: pick.site == null ? Icons.apps_rounded : Icons.language_rounded,
     name: pick.name,
     under:
         context

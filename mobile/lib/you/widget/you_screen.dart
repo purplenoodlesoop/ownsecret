@@ -8,9 +8,11 @@ import "package:ownsecret/app/router.dart";
 import "package:ownsecret/app/widget/card_page.dart";
 import "package:ownsecret/app/widget/dock.dart";
 import "package:ownsecret/app/widget/pieces.dart";
+import "package:ownsecret/entries/model/entry.dart";
 import "package:ownsecret/entries/widget/notices.dart";
 import "package:ownsecret/fill/model/filler.dart";
 import "package:ownsecret/fill/store/filling.dart";
+import "package:ownsecret/fill/store/placeless.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/transfer/widget/transfer_card.dart";
@@ -54,17 +56,43 @@ class _Filling extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => context.state(filler).offered
-      ? WideCard(
-          icon: Icons.password_rounded,
-          name: "Fill in passwords",
-          under: switch (context.state(filling).state) {
-            FillerState.on || FillerState.empty => "On, for apps and websites",
-            FillerState.off => "Off",
-            FillerState.unavailable => "Not on this device",
-          },
-          onTap: () => unawaited(context.router.push(const FillingRoute())),
-        )
-      : const SizedBox.shrink();
+      ? const _FillingCard()
+      : const _WebsitesCard();
+}
+
+class _FillingCard extends StatelessWidget {
+  const _FillingCard();
+
+  @override
+  Widget build(BuildContext context) => WideCard(
+    icon: Icons.password_rounded,
+    name: "Fill in passwords",
+    under: switch (context.state(filling).state) {
+      FillerState.on || FillerState.empty => "On, for apps and websites",
+      FillerState.off => "Off",
+      FillerState.unavailable => "Not on this device",
+    },
+    onTap: () => unawaited(context.router.push(const FillingRoute())),
+  );
+}
+
+class _WebsitesCard extends StatelessWidget {
+  const _WebsitesCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final placeless = context.state(placelessEntries).length;
+    return placeless == 0
+        ? const SizedBox.shrink()
+        : WideCard(
+            icon: Icons.password_rounded,
+            name: "Websites of your passwords",
+            under:
+                "${placeless.counted("entry names", "entries name")} none, so "
+                "no device can fill them in",
+            onTap: () => unawaited(context.router.push(const FillingRoute())),
+          );
+  }
 }
 
 class _Devices extends StatelessWidget {

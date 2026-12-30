@@ -4,29 +4,60 @@
     android:layout_height="wrap_content"
     android:minWidth="320dp"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:paddingTop="24dp"
+    android:paddingBottom="16dp">
     <TextView
         android:id="@+id/fill_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        android:paddingHorizontal="24dp"
         android:paddingBottom="8dp"
-        android:textAppearance="?android:textAppearanceLarge" />
+        android:textColor="@color/fill_ink"
+        android:textSize="22sp"
+        android:textStyle="bold" />
     <TextView
         android:id="@+id/fill_said"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="12dp"
-        android:textAppearance="?android:textAppearanceSmall" />
+        android:lineSpacingMultiplier="1.15"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="16dp"
+        android:textColor="@color/fill_soft"
+        android:textSize="15sp"
+        android:visibility="gone" />
     <EditText
         android:id="@+id/fill_search"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/fill_field"
         android:hint="@string/fill_search"
         android:importantForAutofill="no"
         android:inputType="textNoSuggestions"
+        android:minHeight="48dp"
+        android:paddingHorizontal="16dp"
+        android:textColor="@color/fill_ink"
+        android:textColorHint="@color/fill_soft"
+        android:textSize="16sp"
         android:visibility="gone" />
     <ListView
         android:id="@+id/fill_list"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:divider="@null"
+        android:visibility="gone" />
+    <Button
+        android:id="@+id/fill_leading"
+        style="@style/FillButton"
+        android:background="@drawable/fill_leading"
+        android:textColor="@color/fill_on_seed"
+        android:visibility="gone" />
+    <Button
+        android:id="@+id/fill_quiet"
+        style="@style/FillButton"
+        android:background="@drawable/fill_field"
+        android:textColor="@color/fill_ink"
+        android:visibility="gone" />
 </LinearLayout>

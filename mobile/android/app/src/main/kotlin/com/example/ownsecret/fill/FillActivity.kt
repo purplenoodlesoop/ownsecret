@@ -51,13 +51,30 @@ class FillActivity : Activity() {
         when {
             offered.size == 1 -> fill(asked, offered.single())
             offered.isNotEmpty() -> screen.offer(place, offered) { fill(asked, it) }
-            asked.isSite -> screen.say(getString(R.string.fill_nothing, place.said))
             logins.isEmpty() -> screen.say(getString(R.string.fill_empty))
-            else -> screen.pick(place, logins) { login ->
-                place.app?.let { vault.remember(Pick(it.id, it.name, login.id)) }
-                fill(asked, login)
+            asked.isBrowser && !place.isSite ->
+                screen.say(getString(R.string.fill_nothing, place.said))
+            else -> pick(asked, place.nearestFirst(logins, places.suffixes))
+        }
+    }
+
+    private fun pick(asked: Asked, logins: List<Login>) {
+        val place = asked.place
+        val screen = FillScreen(this)
+        screen.pick(place, logins) { login ->
+            if (place.isSite && login.sites.isNotEmpty()) {
+                screen.doubt(place, login, back = { pick(asked, logins) }) {
+                    remember(asked, login)
+                }
+            } else {
+                remember(asked, login)
             }
         }
+    }
+
+    private fun remember(asked: Asked, login: Login) {
+        asked.place.remembered?.let { vault.remember(Pick(it.id, it.name, login.id)) }
+        fill(asked, login)
     }
 
     private fun fill(asked: Asked, login: Login) {
@@ -98,5 +115,5 @@ class FillActivity : Activity() {
         }
     }
 
-    private class Asked(val place: Place, val isSite: Boolean, val answer: (Login) -> Intent)
+    private class Asked(val place: Place, val isBrowser: Boolean, val answer: (Login) -> Intent)
 }

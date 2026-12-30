@@ -21,7 +21,26 @@ fun main(given: Array<String>) {
         Triple("$kind $address $page", expected, if (offered) "yes" else "no")
     }
 
-    val wrong = (domains + sites).filter { (_, expected, found) -> expected != found }
+    val picks = listOf(
+        Triple("https://example.org", "accounts.example.org", true),
+        Triple("https://example.org", "example.com", false),
+        Triple("https://ann.github.io", "bob.github.io", false),
+        Triple("org.example.app:00ff", "example.org", false),
+    ).map { (pick, page, expected) ->
+        val covered = SitePick.covers(pick, page, suffixes)
+        Triple("pick $pick $page", "$expected", "$covered")
+    }
+    val named = listOf(
+        Triple("www.example.org", "My Example (old)", true),
+        Triple("example.org", "Exam", true),
+        Triple("example.org", "Forum", false),
+        Triple("example.org", "", false),
+        Triple("x.com", "Example", false),
+    ).map { (host, name, expected) ->
+        Triple("name $host $name", "$expected", "${Host.isNamedBy(host, name, suffixes)}")
+    }
+
+    val wrong = (domains + sites + picks + named).filter { (_, expected, found) -> expected != found }
     wrong.forEach { (case, expected, found) -> println("$case: $found, not $expected") }
     println("${domains.size} domains and ${sites.size} pages, ${wrong.size} wrong")
     exitProcess(if (wrong.isEmpty() && domains.isNotEmpty() && sites.isNotEmpty()) 0 else 1)

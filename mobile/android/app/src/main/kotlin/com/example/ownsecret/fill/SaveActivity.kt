@@ -31,9 +31,10 @@ class SaveActivity : Activity() {
         val request = PendingIntentHandler.retrieveProviderCreateCredentialRequest(intent)
             ?: return false
         val given = request.callingRequest as? CreatePasswordRequest ?: return false
-        val place = Places(this).of(request.callingAppInfo) ?: return false
+        val places = Places(this)
+        val place = places.of(request.callingAppInfo) ?: return false
         val vault = Vault(this)
-        val picked = vault.picks.filter { it.app == place.app?.id }.map(Pick::entryId)
+        val picked = vault.picks.filter { place.isPicked(it, places.suffixes) }.map(Pick::entryId)
         vault.save(Arrival(place, given.id, given.password, picked))
         return true
     }

@@ -24,7 +24,7 @@ class Places(private val context: Context) {
     fun of(packageName: String, page: String?): Place? {
         val signers = signers(packageName) ?: return null
         if (signers.size == 1 && signers.single() in browserSigners(packageName)) {
-            return page?.let(Host::ofPage)?.let { Place(it, listOf(it), null) }
+            return page?.let(Host::ofPage)?.let(Place::ofSite)
         }
         val name = nameOf(packageName)
         val app = App("$packageName:${signers.sorted().joinToString(",")}", name)
