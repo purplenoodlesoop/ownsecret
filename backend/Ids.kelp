@@ -2,10 +2,10 @@
 /// requests; a device makes up those of entries and links.
 
 import Lib.Hex
-import Lib.Key
 import Lib.Rpc (RpcError)
 import Lib.Sqlite (LikeItsText)
 import Refusals
+import Std.Random (Random)
 
 type AccountId(String)
 
@@ -18,8 +18,8 @@ type EntryId(String)
 type LinkId(String)
 
 /// A new name, which nobody can guess.
-String fresh[Go]() {
-  Hex.encode(Key.random().toBytes().expose()).slice(0, 32)
+String fresh[Random]() {
+  Hex.encode(Random.bytes(16))
 }
 
 /// Refuses a name of a caller's own making that is empty, long or holds a space.

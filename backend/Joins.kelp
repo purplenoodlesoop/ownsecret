@@ -11,6 +11,7 @@ import Ownsecret.V1.Common as Wire (JoinOutcome)
 import Refusals
 import Rows (JoinAnswer, JoinRequest)
 import Std.Bytes (Bytes)
+import Std.Random (Random)
 import Std.Time (Duration)
 import Told (Told)
 
@@ -27,7 +28,7 @@ type Standing =
 
 /// Asks to join the account with this address. Where nobody has it, the server says so only if it is
 /// open to all: otherwise the request waits, and nobody answers it.
-(JoinRequest, Array<Told>) ask[Go, Stored, Fail<RpcError>](
+(JoinRequest, Array<Told>) ask[Random, Stored, Fail<RpcError>](
   Address address,
   Wire.NewDevice device,
   Bytes commitment,
@@ -134,7 +135,7 @@ Array<Told> refuse[Stored, Fail<RpcError>](Session session, JoinId id, Moment no
 }
 
 /// Lets the device in.
-Array<Told> approve[Go, Stored, Fail<RpcError>](
+Array<Told> approve[Random, Stored, Fail<RpcError>](
   Session session,
   JoinId id,
   Bytes sealedKeyMaterial,

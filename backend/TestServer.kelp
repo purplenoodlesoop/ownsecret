@@ -12,7 +12,7 @@ import Lib.Key
 import Lib.MlDsa
 import Lib.Protobuf (Message)
 import Lib.Rpc (Address, Calling, RpcError, Status, Streaming, Unary)
-import Lib.Rpc.Client (Connection, Destination, Options, Security)
+import Lib.Rpc.Client (CallStreams, Calls, Connection, Destination, Options, Security)
 import Lib.Sqlite (Sqlite, SqliteError)
 import Moment (Moment)
 import Ownsecret.V1.Account as Account
@@ -29,6 +29,7 @@ import Std.Bytes (Bytes)
 import Std.Chan (Chan)
 import Std.File (FileError)
 import Std.Log (Log)
+import Std.Random (Random)
 import Std.Task
 import Std.Time (Clock, Duration)
 
@@ -44,7 +45,17 @@ type _Own(Header<String> proof as "ownsecret-device-proof-bin", Header<String> x
 _Own _own = Http.headers()
 
 /// What a test does with a server.
-type Trying = [Calling, Clock, Sqlite, Log, State<Moment>, Fail<SqliteError>]
+type Trying = [
+  Calls,
+  CallStreams,
+  Calling,
+  Clock,
+  Random,
+  Sqlite,
+  Log,
+  State<Moment>,
+  Fail<SqliteError>
+]
 
 Moment start = Moment(millis = 1_700_000_000_000)
 
@@ -75,15 +86,11 @@ a runningWith[Go, Async, r](
 }
 
 Settings settings[Go](Registration registration) {
-  Settings(
-    serverName = Key.random().toBytes().expose(),
-    registration,
-    isBehindProxy = True,
-    heartbeat
-  )
+  with Random.run()
+  Settings(serverName = Random.bytes(32), registration, isBehindProxy = True, heartbeat)
 }
 
-a _served[Trying, r](Settings settings, Option<String> page, a fn[Trying, r](Server) action) {
+a _served[Go, Trying, r](Settings settings, Option<String> page, a fn[Trying, r](Server) action) {
   Serving.serve(_here(), settings, page, (address) -> {
     with connection = Client.Target(to = At(address), security = Plaintext).connect()
     action(Server(address, connection, name = settings.serverName))
@@ -91,7 +98,21 @@ a _served[Trying, r](Settings settings, Option<String> page, a fn[Trying, r](Ser
 }
 
 // Whatever is refused and not expected ends the test.
-a _inTheWorld[r](a fn[Clock, Log, State<Moment>, Fail<RpcError>, Fail<SqliteError>, r]() action) {
+a _inTheWorld[Go, Async, r](
+  a fn[
+    Calls,
+    CallStreams,
+    Clock,
+    Random,
+    Log,
+    State<Moment>,
+    Fail<RpcError>,
+    Fail<SqliteError>,
+    r
+  ]() action
+) {
+  with Client.run()
+  with Random.run()
   (result, _) = runState(start, () -> match action() {
     Clock.now() -> {
       Moment now = State.get()
@@ -155,7 +176,7 @@ a callWith[Trying, Message<q>, Message<a>](Who who, String proof, Unary<q, a> me
   who.server.connection.call(method, request, options)
 }
 
-Options options[Go, Clock](Who who, String path, Bytes message) {
+Options options[Clock, Random](Who who, String path, Bytes message) {
   usual = Options(...Client.usual, message = 64 * 1024 * 1024)
   signed = match who.key {
     Some(key) -> {
@@ -167,8 +188,8 @@ Options options[Go, Clock](Who who, String path, Bytes message) {
   who.from.fold(signed, (options, from) -> Http.with(options, _own.xForwardedFor, from))
 }
 
-Bytes nonce[Go]() {
-  Key.random().toBytes().expose().slice(0, 16)
+Bytes nonce[Random]() {
+  Random.bytes(16)
 }
 
 /// What a device sends to prove a call.
@@ -283,7 +304,7 @@ Bytes sealed(String words) {
 /// An account with its first device, which has the address for its name.
 type SignedUp(AccountId account, DeviceId device, Who who)
 
-SignedUp signUp[Trying](Server server, String email) {
+SignedUp signUp[Trying, Go](Server server, String email) {
   server.signUpWith(email, signUpRequest(email))
 }
 
