@@ -1,0 +1,27 @@
+import Proxies
+
+theCallerIsTheLastWhoIsNoProxyOfOnesOwn[Test]() {
+  tunnel = ["10.0.0.7"]
+  both = ["10.0.0.0/24", "2001:db8::7"]
+  // What the caller wrote itself stands first, also when it names a proxy.
+  Test.assertEqual(Some("198.51.100.7"), caller("203.0.113.5, 198.51.100.7", []))
+  Test.assertEqual(Some("198.51.100.7"), caller("203.0.113.5, 198.51.100.7, 10.0.0.7", tunnel))
+  Test.assertEqual(Some("198.51.100.7"), caller("10.0.0.7, 198.51.100.7, 10.0.0.7", tunnel))
+  Test.assertEqual(Some("198.51.100.7"), caller("a, 198.51.100.7, 2001:db8::7, 10.0.0.9", both))
+  Test.assertEqual(Some("2001:db8::1"), caller("203.0.113.5,2001:db8::1 , 2001:db8::7", both))
+}
+
+/// It is the caller then, and nothing before it is looked for in its place.
+whatIsNoAddressIsNoProxy[Test]() {
+  Test.assertEqual(Some("unknown"), caller("198.51.100.7, unknown, 10.0.0.7", ["10.0.0.7"]))
+  Test.assertEqual(Some("10.0.0.7:80"), caller("198.51.100.7, 10.0.0.7:80", ["10.0.0.7"]))
+}
+
+whereAllAreProxiesTheLastOneCalls[Test]() {
+  Test.assertEqual(Some("10.0.0.8"), caller("10.0.0.7, 10.0.0.8", ["10.0.0.0/24"]))
+  Test.assertEqual(None, caller(" , ", ["10.0.0.0/24"]))
+}
+
+Option<String> caller(String forwardedFor, Array<String> trusted) {
+  Proxies.callerOf(forwardedFor, trusted.filterMap(Textual.parse))
+}

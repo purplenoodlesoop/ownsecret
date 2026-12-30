@@ -3,6 +3,7 @@
 import Address (Address)
 import Lib.Flags (Argument, Command, Detail, Misuse)
 import Lib.Ip (Endpoint, Ip)
+import Proxies (Proxy)
 import Registration (Registration)
 import Std.Set
 
@@ -11,6 +12,7 @@ type Request = Serve(Serving) | List(Database) | Remove(Database from, Address a
 type Serving(
   Endpoint endpoint,
   Bool isBehindProxy,
+  Array<Proxy> trustedProxies,
   Database database,
   Registration registration,
   Option<String> page
@@ -23,6 +25,7 @@ type _Serve(
   Ip host,
   UInt16 port,
   Bool behindProxy,
+  Array<Proxy> trustedProxy,
   String database,
   Bool existingDatabase,
   Bool openRegistration,
@@ -61,6 +64,14 @@ Command<Request> _serve = Flags.commandWith(
         "calls for. What a caller may repeat, and how many calls it may have going at once, are " ++
         "then counted for that caller. Without this the server counts the peer it sees, since a " ++
         "caller that reaches it directly would name itself whatever it liked"
+    ),
+    trustedProxy = Flags.of(
+      "ADDRESS",
+      "Another proxy of one's own, an address or a network like 192.0.2.0/24, from which the one " ++
+        "in front may have a call: the end of a tunnel, for example. Given once for each. The " ++
+        "caller is then the last name in x-forwarded-for that is none of them. Nothing but " ++
+        "proxies, since a caller at such an address could name itself; and the one in front has " ++
+        "to keep the header that it gets from them"
     ),
     database = _database,
     existingDatabase = Flags.about(
@@ -109,9 +120,13 @@ Request _serving[Fail<Misuse>](_Serve serve) {
   if serve.openRegistration != serve.allowAddress.isEmpty() {
     fail(Misuse(reason = "say who may sign up: either --open-registration or --allow-address"))
   }
+  if !serve.behindProxy && !serve.trustedProxy.isEmpty() {
+    fail(Misuse(reason = "--trusted-proxy means nothing without --behind-proxy"))
+  }
   Serve(Serving(
     endpoint = Endpoint(ip = serve.host, port = serve.port),
     isBehindProxy = serve.behindProxy,
+    trustedProxies = serve.trustedProxy,
     database = Database(path = serve.database, isThere = serve.existingDatabase),
     registration = if serve.openRegistration {
       OpenToAll

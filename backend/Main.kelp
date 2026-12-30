@@ -43,6 +43,7 @@ _serve[Go, Async, Sqlite, Clock, Random, Log](Options.Serving serving) {
     serverName = Random.bytes(32),
     registration = serving.registration,
     isBehindProxy = serving.isBehindProxy,
+    trustedProxies = serving.trustedProxies,
     heartbeat = Time.seconds(20)
   )
   Result<RpcError, ()> ended = try(() ->

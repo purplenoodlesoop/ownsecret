@@ -14,13 +14,13 @@ import Moment (Moment)
 import Nonces (Nonces, Whose)
 import Ownsecret.V1.Common (CallProof, NewDevice)
 import Pace (Counted, Pace)
+import Proxies (Proxy)
 import Refusals
 import Registration (Registration)
 import Signed
 import Std.Bytes (Bytes)
 import Std.Log (Log)
 import Std.Random (Random)
-import Std.String
 import Std.Time (Clock, Duration)
 import Told (Telling, Told)
 
@@ -31,6 +31,8 @@ type Settings(
   Registration registration,
   /// Whether something in front of the server says in `x-forwarded-for` for whom it calls.
   Bool isBehindProxy,
+  /// Proxies of one's own from which the one in front may have a call. They are nobody who calls.
+  Array<Proxy> trustedProxies,
   /// How often a stream speaks that has nothing to say.
   Duration heartbeat
 )
@@ -96,13 +98,12 @@ checkPace[Answering](Caller caller, Array<String> names) {
   if !State.modify((Pace pace) -> pace.permit(now, counted)) { fail(Refusals.tooOften) }
 }
 
-/// Where the call comes from, as far as the server is told. What stands in front of the server adds
-/// its own caller last.
+/// Where the call comes from, as far as the server is told.
 Option<String> address(Caller caller) {
   Caller(settings, call, ...) = caller
   carried = if settings.isBehindProxy {
     Http.valueOf(call, _own.xForwardedFor).flatMap((names) ->
-      names.split(",").map(String.trim).filter((name) -> name != "").last()
+      Proxies.callerOf(names, settings.trustedProxies)
     )
   } else {
     None
