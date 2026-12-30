@@ -75,14 +75,16 @@ in
     };
     # The app's own stores against the real server, which has the database that an earlier one left, and
     # the devices of an earlier app: their account moves, and what comes after works.
+    testParts = 3;
     beforeTests = ''
-      dart format --output=none --set-exit-if-changed hook server_test
       # For mobile/hook/build.dart, which looks for it by this name.
       export PATH="${pkgs.clang}/bin:$PATH"
       # What the app says of itself to each system is tested too.
       cp -r --no-preserve=mode ${../mobile/android} android
       cp -r --no-preserve=mode ${../mobile/ios} ios
       cp -r --no-preserve=mode ${../mobile/macos} macos
+      if [ "$part" = 1 ]; then
+      dart format --output=none --set-exit-if-changed hook server_test
       ${pkgs.sqlite}/bin/sqlite3 "$TMPDIR/earlier.db" < server_test/recorded/earlier-accounts.sql
       ${parts.ownsecret-server}/bin/ownsecret-server serve --port 18443 --database "$TMPDIR/earlier.db" \
         --existing-database --behind-proxy --open-registration &
@@ -93,6 +95,7 @@ in
       # Nothing that was sealed before is left in the file, not even in what it no longer uses.
       ${pkgs.python3}/bin/python3 ${./former-gone.py} \
         server_test/recorded/earlier-accounts.sql "$TMPDIR/earlier.db"
+      fi
     '';
   };
 

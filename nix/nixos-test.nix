@@ -1,6 +1,7 @@
 {
   parts,
   pkgs,
+  lib,
   inputs,
   ...
 }:
@@ -256,7 +257,20 @@ let
 
   watchingProxied = watchingAt "127.0.0.1:8446";
 
-  watch = "timeout 105 ${watching} | grep -c heartbeat || true";
+  # Counts the heartbeats of a stream beside what else is tested, and tells of them once the time is over.
+  counting =
+    name: seconds: watching:
+    pkgs.writeShellScript "ownsecret-count-${name}" ''
+      export PATH=${
+        lib.makeBinPath [
+          pkgs.coreutils
+          pkgs.gnugrep
+        ]
+      }
+      timeout ${toString seconds} ${watching} > /tmp/${name}.out 2>&1
+      grep -c heartbeat /tmp/${name}.out > /tmp/${name}.counted
+      mv /tmp/${name}.counted /tmp/${name}.beats
+    '';
 
   crowding = pkgs.writeShellScript "ownsecret-crowd" ''
     for n in $(${pkgs.coreutils}/bin/seq 1 ${toString atOnce}); do
@@ -352,8 +366,8 @@ in
     taken = machine.succeed("""${call "CheckAddress" checkAddress}""")
     assert "ADDRESS_AVAILABILITY_TAKEN" in taken, taken
 
-    beats = machine.succeed("""${watch}""")
-    assert int(beats) >= 5, beats
+    machine.succeed("systemd-run --unit=ownsecret-watched ${counting "watched" 105 watching}")
+    machine.wait_until_succeeds("grep heartbeat /tmp/watched.out", timeout=60)
 
     machine.succeed("mv /tmp/ownsecret-device.key /tmp/ownsecret-device.key.held")
     stranger = machine.fail("""${watching} 2>&1""")
@@ -379,8 +393,7 @@ in
     assert "<title>OwnSecret</title>" in proxiedPage, proxiedPage
     proxiedWasm = machine.succeed(f"curl -sf --max-time 60 -o /dev/null -w '%{{content_type}}' http://127.0.0.1:8446/{build}/main.dart.wasm")
     assert "application/wasm" in proxiedWasm, proxiedWasm
-    proxied = machine.succeed("""timeout 30 ${watchingProxied} | grep -c heartbeat || true""")
-    assert int(proxied) >= 1, proxied
+    machine.succeed("systemd-run --unit=ownsecret-proxied ${counting "proxied" 30 watchingProxied}")
 
     unary = machine.succeed("ownsecret-ask 127.0.0.1:8446 unary@example.org")
     assert "ADDRESS_AVAILABILITY_AVAILABLE" in unary, unary
@@ -443,6 +456,14 @@ in
     caller.succeed("ownsecret-ask \"$(getent ahostsv4 machine | awk '{ print $1; exit }')\":8445 wide@example.org")
     machine.fail("ownsecret-ask '[::1]:8445' wide@example.org -connect-timeout 5")
     machine.wait_until_succeeds("journalctl -u ownsecret-wide | grep -F server-exposed")
+
+    # Before the account goes, and its streams with it.
+    machine.wait_until_succeeds("test -e /tmp/proxied.beats", timeout=60)
+    proxied = machine.succeed("cat /tmp/proxied.beats")
+    assert int(proxied) >= 1, proxied
+    machine.wait_until_succeeds("test -e /tmp/watched.beats", timeout=180)
+    beats = machine.succeed("cat /tmp/watched.beats")
+    assert int(beats) >= 5, beats
 
     listing = machine.succeed("ownsecret-accounts list")
     assert listing.strip() == "${address}", listing
