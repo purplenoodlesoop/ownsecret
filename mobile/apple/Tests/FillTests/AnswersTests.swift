@@ -18,9 +18,15 @@ final class AnswersTests: XCTestCase {
       sites: [Site(host: "bob.github.io", exact: false)]),
   ]
 
-  private func answers(opening: @escaping @Sendable () throws -> Void = {}) throws -> Answers {
+  private let work = Login(
+    id: "work", name: "Work", username: "ann", password: "halibut",
+    sites: [Site(host: "work.example.org", exact: true)])
+
+  private func answers(
+    among more: [Login] = [], opening: @escaping @Sendable () throws -> Void = {}
+  ) throws -> Answers {
     let suffixes = try Shared.suffixes()
-    let logins = logins
+    let logins = logins + more
     let names = Named.all(in: logins, suffixes: suffixes)
     return Answers(
       suffixes: suffixes, names: { names },
@@ -73,5 +79,32 @@ final class AnswersTests: XCTestCase {
     for secret in ["swordfish", "Mail", "mail.example.org", "nameless"] {
       XCTAssertFalse(written.contains(secret), secret)
     }
+  }
+
+  func testANameIsKeptOnlyWhileAnotherEntryHasTheUserNameOnTheSite() throws {
+    let suffixes = try Shared.suffixes()
+    let elsewhere = Login(
+      id: "elsewhere", name: "Shop", username: "ann", password: "cod",
+      sites: [Site(host: "example.com", exact: false)])
+    let names = { (logins: [Login]) in
+      Named.all(in: logins, suffixes: suffixes).filter { $0.name != nil }.map(\.name)
+    }
+    XCTAssertEqual(names(logins + [work, elsewhere]), ["Mail", "Work"])
+    XCTAssertEqual(names(logins + [elsewhere]), [])
+  }
+
+  func testAnOfferIsNamedOnlyOnAPageWithAnotherOfItsUserName() async throws {
+    let answers = try answers(among: [work])
+    let both = await answers.answer(Asked(page: "https://work.example.org"))
+    XCTAssertEqual(
+      both.offers,
+      [
+        Offer(id: "wide", username: "ann", name: "Mail"),
+        Offer(id: "work", username: "ann", name: "Work"),
+      ])
+    let one = await answers.answer(Asked(page: "https://mail.example.org"))
+    XCTAssertEqual(one.offers, [Offer(id: "wide", username: "ann")])
+    let sent = String(decoding: try JSONEncoder().encode(one), as: UTF8.self)
+    XCTAssertFalse(sent.contains("name\":null") || sent.contains("Mail"), sent)
   }
 }

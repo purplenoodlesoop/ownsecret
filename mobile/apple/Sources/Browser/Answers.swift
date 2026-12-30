@@ -13,6 +13,7 @@ struct Answered: Codable, Equatable {
 struct Offer: Codable, Equatable {
   let id: String
   let username: String
+  var name: String?
 }
 
 struct Filled: Codable, Equatable {
@@ -35,13 +36,16 @@ struct Answers: Sendable {
   }
 
   private func offers(on host: String) -> [Offer] {
-    names().filter { $0.site.covers(host, by: suffixes) }
-      .map { Offer(id: $0.id, username: $0.username) }
-      .reduce(into: []) { offered, offer in
-        if !offered.contains(offer) {
-          offered.append(offer)
-        }
+    let here = names().filter { $0.site.covers(host, by: suffixes) }
+    let entries = Dictionary(grouping: here, by: \.username).mapValues { Set($0.map(\.id)) }
+    return here.map { named in
+      let isShared = entries[named.username, default: []].count > 1
+      return Offer(id: named.id, username: named.username, name: isShared ? named.name : nil)
+    }.reduce(into: []) { offered, offer in
+      if !offered.contains(offer) {
+        offered.append(offer)
       }
+    }
   }
 
   private func login(_ id: String, on host: String) async -> Filled? {
