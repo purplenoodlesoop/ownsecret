@@ -46,8 +46,8 @@ export const Get = () => (
       <div class={s.getWords}>
         <h2 class={s.getTitle}>Take your side with you</h2>
         <p>
-          Newer versions come by themselves on Android, and on a Mac from macOS 26 on. An iPhone app
-          is on its way, and in a browser it’s enough to open your server’s address.
+          Updates arrive on their own on Android, and on a Mac from macOS 26 onwards. An iPhone app
+          is on its way, and in a browser you just open your server’s address.
         </p>
         <p>
           If your passwords are in KeePass now, bring the file. OwnSecret{" "}
@@ -59,7 +59,7 @@ export const Get = () => (
         </p>
       </div>
       <div class={s.getCards}>
-        <Way href={apps.mac} name="Mac" under="Notarized by Apple">
+        <Way href={apps.mac} name="Mac" under="Notarised by Apple">
           <rect x="4" y="5" width="16" height="11" rx="2.5" />
           <path d="M2.5 19.5h19" />
         </Way>

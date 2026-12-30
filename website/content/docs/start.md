@@ -10,7 +10,7 @@ OwnSecret has two parts. One is the app, where your passwords are, and the other
 
 ## Get the app
 
-- [For a Mac](https://github.com/purplenoodlesoop/ownsecret/releases/latest/download/ownsecret-macos.zip), notarized by Apple. Unzip it and move it to your applications.
+- [For a Mac](https://github.com/purplenoodlesoop/ownsecret/releases/latest/download/ownsecret-macos.zip), notarised by Apple. Unzip it and move it to your applications.
 - [For Android](https://github.com/purplenoodlesoop/ownsecret/releases/latest/download/ownsecret.apk), an APK to install by hand. Android asks once whether you allow that.
 - In a browser, open the address of your server. The browser has to offer passkeys, since a passkey is what unlocks your account there. Please read [what that means for your trust](/docs/security#the-web-version-is-the-exception) first.
 

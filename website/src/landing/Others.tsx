@@ -31,7 +31,7 @@ export const Sharing = () => {
           <h2>Share one entry and keep the rest to yourself</h2>
           <p>
             Invite somebody on your server, and the entry shows up among theirs, to read and never
-            to change. For anybody else make a link, which opens this one entry in a browser until
+            to change. For anybody else, make a link that opens this one entry in a browser until
             you take it back.
           </p>
           <p>Taking it back seals the entry afresh. What they’ve already read, they’ve read.</p>
@@ -59,7 +59,7 @@ export const Sharing = () => {
       said={
         <Voice says="It passes the entry on without the key">
           Your server does know that ida@harbour.example has this entry too, and that there’s a link
-          to it. What opens it stands behind the # of the address, and browsers keep that to
+          to it. What opens it sits after the # in the address, and browsers keep that to
           themselves.
         </Voice>
       }
@@ -144,7 +144,7 @@ export const Devices = () => {
       }
       said={
         <Voice says="If it meddled, you would see it">
-          The server carries what the two say to each other. The digits are made of both their keys,
+          The server carries what the two say to each other. The digits come from both their keys,
           so with a key of its own in between, your screens would show different ones.
         </Voice>
       }
