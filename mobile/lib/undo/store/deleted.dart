@@ -16,6 +16,7 @@ final deleted = Store<Deleted>.accum((ctx) {
       yield (_) => const Deleted.unknown(CallFailure.unreachableReason);
       return;
     }
+    yield (now) => now is DeletedKnown ? now : const Deleted.asking();
     try {
       final listed = (await talking.versions()).deleted;
       final rows = await Future.wait(

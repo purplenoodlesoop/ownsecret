@@ -9,7 +9,7 @@ import "package:grpc/grpc_connection_interface.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/client/model/client.dart";
 import "package:ownsecret/client/model/prover.dart";
-import "package:ownsecret/client/model/web_channel.dart";
+import "package:ownsecret/client/model/steady_channel.dart";
 import "package:ownsecret/client/store/client.dart";
 import "package:ownsecret/client/store/connection.dart";
 import "package:ownsecret/contacts/model/contacts_held.dart";
@@ -37,6 +37,7 @@ import "../test/fake/dialler.dart";
 import "../test/fake/enforcement.dart";
 import "../test/fake/entries.dart";
 import "../test/fake/exchange_steps.dart";
+import "../test/fake/foregrounds.dart";
 import "../test/fake/harness.dart";
 import "../test/fake/steps.dart";
 import "../test/fake/transport.dart";
@@ -77,10 +78,11 @@ final class Server {
 
   ClientChannelBase dialled({int from = 250}) => ChannelFrom(
     "192.0.2.$from",
-    WebChannel(
+    SteadyChannel(
       host: InternetAddress.loopbackIPv4.address,
       port: _port,
-      options: const ChannelOptions(credentials: ChannelCredentials.insecure()),
+      foregrounds: TestForegrounds(),
+      credentials: const ChannelCredentials.insecure(),
     ),
   );
 
@@ -97,6 +99,7 @@ final class Server {
     elsewhere: const {},
     cipher: Harness.cipher,
     inFlight: InFlight(),
+    resumes: TestForegrounds(),
   );
 
   Future<LinkPage> opened(LinkAddress address) async {

@@ -43,7 +43,7 @@ class _Versions extends StatelessWidget {
       RoundButton.close(onPressed: () => Navigator.of(context).maybePop()),
     ],
     children: switch (context.state(history)) {
-      HistoryAsking() => const [Working()],
+      HistoryAsking() => const [Working.reaching()],
       HistoryUnknown(:final reason) => [
         Reason(reason),
         QuietButton(

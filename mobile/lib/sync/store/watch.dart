@@ -3,16 +3,14 @@ import "dart:async";
 import "package:caffeine/caffeine.dart";
 import "package:grpc/grpc.dart";
 import "package:ownsecret/app/store/foregrounds.dart";
-import "package:ownsecret/cipher/store/cipher.dart";
 import "package:ownsecret/client/model/call_failure.dart";
 import "package:ownsecret/client/model/classified.dart";
 import "package:ownsecret/client/model/client.dart";
-import "package:ownsecret/client/model/prover.dart";
+import "package:ownsecret/client/model/given_up.dart";
 import "package:ownsecret/client/store/call.dart";
 import "package:ownsecret/client/store/connection.dart";
 import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
 import "package:ownsecret/session/model/reach.dart";
-import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/sync/model/sync.dart";
 
@@ -20,171 +18,181 @@ final syncChanged = Event<WatchResponse>();
 
 final syncOpened = Event<void>();
 
-final syncStepped = Event<({Session held, Duration wait})>();
+final syncStepped = Event<Duration>();
 
 final syncSilence = Store<Duration>.accum((_) => Sync.silence);
 
 final watching = Store<Sync>.accum((ctx) {
-  final waker = _Waker(StreamController<void>.broadcast());
-  final looking = ctx.read(foregrounds).resumed.listen((_) => waker.wake());
-  ctx.on(ctx.dispose).parallel((_) async* {
-    await looking.cancel();
-    await waker.end();
+  final following = _Following();
+  final returns = ctx.read(foregrounds).resumed.listen((_) {
+    following.wake();
+    if (ctx.current is SyncIdle) {
+      ctx._begin();
+    }
   });
-  ctx
-      .on(syncStepped)
-      .restart((step) => ctx._follow(step.held, step.wait, waker));
-  ctx
-      .on(session)
-      .run(
-        (held) =>
-            syncStepped(ctx, (held: held, wait: OwnSecretClient.firstBackoff)),
-      );
-  syncStepped(ctx, (
-    held: ctx.read(session),
-    wait: OwnSecretClient.firstBackoff,
-  ));
+  ctx.on(ctx.dispose).parallel((_) async* {
+    await returns.cancel();
+    await following.end();
+  });
+  ctx.on(syncStepped).restart((wait) {
+    following.leave();
+    return ctx._follow(wait, following);
+  });
+  ctx.on(connection).run((now) {
+    if (now == null || ctx.current is! SyncLost) {
+      ctx._begin();
+    }
+  });
+  ctx.on(serverDialled).run((_) => ctx._begin());
+  ctx.on(reachObserved).run((seen) {
+    if (seen is ReachReachable) {
+      following.wake();
+    }
+  });
+  ctx._begin();
   return const Sync.idle();
 });
 
-final class _Waker {
-  const _Waker(this._wakes);
+final class _Following {
+  final _wakes = StreamController<void>.broadcast();
 
-  final StreamController<void> _wakes;
+  StreamIterator<WatchResponse>? _changes;
 
   bool get over => _wakes.isClosed;
 
   void wake() => _wakes.add(null);
 
-  Future<void> end() => _wakes.close();
+  StreamIterator<WatchResponse> along(Stream<WatchResponse> stream) =>
+      _changes = StreamIterator(stream);
 
-  Future<void> pause(Duration wait) async {
+  void leave() {
+    unawaited(_changes?.cancel());
+    _changes = null;
+  }
+
+  Future<void> end() {
+    leave();
+    return _wakes.close();
+  }
+
+  Future<void> pause(Duration wait, {required bool isHidden}) async {
     if (over) {
       return;
     }
-    await _wakes.stream.first
-        .timeout(wait, onTimeout: () {})
-        .then((_) {}, onError: (Object _) {});
+    final woken = _wakes.stream.first.then((_) {}, onError: (Object _) {});
+    await (isHidden ? woken : woken.timeout(wait, onTimeout: () {}));
   }
 }
 
 extension on StoreAcc<Sync> {
-  Stream<Edit<Sync>> _follow(Session held, Duration wait, _Waker waker) async* {
-    if (held is! SessionSignedIn) {
+  void _begin() => syncStepped(this, OwnSecretClient.firstBackoff);
+
+  Stream<Edit<Sync>> _follow(Duration wait, _Following following) async* {
+    yield (now) => now;
+    final held = read(connection);
+    if (held == null || read(foregrounds).isResting) {
       yield (_) => const Sync.idle();
       return;
     }
-    final changes = StreamIterator(
-      streamingFrom(
-        held.account.server,
-        KeyProver.of(read(cipher), held.device),
-        (client) => client.sync.watch(WatchRequest(), options: client.stream()),
-      ).timeout(read(syncSilence)),
+    final changes = following.along(
+      _changesOver(held).timeout(read(syncSilence)),
     );
     try {
-      yield* _watched(held, wait, waker, changes);
+      yield* _watched(held, wait, following, changes);
     } finally {
       await changes.cancel();
     }
   }
 
+  Stream<WatchResponse> _changesOver(Connection held) async* {
+    yield* held.client.sync
+        .watch(WatchRequest(), options: held.client.stream())
+        .endingWithItsListener;
+  }
+
   Stream<Edit<Sync>> _watched(
-    SessionSignedIn held,
+    Connection held,
     Duration wait,
-    _Waker waker,
+    _Following following,
     StreamIterator<WatchResponse> changes,
   ) async* {
     final bool opened;
     try {
       opened = await changes.moveNext();
     } on Object catch (error) {
-      yield* _ended(held, error, waker);
-      yield* _again(held, wait, waker);
+      yield (now) => now;
+      yield* _ended(held, error, following);
+      yield* _again(wait, following);
       return;
     }
-    if (waker.over) {
+    yield (now) => now;
+    if (following.over) {
       return;
     }
     if (!opened) {
       yield* _lost(const Reach.unreachable(Sync.closedReason));
-      yield* _again(held, wait, waker);
+      yield* _again(wait, following);
       return;
     }
     reachObserved(this, const Reach.reachable());
     syncOpened(this);
     yield (_) => const Sync.live();
     syncChanged(this, changes.current);
-    yield* _relay(held, changes, waker);
+    yield* _relay(held, changes, following);
   }
 
   Stream<Edit<Sync>> _relay(
-    SessionSignedIn held,
+    Connection held,
     StreamIterator<WatchResponse> changes,
-    _Waker waker,
+    _Following following,
   ) async* {
     try {
       while (await changes.moveNext()) {
-        if (waker.over) {
+        if (following.over) {
           return;
         }
         reachObserved(this, const Reach.reachable());
         syncChanged(this, changes.current);
       }
     } on Object catch (error) {
+      yield (now) => now;
       if (error is GrpcError && error.isRejection) {
-        yield* _ended(held, error, waker);
-        yield* _again(held, OwnSecretClient.firstBackoff, waker);
+        yield* _ended(held, error, following);
+        yield* _again(OwnSecretClient.firstBackoff, following);
         return;
       }
-      _redial(held, OwnSecretClient.firstBackoff, waker);
-      return;
     }
-    _step(held, OwnSecretClient.firstBackoff, waker);
+    yield (now) => now;
+    _step(OwnSecretClient.firstBackoff, following);
   }
 
-  Stream<Edit<Sync>> _again(
-    SessionSignedIn held,
-    Duration wait,
-    _Waker waker,
-  ) async* {
-    if (waker.over || current is SyncIdle) {
+  Stream<Edit<Sync>> _again(Duration wait, _Following following) async* {
+    if (following.over || current is SyncIdle) {
       return;
     }
-    await waker.pause(wait);
-    _redial(held, Sync.longer(wait), waker);
+    await following.pause(wait, isHidden: read(foregrounds).isHidden);
+    yield (now) => now;
+    _step(Sync.longer(wait), following);
   }
 
-  void _redial(SessionSignedIn held, Duration wait, _Waker waker) {
-    if (waker.over || current is SyncIdle) {
+  void _step(Duration wait, _Following following) {
+    if (following.over || current is SyncIdle) {
       return;
     }
-    if (read(connection)?.dialled case final lost?) {
-      serverRedialled(this, lost);
-    }
-    _step(held, wait, waker);
-  }
-
-  void _step(SessionSignedIn held, Duration wait, _Waker waker) {
-    if (waker.over || current is SyncIdle) {
-      return;
-    }
-    syncStepped(this, (held: held, wait: wait));
+    syncStepped(this, wait);
   }
 
   Stream<Edit<Sync>> _ended(
-    SessionSignedIn held,
+    Connection held,
     Object error,
-    _Waker waker,
+    _Following following,
   ) async* {
-    if (waker.over) {
+    if (following.over) {
       return;
     }
     if (error is GrpcError &&
         error.isRejection &&
-        await isRemoved(
-          held.account.server,
-          KeyProver.of(read(cipher), held.device),
-        )) {
+        await isRemoved(held.account.server, held.prover)) {
       sessionWiped(this);
       yield (_) => const Sync.idle();
       return;

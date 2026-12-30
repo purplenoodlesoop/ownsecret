@@ -47,6 +47,7 @@ extension DeviceListing on StoreAcc<Object?> {
 extension on StoreAcc<Devices> {
   Stream<Edit<Devices>> _read() async* {
     if (read(session) case final SessionSignedIn held) {
+      yield (now) => now is DevicesListed ? now : const Devices.unread();
       try {
         final answer = await listedDevices(held);
         yield (_) => Devices.listed(

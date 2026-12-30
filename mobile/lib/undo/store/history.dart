@@ -16,6 +16,7 @@ final history = Store<History>.accum((ctx) {
       yield (_) => const History.unknown(CallFailure.unreachableReason);
       return;
     }
+    yield (now) => now is HistoryKnown ? now : const History.asking();
     final entryId = ctx.read(openEntryId);
     final standing = ctx.read(entries).entry(entryId, shared: false);
     try {
