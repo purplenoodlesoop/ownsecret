@@ -124,6 +124,21 @@ in
     '';
   };
 
+  # A file that only one of the two projects knows breaks the other one, which no machine here archives.
+  shared-swift = check {
+    run = ''
+      for project in ios macos; do
+        for file in ${../mobile/apple/Sources}/{App,Fill}/*.swift; do
+          name="$(basename "$file")"
+          grep -Fq "/* $name in Sources */," "${../mobile}/$project/Runner.xcodeproj/project.pbxproj" || {
+            echo "mobile/$project/Runner.xcodeproj does not build $name" >&2
+            exit 1
+          }
+        done
+      done
+    '';
+  };
+
   xml-check = check {
     tools = [ pkgs.libxml2 ];
     run = ''
