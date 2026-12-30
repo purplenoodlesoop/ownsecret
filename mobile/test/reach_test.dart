@@ -5,6 +5,8 @@ import "package:caffeine/caffeine.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:grpc/grpc.dart";
 import "package:grpc/grpc_connection_interface.dart";
+import "package:ownsecret/client/model/client.dart";
+import "package:ownsecret/client/model/given_up.dart";
 import "package:ownsecret/client/model/line.dart";
 import "package:ownsecret/client/model/steady_channel.dart";
 import "package:ownsecret/client/store/connection.dart";
@@ -12,14 +14,16 @@ import "package:ownsecret/devices/model/devices.dart";
 import "package:ownsecret/devices/store/devices.dart";
 import "package:ownsecret/entries/store/entries.dart";
 import "package:ownsecret/gen/ownsecret/v1/server.pbgrpc.dart";
+import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/sync/model/sync.dart";
 import "package:ownsecret/sync/store/watch.dart";
 
 import "fake/foregrounds.dart";
-import "fake/held.dart";
 import "fake/harness.dart";
+import "fake/held.dart";
+import "fake/holder_steps.dart";
 import "fake/steps.dart";
 import "fake/transport.dart";
 
@@ -68,6 +72,14 @@ final class Reached {
 
   FakeDevice get hers =>
       harness.world.byEmail("ann@example.org")!.devices.values.single;
+
+  Future<void> settled() async {
+    final before = harness.called.length;
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    if (harness.called.length != before) {
+      await settled();
+    }
+  }
 
   Future<void> asked(void Function() act, String method) async {
     harness.called.clear();
@@ -144,6 +156,7 @@ void main() {
   test("a phone put away follows nothing and sends nothing, and is back at "
       "once", () async {
     final at = await Reached.live();
+    await at.settled();
     at.phone.resumes.leave();
     await Harness.waitUntil(
       () => at.hers.watchers.isEmpty,
@@ -159,6 +172,32 @@ void main() {
     await at.phone.scope.until<Sync, SyncLive>(watching);
     expect(at.road.dialled, dialled + 1);
     await at.harness.stop();
+  });
+
+  test("a stream given up before it was sent is never opened", () async {
+    final harness = await Harness.start();
+    final ann = await harness.holderOn("ann@example.org");
+    await ann.device.scope.until<Sync, SyncLive>(watching);
+    final hers = harness.world.byEmail(ann.email)!.devices.values.single;
+    final held = ann.device.scope.read(connection)!;
+    final named = Completer<void>();
+    harness.faults.slow["ServerName"] = named.future;
+    final fresh = OwnSecretClient(
+      server: Harness.server,
+      channel: SharedChannel(harness.channel),
+    ).provenBy(held.prover);
+    for (final _ in Iterable<int>.generate(8)) {
+      final given = fresh.sync
+          .watch(WatchRequest(), options: fresh.stream())
+          .endingWithItsListener
+          .listen((_) {}, onError: (Object _) {});
+      await pumpEventQueue();
+      await given.cancel();
+    }
+    named.complete();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(hers.watchers, hasLength(1));
+    await harness.stop();
   });
 
   group("a handshake that hangs", () {

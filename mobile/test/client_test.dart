@@ -40,6 +40,7 @@ void main() {
       server: Harness.server,
       channel: raising,
     ).provenBy(KeyProver.of(Harness.cipher, held.device));
+    await expectLater(client.keptDays(), throwsStateError);
     expect(await client.keptDays(), World.daysKept);
     expect(raising.raised, 1);
     await harness.stop();

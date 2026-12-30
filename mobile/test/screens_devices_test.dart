@@ -4,6 +4,7 @@ import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:ownsecret/client/model/call_failure.dart";
 import "package:ownsecret/devices/model/devices.dart";
 import "package:ownsecret/devices/store/devices.dart";
 import "package:ownsecret/devices/widget/devices_screen.dart";
@@ -87,6 +88,35 @@ void main() {
       isNull,
     );
     expect(find.text("Cannot reach the server."), findsOne);
+    await tester.closeApp(harness);
+  });
+
+  testWidgets("says once that the server is away, and that it is tried again", (
+    tester,
+  ) async {
+    final harness = (await tester.runAsync(Harness.start))!;
+    final ann = (await tester.runAsync(
+      () => harness.holderOn("ann@example.org"),
+    ))!;
+    final scope = ann.device.scope;
+    await tester.runAsync(() => scope.until<Devices, DevicesListed>(devices));
+    harness.faults.unheard.addAll(["ListDevices", "Watch"]);
+    await tester.runAsync(() async {
+      sessionSealed(scope);
+      await scope.until<Devices, DevicesUnread>(devices);
+      sessionRead(scope);
+      await scope.until<Devices, DevicesFailed>(devices);
+    });
+    await tester.pumpWidget(scope.holding(const DevicesScreen()));
+    await tester.settleUntil(() => CallFailure.unreachableReason.drawn);
+    expect(find.text(CallFailure.unreachableReason), findsOne);
+    await tester.tap(find.text("Try again"));
+    await tester.settleUntil(() => "Reaching the server…".drawn);
+    expect(find.text("Reaching the server…"), findsOne);
+    expect(find.text(CallFailure.unreachableReason), findsNothing);
+    harness.faults.unheard.clear();
+    await tester.settleUntil(() => "This device".drawn);
+    expect(find.text("This device"), findsOne);
     await tester.closeApp(harness);
   });
 

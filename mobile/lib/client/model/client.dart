@@ -3,6 +3,7 @@ import "package:grpc/grpc_connection_interface.dart" show ClientChannelBase;
 import "package:ownsecret/address/model/server_address.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/client/model/classified.dart";
+import "package:ownsecret/client/model/heeding_channel.dart";
 import "package:ownsecret/client/model/proven_calls.dart";
 import "package:ownsecret/client/model/prover.dart";
 import "package:ownsecret/client/model/remembered.dart";
@@ -19,10 +20,11 @@ final class OwnSecretClient {
     required ServerAddress server,
     required ClientChannelBase channel,
   }) {
-    final names = ServerClient(channel);
+    final heeding = HeedingChannel(channel);
+    final names = ServerClient(heeding);
     return OwnSecretClient._(
       server: server,
-      channel: channel,
+      channel: heeding,
       names: names,
       said: Remembered(() => _asked(names)),
       proving: const [],

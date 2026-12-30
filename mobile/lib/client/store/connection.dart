@@ -85,24 +85,32 @@ final connection = Store<Connection?>.accum((ctx) {
 extension on StoreAcc<Connection?> {
   Connection _signedIn(Account account, DeviceSecrets device) {
     final prover = KeyProver.of(read(cipher), device);
-    return _connected(account, prover);
-  }
-
-  Connection _redialled(Connection held) =>
-      _connected(held.account, held.prover);
-
-  Connection _connected(Account account, Prover prover) {
-    final dialled = read(dialler).dial(account.server);
-    final client = dialled.provenBy(
-      prover,
-      lost: () => serverRedialled(this, dialled),
-    );
+    final (:dialled, :client) = _dialled(account, prover);
     return Connection(
       account: account,
       prover: prover,
       dialled: dialled,
       client: client,
       vault: GrpcVault(latest: () => _latest(account)),
+    );
+  }
+
+  Connection _redialled(Connection held) {
+    final (:dialled, :client) = _dialled(held.account, held.prover);
+    return held.copyWith(dialled: dialled, client: client);
+  }
+
+  ({OwnSecretClient dialled, OwnSecretClient client}) _dialled(
+    Account account,
+    Prover prover,
+  ) {
+    final dialled = read(dialler).dial(account.server);
+    return (
+      dialled: dialled,
+      client: dialled.provenBy(
+        prover,
+        lost: () => serverRedialled(this, dialled),
+      ),
     );
   }
 
