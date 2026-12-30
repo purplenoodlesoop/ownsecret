@@ -20,6 +20,7 @@ import "package:ownsecret/devices/widget/leaving_controls.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
+import "package:ownsecret/session/widget/unsaid.dart";
 
 @RoutePage()
 class DevicesScreen extends StatelessWidget {
@@ -44,24 +45,34 @@ class DevicesScreen extends StatelessWidget {
       ],
       children: [
         ...switch (context.state(devices)) {
-          DevicesUnread() => const [Working()],
+          DevicesUnread() => const [Working.reaching()],
           DevicesFailed(:final reason) => [
-            Reason(reason),
+            const _Away(),
+            Unsaid(reason),
             QuietButton(
               onPressed: () => devicesRead(Caffeine.of(context)),
               label: "Try again",
             ),
           ],
-          DevicesListed(:final devices, :final currentDeviceId) => devices.map(
-            (device) => _Row(
-              device: device,
-              itself: device.deviceId == currentDeviceId,
-            ),
-          ),
+          DevicesListed(:final devices, :final currentDeviceId) => [
+            const _Away(),
+            for (final device in devices)
+              _Row(device: device, itself: device.deviceId == currentDeviceId),
+          ],
         },
         const LeavingControls(),
       ],
     ),
+  };
+}
+
+class _Away extends StatelessWidget {
+  const _Away();
+
+  @override
+  Widget build(BuildContext context) => switch (context.state(accountChanges)) {
+    ChangesBlocked(:final reason) => Reason(reason),
+    ChangesAllowed() => const SizedBox.shrink(),
   };
 }
 

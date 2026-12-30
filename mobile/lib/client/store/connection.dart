@@ -1,6 +1,8 @@
 import "package:caffeine/caffeine.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
 import "package:ownsecret/address/model/server_address.dart";
+import "package:ownsecret/app/store/foregrounds.dart";
+import "package:ownsecret/app/store/network.dart";
 import "package:ownsecret/cipher/model/keys.dart";
 import "package:ownsecret/cipher/store/cipher.dart";
 import "package:ownsecret/client/model/client.dart";
@@ -33,6 +35,10 @@ abstract class Connection with _$Connection {
 
 final serverRedialled = Event<OwnSecretClient>();
 
+final serverSought = Event<void>();
+
+final serverDialled = Event<void>();
+
 final connection = Store<Connection?>.accum((ctx) {
   ctx.on(session).queue((held) async* {
     final wanted = held is SessionSignedIn ? held : null;
@@ -41,7 +47,7 @@ final connection = Store<Connection?>.accum((ctx) {
     }
     final leaving = ctx.current;
     if (!identical(ctx.read(finishing).lingering?.connection, leaving)) {
-      await leaving?.dialled.close();
+      leaving?.dialled.close().ignore();
     }
     yield (_) =>
         wanted == null ? null : ctx._signedIn(wanted.account, wanted.device);
@@ -52,9 +58,22 @@ final connection = Store<Connection?>.accum((ctx) {
       return;
     }
     yield (_) => ctx._redialled(held);
-    await lost.close();
+    lost.close().ignore();
   });
+  ctx.on(serverSought).queue((_) async* {
+    final held = ctx.current;
+    if (held == null) {
+      return;
+    }
+    yield (_) => ctx._redialled(held);
+    held.dialled.close().ignore();
+    serverDialled(ctx);
+  });
+  final changes = ctx.read(network).changed.listen((_) => serverSought(ctx));
+  final leaves = ctx.read(foregrounds).left.listen((_) => serverSought(ctx));
   ctx.on(ctx.dispose).parallel((_) async* {
+    await changes.cancel();
+    await leaves.cancel();
     await ctx.current?.dialled.close();
   });
   final held = ctx.read(session);

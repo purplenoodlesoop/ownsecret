@@ -14,6 +14,7 @@ import "package:ownsecret/app/widget/touch_card.dart";
 import "package:ownsecret/entries/model/entry.dart";
 import "package:ownsecret/entries/widget/entry_line.dart";
 import "package:ownsecret/entries/widget/notices.dart";
+import "package:ownsecret/session/widget/unsaid.dart";
 import "package:ownsecret/undo/model/undo.dart";
 import "package:ownsecret/undo/store/deleted.dart";
 import "package:ownsecret/undo/store/kept_days.dart";
@@ -41,11 +42,11 @@ class _Entries extends StatelessWidget {
       RoundButton.close(onPressed: () => Navigator.of(context).maybePop()),
     ],
     children: [
-      const ChangeNotices(),
+      if (context.state(deleted) is! DeletedAsking) const ChangeNotices(),
       ...switch (context.state(deleted)) {
-        DeletedAsking() => const [Working()],
+        DeletedAsking() => const [Working.reaching()],
         DeletedUnknown(:final reason) => [
-          Reason(reason),
+          Unsaid(reason),
           QuietButton(
             label: "Try again",
             onPressed: () => deletedAsked(Caffeine.of(context)),

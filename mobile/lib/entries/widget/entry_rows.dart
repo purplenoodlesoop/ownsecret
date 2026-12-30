@@ -21,6 +21,7 @@ import "package:ownsecret/entries/widget/letting_go.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart" as pb;
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
+import "package:ownsecret/session/widget/unsaid.dart";
 
 part "entry_rows_invited.dart";
 part "entry_rows_unopened.dart";
@@ -31,7 +32,7 @@ class EntryRows extends StatelessWidget {
   @override
   Widget build(BuildContext context) => switch (context.state(entries)) {
     EntriesReading() => const SliverToBoxAdapter(child: Working()),
-    EntriesUnread(:final reason) => SliverToBoxAdapter(child: Reason(reason)),
+    EntriesUnread(:final reason) => SliverToBoxAdapter(child: Unsaid(reason)),
     EntriesRead() => const _Rows(),
   };
 }
