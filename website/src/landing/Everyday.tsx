@@ -55,9 +55,9 @@ export const Filling = () => {
         </>
       }
       said={
-        <Voice says="This time nobody even asked me">
+        <Voice says="Your server isn’t even asked">
           Your device fills in from a sealed copy that it keeps for itself, so this works just as
-          well while I’m switched off.
+          well while your server is switched off.
         </Voice>
       }
       kept={<div class={s.quietCard}>Nothing came by</div>}
@@ -135,9 +135,9 @@ export const Codes = () => {
         </>
       }
       said={
-        <Voice says="I couldn’t tell you there’s a code in it">
-          A login, a card number, a note or a picture: they all reach me as one sealed thing each,
-          with no word about what kind of thing it is.
+        <Voice says="Nothing says there’s a code in it">
+          A login, a card number, a note or a picture all reach your server as one sealed thing
+          each, with no word about what kind of thing it is.
         </Voice>
       }
       kept={<SealedCard sealed={sealed} />}
@@ -195,9 +195,10 @@ export const Undo = () => {
         );
       })}
       said={
-        <Voice says="I know that something went, and not what">
-          I keep earlier versions and deleted entries under the same kind of seal, and I see how
-          many there are, how big they are and when they came. After 30 days I throw them away.
+        <Voice says="Something went, and it can’t tell what">
+          Your server keeps earlier versions and deleted entries under the same kind of seal. It
+          sees how many there are, how big they are and when they came, and after 30 days it throws
+          them away.
         </Voice>
       }
       kept={kept.map(({ name, id, size, changed }) => {

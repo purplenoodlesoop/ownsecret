@@ -123,10 +123,10 @@ export const Secret = () => {
             <Mark ring={paint.ink} heart={paint.ink} size={34} />
             Your server
           </span>
-          <p class={s.title}>I keep them all and can’t read you a single one</p>
+          <p class={s.title}>Your server keeps them all and can’t read a single one</p>
           <p>
-            What reaches me is already sealed. I can see that it’s yours, how big it is and when it
-            changed. Even its name is under the seal.
+            What reaches your server is already sealed. It can see that this is yours, how big it is
+            and when it changed, while even the name is under the seal.
           </p>
         </>
       }
