@@ -112,6 +112,14 @@ in
     run = ''
       : "''${OWNSECRET_APPLE_TEAM:?macos-release signs with the Developer ID of the team OWNSECRET_APPLE_TEAM names}"
       app="$(macos-app --signed)"
+      # macOS would keep the copy under build/ beside the installed app and ask both for passwords.
+      forget() {
+        for extension in "$app"/Contents/{PlugIns,Extensions}/*.appex; do
+          [ ! -d "$extension" ] || /usr/bin/pluginkit -r "$extension" >&2 || true
+        done
+        /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$app" >&2 || true
+      }
+      trap forget EXIT
       zip="$PWD/mobile/build/macos/ownsecret-macos.zip"
       rm -f "$zip"
       molt notarize "$app" "$OWNSECRET_APPLE_TEAM" "$zip"
