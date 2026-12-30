@@ -5,6 +5,7 @@ import "package:caffeine/caffeine.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:grpc/grpc.dart";
 import "package:grpc/grpc_connection_interface.dart";
+import "package:http2/transport.dart";
 import "package:ownsecret/client/model/client.dart";
 import "package:ownsecret/client/model/given_up.dart";
 import "package:ownsecret/client/model/line.dart";
@@ -169,6 +170,28 @@ void main() {
     await at.asked(at.road.swallow, "ListVersions");
     never.complete();
     await at.harness.stop();
+  });
+
+  test("a line that is asked in any moment of its closing fails nothing "
+      "later", () async {
+    final far = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    far.listen(ServerTransportConnection.viaSocket);
+    for (var moment = 0; moment < 10; moment += 1) {
+      final line = Line(
+        await Socket.connect(far.address, far.port),
+        TestForegrounds(),
+        Road.waits,
+      );
+      await line.probe();
+      final closed = line.transport.finish();
+      for (var turn = 0; turn < moment; turn += 1) {
+        await Future<void>.value();
+      }
+      await line.probe();
+      await closed;
+      line.cut();
+    }
+    await far.close();
   });
 
   test("a phone put away follows nothing and sends nothing, and is back at "

@@ -58,10 +58,14 @@ final class Line {
     if (_isProbed) {
       return;
     }
+    final asked = _pinged();
+    if (asked == null) {
+      return;
+    }
     _isProbed = true;
     try {
       final heard = _heard.first.timeout(_waits.answer);
-      await Future.any([heard, Future.sync(transport.ping)]);
+      await Future.any([heard, asked]);
     } on TimeoutException {
       cut();
     } on Object {
@@ -70,6 +74,8 @@ final class Line {
       _isProbed = false;
     }
   }
+
+  Future<void>? _pinged() => runZonedGuarded(transport.ping, (_, _) {});
 
   void cut() {
     transport.terminate().ignore();
