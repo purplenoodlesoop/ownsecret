@@ -16,7 +16,7 @@ The first time you invite somebody, both of you see six digits. Read them to eac
 
 ## By a link
 
-A link opens one entry in a browser, for whoever has the link, without an account. You find it in the same list, under “Make a link”.
+A link opens one entry in a browser, for whoever has the link, without an account. It carries [the address of your server](/docs/server#one-name-at-home-and-away), so whoever opens it has to be able to reach that. You find it in the same list, under “Make a link”.
 
 What opens the entry stands behind the `#` in the address, and browsers don’t send that part. So the server hands out the sealed entry and never gets what opens it. The page itself does come from the server, as [the security page](/docs/security#the-web-version-is-the-exception) explains.
 

@@ -11,7 +11,7 @@ _Account _$AccountFromJson(Map<String, dynamic> json) => _Account(
   accountId: json['accountId'] as String,
   deviceId: json['deviceId'] as String,
   email: EmailAddress.fromJson(json['email'] as Map<String, dynamic>),
-  links: json['links'] == null
+  unsettled: json['links'] == null
       ? null
       : ServerAddress.fromJson(json['links'] as Map<String, dynamic>),
 );
@@ -21,5 +21,5 @@ Map<String, dynamic> _$AccountToJson(_Account instance) => <String, dynamic>{
   'accountId': instance.accountId,
   'deviceId': instance.deviceId,
   'email': instance.email,
-  'links': ?instance.links,
+  'links': ?instance.unsettled,
 };

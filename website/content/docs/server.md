@@ -71,6 +71,10 @@ The module tells the server that something stands in front of it. If you start t
 
 `https://vault.example.org` is then what you type into the app.
 
+## One name, at home and away
+
+The server has one address, which every device uses and every link carries, so it should work at home as well as away. Let the DNS of your own network, often the router’s, answer `vault.example.org` with the server’s private address, and your public DNS answer the same name with your public one. That is called split DNS: the certificate fits in both places, and nothing in the app has to change when you leave the house.
+
 ## The accounts on it
 
 ```sh
