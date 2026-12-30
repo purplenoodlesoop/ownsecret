@@ -116,6 +116,7 @@ void main() {
     expect(find.text(CallFailure.unreachableReason), findsNothing);
     harness.faults.unheard.clear();
     await tester.settleUntil(() => "This device".drawn);
+    await tester.turning(40);
     expect(find.text("This device"), findsOne);
     await tester.closeApp(harness);
   });
