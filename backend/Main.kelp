@@ -1,7 +1,6 @@
 /// `ownsecret-server`: keeps the sealed entries of its accounts and hands them to their devices.
 
 import Callers (Settings)
-import Lib.Key
 import Lib.Rpc (RpcError)
 import Lib.Sqlite (Sqlite, SqliteError)
 import Moment
@@ -12,6 +11,7 @@ import Serving
 import Std.File (FileError)
 import Std.Log (Log, LogLevel)
 import Std.Process
+import Std.Random (Random)
 import Std.Task
 import Std.Time (Clock)
 
@@ -19,6 +19,7 @@ main[Go, Async]() {
   request = Options.commandLine.run()
   with Log.run(LogInfo)
   with Time.runClock()
+  with Random.run()
   match request {
     Serve(serving) -> {
       with _opened(serving.database)
@@ -37,9 +38,9 @@ main[Go, Async]() {
 }
 
 // Serves until the program is told to stop.
-_serve[Go, Async, Sqlite, Clock, Log, Fail<SqliteError>](Options.Serving serving) {
+_serve[Go, Async, Sqlite, Clock, Random, Log](Options.Serving serving) {
   settings = Settings(
-    serverName = Key.random().toBytes().expose(),
+    serverName = Random.bytes(32),
     registration = serving.registration,
     isBehindProxy = serving.isBehindProxy,
     heartbeat = Time.seconds(20)

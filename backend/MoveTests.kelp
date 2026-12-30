@@ -254,7 +254,7 @@ Wire.SealedKeyMaterial material(Wire.Device device, String name) {
   )
 }
 
-Contract.CutOffDeviceRequest everything[Trying](Who who) {
+Contract.CutOffDeviceRequest everything[Trying, Go](Who who) {
   Entry.ListEntriesResponse(entries, invitations, ...) = who.list()
   Contract.CutOffDeviceRequest(
     ...TestServer.cutOffRequest(ann, DeviceId("")),

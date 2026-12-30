@@ -1,5 +1,6 @@
 import Ids
 import Lib.Rpc (RpcError, Status)
+import Std.Random
 
 aPlainNameIsTaken[Test]() {
   Test.assertEqual(None, refusal("one"))
@@ -12,7 +13,8 @@ noOtherIs[Test]() {
   Test.assertEqual(names.map((_) -> Some(InvalidArgument)), names.map(refusal))
 }
 
-everyFreshNameIsAnother[Test, Go]() {
+everyFreshNameIsAnother[Test]() {
+  with Random.runSeeded(1)
   Test.assertEqual(32, Ids.fresh().length())
   Test.assertNotEqual(Ids.fresh(), Ids.fresh())
 }

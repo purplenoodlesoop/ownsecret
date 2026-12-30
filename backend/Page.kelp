@@ -31,7 +31,7 @@ type _Own(
 _Own _own = Http.headers()
 
 // A file is sent as a stream, which may take as long as a slow connection needs.
-Streamed<[Go, r]> _answer[Go](String folder, Array<String> path, Request request) {
+Streamed<r> _answer[Go](String folder, Array<String> path, Request request) {
   match _fileAt(folder, path) {
     None -> _said(NotFound, _text, Bytes.fromString("nothing is here\n")),
     Some((name, content)) -> {
@@ -62,7 +62,7 @@ Bool _names(String known, String tag) {
 }
 
 // Nobody may show the page inside a page of their own, or take a file for what it is not.
-Streamed<[Go, r]> _said(Status status, String kind, Bytes content) {
+Streamed<r> _said(Status status, String kind, Bytes content) {
   Web.inParts(status, (send) -> send(content))
     .with(_own.contentType, kind)
     .with(_own.xContentTypeOptions, "nosniff")

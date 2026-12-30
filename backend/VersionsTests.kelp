@@ -296,7 +296,7 @@ Wire.ResealedEntry resealed(String entry, UInt64 version, Array<Wire.KeptVersion
   )
 }
 
-Option<Status> cuttingOff[Trying](
+Option<Status> cuttingOff[Trying, Go](
   SignedUp who,
   DeviceId device,
   Array<Wire.ResealedEntry> entries,
