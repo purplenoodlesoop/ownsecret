@@ -17,7 +17,7 @@ final class RaisingChannel extends ClientChannelBase {
 
   int get raised => _raised.value;
 
-  void raiseNext() => _raising.value = true;
+  void raiseNextStream() => _raising.value = true;
 
   @override
   ClientCall<Q, R> createCall<Q, R>(
@@ -25,7 +25,7 @@ final class RaisingChannel extends ClientChannelBase {
     Stream<Q> requests,
     CallOptions options,
   ) {
-    if (_raising.value) {
+    if (_raising.value && method.path.endsWith("/Watch")) {
       _raising.value = false;
       _raised.value = _raised.value + 1;
       throw StateError("A failure of a kind the app has never met.");
