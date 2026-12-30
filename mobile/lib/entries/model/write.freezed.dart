@@ -56,13 +56,14 @@ extension WritePatterns on Write {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WriteIdle value)?  idle,TResult Function( WriteWorking value)?  working,TResult Function( WriteFailed value)?  failed,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( WriteIdle value)?  idle,TResult Function( WriteWorking value)?  working,TResult Function( WriteFailed value)?  failed,TResult Function( WriteListed value)?  listed,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case WriteIdle() when idle != null:
 return idle(_that);case WriteWorking() when working != null:
 return working(_that);case WriteFailed() when failed != null:
-return failed(_that);case _:
+return failed(_that);case WriteListed() when listed != null:
+return listed(_that);case _:
   return orElse();
 
 }
@@ -80,13 +81,14 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WriteIdle value)  idle,required TResult Function( WriteWorking value)  working,required TResult Function( WriteFailed value)  failed,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( WriteIdle value)  idle,required TResult Function( WriteWorking value)  working,required TResult Function( WriteFailed value)  failed,required TResult Function( WriteListed value)  listed,}){
 final _that = this;
 switch (_that) {
 case WriteIdle():
 return idle(_that);case WriteWorking():
 return working(_that);case WriteFailed():
-return failed(_that);}
+return failed(_that);case WriteListed():
+return listed(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -100,13 +102,14 @@ return failed(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WriteIdle value)?  idle,TResult? Function( WriteWorking value)?  working,TResult? Function( WriteFailed value)?  failed,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( WriteIdle value)?  idle,TResult? Function( WriteWorking value)?  working,TResult? Function( WriteFailed value)?  failed,TResult? Function( WriteListed value)?  listed,}){
 final _that = this;
 switch (_that) {
 case WriteIdle() when idle != null:
 return idle(_that);case WriteWorking() when working != null:
 return working(_that);case WriteFailed() when failed != null:
-return failed(_that);case _:
+return failed(_that);case WriteListed() when listed != null:
+return listed(_that);case _:
   return null;
 
 }
@@ -123,12 +126,13 @@ return failed(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function()?  working,TResult Function( String reason)?  failed,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  idle,TResult Function()?  working,TResult Function( String reason)?  failed,TResult Function( int saved,  ISet<String> unsaved,  String reason)?  listed,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case WriteIdle() when idle != null:
 return idle();case WriteWorking() when working != null:
 return working();case WriteFailed() when failed != null:
-return failed(_that.reason);case _:
+return failed(_that.reason);case WriteListed() when listed != null:
+return listed(_that.saved,_that.unsaved,_that.reason);case _:
   return orElse();
 
 }
@@ -146,12 +150,13 @@ return failed(_that.reason);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function()  working,required TResult Function( String reason)  failed,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  idle,required TResult Function()  working,required TResult Function( String reason)  failed,required TResult Function( int saved,  ISet<String> unsaved,  String reason)  listed,}) {final _that = this;
 switch (_that) {
 case WriteIdle():
 return idle();case WriteWorking():
 return working();case WriteFailed():
-return failed(_that.reason);}
+return failed(_that.reason);case WriteListed():
+return listed(_that.saved,_that.unsaved,_that.reason);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -165,12 +170,13 @@ return failed(_that.reason);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function()?  working,TResult? Function( String reason)?  failed,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  idle,TResult? Function()?  working,TResult? Function( String reason)?  failed,TResult? Function( int saved,  ISet<String> unsaved,  String reason)?  listed,}) {final _that = this;
 switch (_that) {
 case WriteIdle() when idle != null:
 return idle();case WriteWorking() when working != null:
 return working();case WriteFailed() when failed != null:
-return failed(_that.reason);case _:
+return failed(_that.reason);case WriteListed() when listed != null:
+return listed(_that.saved,_that.unsaved,_that.reason);case _:
   return null;
 
 }
@@ -181,8 +187,8 @@ return failed(_that.reason);case _:
 /// @nodoc
 
 
-class WriteIdle implements Write {
-  const WriteIdle();
+class WriteIdle extends Write {
+  const WriteIdle(): super._();
   
 
 
@@ -213,8 +219,8 @@ String toString() {
 /// @nodoc
 
 
-class WriteWorking implements Write {
-  const WriteWorking();
+class WriteWorking extends Write {
+  const WriteWorking(): super._();
   
 
 
@@ -245,8 +251,8 @@ String toString() {
 /// @nodoc
 
 
-class WriteFailed implements Write {
-  const WriteFailed(this.reason);
+class WriteFailed extends Write {
+  const WriteFailed(this.reason): super._();
   
 
  final  String reason;
@@ -303,6 +309,78 @@ class _$WriteFailedCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') $Res call({Object? reason = null,}) {
   return _then(WriteFailed(
 null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class WriteListed extends Write {
+  const WriteListed({required this.saved, this.unsaved = const ISetConst<String>({}), this.reason = ""}): super._();
+  
+
+ final  int saved;
+@JsonKey() final  ISet<String> unsaved;
+@JsonKey() final  String reason;
+
+/// Create a copy of Write
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$WriteListedCopyWith<WriteListed> get copyWith => _$WriteListedCopyWithImpl<WriteListed>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is WriteListed&&(identical(other.saved, saved) || other.saved == saved)&&const DeepCollectionEquality().equals(other.unsaved, unsaved)&&(identical(other.reason, reason) || other.reason == reason));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,saved,const DeepCollectionEquality().hash(unsaved),reason);
+}
+
+@override
+String toString() {
+    return 'Write.listed(saved: $saved, unsaved: $unsaved, reason: $reason)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $WriteListedCopyWith<$Res> implements $WriteCopyWith<$Res> {
+  factory $WriteListedCopyWith(WriteListed value, $Res Function(WriteListed) _then) = _$WriteListedCopyWithImpl;
+@useResult
+$Res call({
+ int saved, ISet<String> unsaved, String reason
+});
+
+
+
+
+}
+/// @nodoc
+class _$WriteListedCopyWithImpl<$Res>
+    implements $WriteListedCopyWith<$Res> {
+  _$WriteListedCopyWithImpl(this._self, this._then);
+
+  final WriteListed _self;
+  final $Res Function(WriteListed) _then;
+
+/// Create a copy of Write
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? saved = null,Object? unsaved = null,Object? reason = null,}) {
+  return _then(WriteListed(
+saved: null == saved ? _self.saved : saved // ignore: cast_nullable_to_non_nullable
+as int,unsaved: null == unsaved ? _self.unsaved : unsaved // ignore: cast_nullable_to_non_nullable
+as ISet<String>,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }

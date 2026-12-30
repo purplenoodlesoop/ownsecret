@@ -73,6 +73,9 @@ final class FakeEntries extends EntriesServiceBase {
       "/ownsecret.v1.Entries/UpdateEntry",
       request,
     );
+    if (world.refusing.contains(request.entryId)) {
+      throw const GrpcError.invalidArgument("That entry is refused.");
+    }
     final held = (account.email, request.entryId);
     if (world.written(held, request.version, request.sealedContent)) {
       return UpdateEntryResponse(entry: world.asOwned(held, world.owns(held)));

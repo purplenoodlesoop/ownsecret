@@ -7,8 +7,10 @@ import "package:ownsecret/phrase/model/recovery_phrase.dart";
 import "package:ownsecret/share/model/share.dart";
 import "package:ownsecret/share/store/shares.dart";
 import "package:ownsecret/transfer/model/transfer.dart";
+import "package:ownsecret/unlock/store/unlock.dart";
 
 import "fake/entries.dart";
+import "fake/harness.dart";
 import "fake/steps.dart";
 import "fake/transferring.dart";
 
@@ -32,6 +34,31 @@ void main() {
       final held = await his.untilListed((listed) => listed.length == 1);
       expect(held.single.content, "Mail".named("Username", "ann"));
       expect(held.single.owned, isTrue);
+    });
+
+    test("that was begun is finished though the app locks", () async {
+      final Transferring(
+        :harness,
+        :ann,
+        :his,
+        :hersHolding,
+        :hersExported,
+        :hisImport,
+      ) = await started();
+      for (final at in Iterable<int>.generate(12)) {
+        await hersHolding("Mail $at", 20 + at);
+      }
+      his.imports.picked.value = await hersExported();
+      harness.faults.distance.value = const Duration(milliseconds: 40);
+      final imported = hisImport(ann.phrase.text);
+      final before = harness.world.entries.length;
+      await Harness.waitUntil(
+        () => harness.world.entries.length > before,
+        "nothing was imported",
+      );
+      lockAsked(his.scope);
+      expect(await imported, const Transfer.done("12 entries imported."));
+      await his.untilListed((listed) => listed.length == 12);
     });
 
     test("leaves what it imported in name order among his own", () async {

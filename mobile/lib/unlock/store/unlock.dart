@@ -1,5 +1,9 @@
+import "dart:async";
+
 import "package:caffeine/caffeine.dart";
 import "package:ownsecret/app/store/foregrounds.dart";
+import "package:ownsecret/finishing/model/finishing.dart";
+import "package:ownsecret/finishing/store/finishing.dart";
 import "package:ownsecret/session/store/enforcement.dart";
 import "package:ownsecret/unlock/model/unlock.dart";
 import "package:ownsecret/unlock/store/answered.dart";
@@ -12,6 +16,8 @@ final unlockReturned = Event<Duration>();
 
 final lockAsked = Event<void>();
 
+final exitAsked = Event<Completer<void>>();
+
 final unlockRefused = Event<void>();
 
 final unlockForgotten = Event<void>();
@@ -22,8 +28,21 @@ final unlock = Store<Unlock>.accum((ctx) {
       .read(foregrounds)
       .resumed
       .listen((away) => unlockReturned(ctx, away));
+  final exits = ctx
+      .read(foregrounds)
+      .exits
+      .listen((ready) => exitAsked(ctx, ready));
   ctx.on(ctx.dispose).parallel((_) async* {
     await returns.cancel();
+    await exits.cancel();
+  });
+  ctx.on(exitAsked).parallel((ready) async* {
+    final work = ctx.read(finishing);
+    if (work is FinishingWorking) {
+      yield (_) => const Unlock.locked();
+      await work.over.timeout(ctx.read(finishingLimit), onTimeout: () {});
+    }
+    ready.complete();
   });
   ctx.on(unlockReturned).drop((away) async* {
     if (away < Unlock.absence || ctx.current is! UnlockOpened) {

@@ -81,6 +81,9 @@ final entries = Store<Entries>.accum((ctx) {
       }
       entriesSeen(ctx);
     } on VaultFailure catch (failure) {
+      if (failure.problem == VaultProblem.sealed) {
+        return;
+      }
       reachObserved(ctx, Reach.unreachable(failure.reason));
       if (ctx.current is! EntriesRead) {
         yield (_) => Entries.unread(failure.reason);
