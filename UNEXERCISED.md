@@ -454,7 +454,9 @@ keyboard.
 
 **What the code asks the platform for.** The fields switch off autocorrection,
 suggestions and smart punctuation as Flutter hands them to the platform's
-keyboard (`mobile/lib/entries/widget/value_field.dart`).
+keyboard (`mobile/lib/entries/widget/value_field.dart`,
+`mobile/lib/phrase/widget/words_field.dart`). The words of the phrase are kept
+from autofill services too.
 
 **What cannot be run here.** The keyboard is the platform's, and an iPhone's
 is the one that changes most.

@@ -2,6 +2,7 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
 import "package:ownsecret/address/model/pair.dart";
 import "package:ownsecret/phrase/model/recovery_phrase.dart";
+import "package:ownsecret/phrase/model/wordlist.dart";
 import "package:ownsecret/signup/model/new_account.dart";
 
 part "sign_up.freezed.dart";
@@ -45,6 +46,13 @@ sealed class SignUp with _$SignUp {
     required RecoveryPhrase phrase,
     required IList<AskedWord> words,
   }) = SignUpCreating;
+
+  bool get isAnswered => switch (this) {
+    SignUpConfirming(:final words) => words.every(
+      (word) => Wordlist.english.holds(word.typed),
+    ),
+    _ => false,
+  };
 
   SignUp withEmail(String text) => switch (this) {
     SignUpAsking(:final server) => SignUp.asking(email: text, server: server),

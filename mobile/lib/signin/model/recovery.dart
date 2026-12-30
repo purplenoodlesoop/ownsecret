@@ -1,4 +1,5 @@
 import "package:freezed_annotation/freezed_annotation.dart";
+import "package:ownsecret/phrase/model/recovery_phrase.dart";
 
 part "recovery.freezed.dart";
 
@@ -16,6 +17,11 @@ sealed class Recovery with _$Recovery {
     required String server,
     required String words,
   }) = RecoveryWorking;
+
+  bool get isReady => switch (this) {
+    RecoveryTyping(:final words) => PhraseResult.isPhrase(words),
+    RecoveryWorking() => false,
+  };
 
   Recovery withServer(String text) => switch (this) {
     RecoveryTyping(:final words) => Recovery.typing(server: text, words: words),

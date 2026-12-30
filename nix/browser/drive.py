@@ -59,9 +59,12 @@ def phrase(app):
 def gives_words_back(app, words):
     app.tap("I have written them down")
     app.shows("Make the account")
-    for label in [row[2] for row in app.seen() if row[0] == "INPUT"]:
-        position = int(re.match(r"Word (\d+)", label).group(1))
-        app.type(f"Word {position}", words[position])
+    for _ in range(4):
+        label = next(row[2] for row in app.seen() if row[0] == "INPUT")
+        position = int(re.match(r"Word (\d+) of 12", label).group(1))
+        app.type(f"Word {position} of 12", words[position])
+        app.tap(words[position])
+    app.shows("All four are here")
     app.tap("Make the account")
 
 
@@ -93,7 +96,7 @@ def keeps_its_account(port, server, email):
 
 def brings_back(app, server, words):
     app.tap("Use the recovery phrase")
-    app.type("The twelve words", " ".join(words))
+    app.pastes("Word 1 of 12", " ".join(words), "All twelve are here")
     app.tap("Bring the account back")
     app.shows("Bank")
 

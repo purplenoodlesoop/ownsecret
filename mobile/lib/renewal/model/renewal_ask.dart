@@ -1,4 +1,5 @@
 import "package:freezed_annotation/freezed_annotation.dart";
+import "package:ownsecret/phrase/model/recovery_phrase.dart";
 
 part "renewal_ask.freezed.dart";
 
@@ -23,6 +24,15 @@ sealed class RenewalAsk with _$RenewalAsk {
     RenewalAsking() || RenewalGiving() => true,
     RenewalIdle() ||
     RenewalDue() ||
+    RenewalPutAside() ||
+    RenewalHeld() => false,
+  };
+
+  bool get isReady => switch (this) {
+    RenewalAsking(:final words) => PhraseResult.isPhrase(words),
+    RenewalIdle() ||
+    RenewalDue() ||
+    RenewalGiving() ||
     RenewalPutAside() ||
     RenewalHeld() => false,
   };

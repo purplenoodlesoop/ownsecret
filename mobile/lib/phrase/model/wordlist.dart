@@ -1,6 +1,7 @@
 import "dart:math";
 
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
+import "package:ownsecret/phrase/model/nearness.dart";
 
 extension type const Wordlist._(IList<String> words) {
   static final english = Wordlist._(_english.split(" ").lock);
@@ -200,4 +201,30 @@ extension type const Wordlist._(IList<String> words) {
   String pick(Random random) => words[random.nextInt(words.length)];
 
   bool holds(String word) => words.contains(word);
+
+  IList<String> fitting(String letters) => letters.isEmpty
+      ? const IListConst([])
+      : words.where((word) => word.startsWith(letters)).toIList();
+
+  String? meantBy(String letters) => holds(letters)
+      ? letters
+      : switch (fitting(letters)) {
+          IList(length: 1, :final single) => single,
+          _ => null,
+        };
+
+  IList<String> nearTo(String typed) {
+    final near =
+        [for (final word in words) Nearness.between(typed, word)]
+            .where((one) => one.isWithin(Nearness.farthestFor(typed)))
+            .toList()
+          ..sort((one, other) => one.compareTo(other));
+    return near
+        .where((one) => one.isBeside(near.first))
+        .take(nearest)
+        .map((one) => one.how.word)
+        .toIList();
+  }
+
+  static const nearest = 4;
 }

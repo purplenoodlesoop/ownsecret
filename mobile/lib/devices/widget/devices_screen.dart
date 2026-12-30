@@ -2,12 +2,12 @@ import "dart:async";
 
 import "package:auto_route/auto_route.dart";
 import "package:caffeine/caffeine.dart";
+import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/app/widget/card_page.dart";
 import "package:ownsecret/app/widget/confirm.dart";
 import "package:ownsecret/app/widget/dock.dart";
-import "package:ownsecret/app/widget/field.dart";
 import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/app/widget/reason.dart";
 import "package:ownsecret/cipher/model/cipher.dart";
@@ -18,6 +18,8 @@ import "package:ownsecret/devices/store/cut_off.dart";
 import "package:ownsecret/devices/store/devices.dart";
 import "package:ownsecret/devices/widget/leaving_controls.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart";
+import "package:ownsecret/phrase/model/recovery_phrase.dart";
+import "package:ownsecret/phrase/widget/words_field.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
 
@@ -131,7 +133,9 @@ class _Words extends StatelessWidget {
           tooltip: "Leave it",
         ),
         PillButton(
-          onPressed: () => cutOffSubmitted(scope),
+          onPressed: PhraseResult.isPhrase(words)
+              ? () => cutOffSubmitted(scope)
+              : null,
           label: "Cut off",
           weight: Weight.leading,
         ),
@@ -142,13 +146,14 @@ class _Words extends StatelessWidget {
           "recovery phrase. Nothing is sent until the words are this "
           "account's own.",
         ),
-        TypedField(
-          label: "The twelve words",
-          initial: words,
-          isLong: true,
-          onTyped: (text) => cutOffWordsTyped(scope, text),
+        WordsField(
+          initial: words.split(" ").lock,
+          onGiven: (given) => cutOffWordsTyped(scope, given.join(" ")),
+          outcome: switch (error) {
+            null => null,
+            final String said => Reason(said),
+          },
         ),
-        if (error case final String said) Reason(said),
       ],
     );
   }

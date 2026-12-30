@@ -1,11 +1,12 @@
 import "package:caffeine/caffeine.dart";
+import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/app/widget/card_page.dart";
 import "package:ownsecret/app/widget/dock.dart";
-import "package:ownsecret/app/widget/field.dart";
 import "package:ownsecret/app/widget/pieces.dart";
 import "package:ownsecret/app/widget/reason.dart";
+import "package:ownsecret/phrase/widget/words_field.dart";
 import "package:ownsecret/renewal/model/renewal_ask.dart";
 import "package:ownsecret/renewal/store/renewal_ask.dart";
 
@@ -45,7 +46,7 @@ class _Asking extends StatelessWidget {
           label: "Not now",
         ),
         PillButton(
-          onPressed: held is RenewalAsking ? () => renewalGiven(scope) : null,
+          onPressed: held.isReady ? () => renewalGiven(scope) : null,
           label: "Give",
           weight: Weight.leading,
         ),
@@ -86,13 +87,15 @@ class _Words extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TypedField(
-          label: "The twelve words",
-          initial: words,
-          isLong: true,
-          onTyped: (text) => renewalWordsTyped(scope, text),
+        WordsField(
+          initial: words.split(" ").lock,
+          isFirst: false,
+          onGiven: (given) => renewalWordsTyped(scope, given.join(" ")),
+          outcome: switch (error) {
+            null => null,
+            final String said => Reason(said),
+          },
         ),
-        if (error case final String said) Reason(said),
       ],
     );
   }

@@ -88,15 +88,14 @@ enum Appearance {
 
   final ({Tone ground, Tone ink, Tone soft, Tone tile}) flavours;
 
-  Flavour flavour(String name) {
-    final hue = FlavourHue.hueOf(name);
-    return (
-      ground: flavours.ground.at(hue),
-      ink: flavours.ink.at(hue),
-      soft: flavours.soft.at(hue),
-      tile: flavours.tile.at(hue),
-    );
-  }
+  Flavour flavour(String name) => flavourAt(FlavourHue.hueOf(name));
+
+  Flavour flavourAt(double hue) => (
+    ground: flavours.ground.at(hue),
+    ink: flavours.ink.at(hue),
+    soft: flavours.soft.at(hue),
+    tile: flavours.tile.at(hue),
+  );
 
   SystemUiOverlayStyle get system =>
       (this == light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
@@ -183,6 +182,12 @@ typedef Tone = (double lightness, double colourfulness);
 typedef Flavour = ({Color ground, Color ink, Color soft, Color tile});
 
 extension FlavourHue on Flavour {
+  static const _first = 330.0;
+
+  static const _turn = 30.0;
+
+  static double hueAt(int place) => (_first + place * _turn) % 360;
+
   static double hueOf(String name) =>
       name.codeUnits.fold(
         0x811C9DC5,

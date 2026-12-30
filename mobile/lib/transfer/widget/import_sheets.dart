@@ -1,11 +1,12 @@
 import "package:caffeine/caffeine.dart";
+import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/app/widget/dock.dart";
 import "package:ownsecret/app/widget/field.dart";
-import "package:ownsecret/app/widget/reason.dart";
 import "package:ownsecret/app/widget/sheet.dart";
 import "package:ownsecret/phrase/model/recovery_phrase.dart";
+import "package:ownsecret/phrase/widget/words_field.dart";
 import "package:ownsecret/transfer/store/import_secrets.dart";
 import "package:ownsecret/transfer/store/transfer.dart";
 
@@ -26,10 +27,9 @@ class AskForThePhrase extends StatelessWidget {
         PillButton(
           label: "Import",
           weight: Weight.leading,
-          onPressed: switch (PhraseResult.parse(typed)) {
-            PhraseAccepted() => () => Navigator.of(context).pop(typed),
-            PhraseRefused() => null,
-          },
+          onPressed: PhraseResult.isPhrase(typed)
+              ? () => Navigator.of(context).pop(typed)
+              : null,
         ),
       ],
       children: [
@@ -37,14 +37,10 @@ class AskForThePhrase extends StatelessWidget {
           "The twelve words of the recovery phrase that protects the "
           "file, which can be another account's.",
         ),
-        TypedField(
-          label: "Recovery phrase",
-          initial: "",
-          isLong: true,
-          onTyped: (words) => importPhraseTyped(scope, words),
+        WordsField(
+          initial: const IListConst([]),
+          onGiven: (given) => importPhraseTyped(scope, given.join(" ")),
         ),
-        if (typed.isNotEmpty && PhraseResult.parse(typed) is PhraseRefused)
-          const Reason("That is not a recovery phrase."),
       ],
     );
   }
