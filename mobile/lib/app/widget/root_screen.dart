@@ -5,6 +5,7 @@ import "package:ownsecret/app/widget/reason.dart";
 import "package:ownsecret/entries/widget/entries_screen.dart";
 import "package:ownsecret/fill/store/filling.dart";
 import "package:ownsecret/renewal/store/renewing.dart";
+import "package:ownsecret/server/store/settling.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/signin/widget/entrance_screen.dart";
@@ -32,7 +33,8 @@ class _Account extends StatelessWidget {
       ..state(watching)
       ..state(filling)
       ..state(keptDays)
-      ..state(renewing);
+      ..state(renewing)
+      ..state(settled);
     return const EntriesScreen();
   }
 }
