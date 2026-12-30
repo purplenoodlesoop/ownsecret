@@ -15,6 +15,7 @@ import "package:ownsecret/contacts/store/contacts.dart";
 import "package:ownsecret/entries/model/entry.dart";
 import "package:ownsecret/entries/model/vault.dart";
 import "package:ownsecret/entries/store/entries.dart";
+import "package:ownsecret/entries/store/rewriting.dart";
 import "package:ownsecret/entries/store/writes.dart";
 import "package:ownsecret/gen/ownsecret/v1/share.pb.dart" as pb;
 import "package:ownsecret/session/model/reach.dart";
@@ -42,8 +43,8 @@ extension Inviting on StoreAcc<Invite> {
     if (email.toLowerCase() == held.account.email.text.toLowerCase()) {
       return const Invite.failed("That is this account's own address.");
     }
-    final entry = read(entries).entry(entryId, shared: false);
-    if (entry == null) {
+    final known = read(entries).entry(entryId, shared: false);
+    if (known == null) {
       return const Invite.failed("That entry is not this account's to share.");
     }
     final keys = read(cipher);
@@ -67,6 +68,7 @@ extension Inviting on StoreAcc<Invite> {
       if (!held.material.isFormer && found.identity.isFormer) {
         throw const NotMoved();
       }
+      final entry = await standingAfresh(entryId);
       final sealing = (
         entryKey: await keys.sealEntryKey(
           found.accountKey,

@@ -171,6 +171,12 @@ extension on Device {
     (held) => held.map((one) => one.content.name).toSet().containsAll(names),
   );
 
+  Future<void> untilResealed(Set<String> names) => untilListed(
+    (held) =>
+        held.map((one) => one.content.name).toSet().containsAll(names) &&
+        held.every((one) => one.sealedEntryKey.isPresent),
+  );
+
   Bytes sealedKeyOf(String name) =>
       entriesHeld.firstWhere((one) => one.content.name == name).sealedEntryKey;
 
@@ -200,14 +206,10 @@ void main() {
 
     await laptop.givesWords(earlier.words("ann"));
     await laptop.untilMoved();
-    await laptop.untilNamed(hers);
+    await laptop.untilResealed(hers);
     expect({
       for (final one in laptop.entriesHeld) one.entryId: one.content,
     }, before);
-    expect(
-      laptop.entriesHeld.every((one) => one.sealedEntryKey.isPresent),
-      true,
-    );
     expect(
       ((await server.opened(earlier.link)) as LinkPageOpened).content.name,
       "Bank",

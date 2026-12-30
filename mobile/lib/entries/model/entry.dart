@@ -18,6 +18,7 @@ abstract class VaultEntry with _$VaultEntry {
     required Bytes sealedContent,
     required Bytes sealedEntryKey,
     required EntryKey entryKey,
+    required int keyCount,
     required int listedAtMillis,
     required int updatedAtMillis,
     required bool shared,

@@ -102,6 +102,7 @@ void main() {
         sealedContent: ofLength(0),
         sealedEntryKey: ofLength(0),
         entryKey: EntryKey(ofLength(0)),
+        keyCount: KeyMaterial.firstCount,
         listedAtMillis: 0,
         updatedAtMillis: 0,
         shared: false,

@@ -3,9 +3,25 @@ import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/cipher/model/cipher.dart";
 import "package:ownsecret/cipher/model/entry_content.dart";
 import "package:ownsecret/cipher/model/keys.dart";
+import "package:ownsecret/entries/model/entry.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart" as pb;
 
 extension EntrySealing on Cipher {
+  Future<pb.Entry> sealedUnder(KeyMaterial material, VaultEntry entry) async =>
+      entry.keyCount == material.count
+      ? entry.sealed
+      : entry
+            .copyWith(
+              sealedEntryKey: entry.shared
+                  ? await sealEntryKey(
+                      await accountKeyOf(material),
+                      entry.entryKey,
+                      entry.entryId,
+                    )
+                  : await keepEntryKey(material, entry.entryKey, entry.entryId),
+            )
+            .sealed;
+
   EntryKey entryKeyAfter(
     EntryKey standing, {
     required KeyMaterial material,

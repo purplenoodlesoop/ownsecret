@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:caffeine/caffeine.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
@@ -12,6 +14,7 @@ import "fake/entries.dart";
 import "fake/former.dart";
 import "fake/harness.dart";
 import "fake/steps.dart";
+import "fake/transport.dart";
 
 final class Family {
   const Family({
@@ -85,6 +88,45 @@ final class Family {
             devices,
         "a device never gave its new key",
       );
+}
+
+final class Unread {
+  const Unread._(this._family, this.device, this._list);
+
+  static Future<Unread> after(Family family) async {
+    final Harness(:faults, :world) = family.harness;
+    final device = family.first.started();
+    await device.untilListed((held) => held.isNotEmpty);
+    await device.scope.until<RenewalAsk, RenewalAsking>(renewalAsk);
+    faults.unheard.add("Watch");
+    world.endWatches();
+    final moved = Completer<void>();
+    faults.slow["CutOffDevice"] = moved.future;
+    await device.givesWords(family.ann.phrase.text);
+    await _heard(faults);
+    final list = Completer<void>();
+    faults.slow["ListEntries"] = list.future;
+    moved.complete();
+    await device.untilMoved();
+    await _heard(faults);
+    return Unread._(family, device, list);
+  }
+
+  static Future<void> _heard(Faults faults) => Harness.waitUntil(
+    () => faults.slow.isEmpty,
+    "the call that is held back was never made",
+  );
+
+  final Family _family;
+
+  final Device device;
+
+  final Completer<void> _list;
+
+  void goesOn() {
+    _family.harness.faults.unheard.clear();
+    _list.complete();
+  }
 }
 
 extension Moving on Device {

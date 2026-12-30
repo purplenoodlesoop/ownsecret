@@ -72,12 +72,13 @@ extension on StoreAcc<Linking> {
   Future<Linking> _making(String entryId) async {
     final talking = read(vault);
     final held = read(session);
-    final entry = read(entries).entry(entryId, shared: false);
-    if (talking == null || held is! SessionSignedIn || entry == null) {
+    final known = read(entries).entry(entryId, shared: false);
+    if (talking == null || held is! SessionSignedIn || known == null) {
       return const Linking.failed(notOurs);
     }
     final keys = read(cipher);
     try {
+      final entry = await standingAfresh(entryId);
       final minted = await keys.mintedLink(
         linkId: LinkAddress.mintId(Random.secure()),
         entryId: entryId,

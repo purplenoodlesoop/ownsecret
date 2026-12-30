@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:drift/drift.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/foundation.dart" show listEquals;
@@ -38,16 +40,17 @@ final class KeptDatabase extends _$KeptDatabase {
   });
 
   Future<void> keep({
-    required IList<pb.Entry> entries,
+    required FutureOr<IList<pb.Entry>> entries,
     required IList<pb.Invitation> invitations,
   }) => transaction(() async {
+    final wanted = await entries;
     await markKept();
     await _settled(
-      entries.map((one) => one.writeToBuffer()).toIList(),
+      wanted.map((one) => one.writeToBuffer()).toIList(),
       await sealedEntries().get(),
       keepEntry,
     );
-    await forgetEntriesFrom(entries.length);
+    await forgetEntriesFrom(wanted.length);
     await _settled(
       invitations.map((one) => one.writeToBuffer()).toIList(),
       await sealedInvitations().get(),
