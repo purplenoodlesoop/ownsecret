@@ -156,11 +156,11 @@ return refused(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String reason)?  unreachable,TResult Function( String reason)?  refused,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String reason)?  unreachable,TResult Function( String reason,  bool isLasting)?  refused,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CallUnreachable() when unreachable != null:
 return unreachable(_that.reason);case CallRefused() when refused != null:
-return refused(_that.reason);case _:
+return refused(_that.reason,_that.isLasting);case _:
   return orElse();
 
 }
@@ -178,11 +178,11 @@ return refused(_that.reason);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String reason)  unreachable,required TResult Function( String reason)  refused,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String reason)  unreachable,required TResult Function( String reason,  bool isLasting)  refused,}) {final _that = this;
 switch (_that) {
 case CallUnreachable():
 return unreachable(_that.reason);case CallRefused():
-return refused(_that.reason);}
+return refused(_that.reason,_that.isLasting);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -196,11 +196,11 @@ return refused(_that.reason);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String reason)?  unreachable,TResult? Function( String reason)?  refused,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String reason)?  unreachable,TResult? Function( String reason,  bool isLasting)?  refused,}) {final _that = this;
 switch (_that) {
 case CallUnreachable() when unreachable != null:
 return unreachable(_that.reason);case CallRefused() when refused != null:
-return refused(_that.reason);case _:
+return refused(_that.reason,_that.isLasting);case _:
   return null;
 
 }
@@ -280,10 +280,11 @@ as String,
 
 
 class CallRefused implements CallFailure {
-  const CallRefused(this.reason);
+  const CallRefused(this.reason, {this.isLasting = false});
   
 
 @override final  String reason;
+@JsonKey() final  bool isLasting;
 
 /// Create a copy of CallFailure
 /// with the given fields replaced by the non-null parameter values.
@@ -295,18 +296,18 @@ $CallRefusedCopyWith<CallRefused> get copyWith => _$CallRefusedCopyWithImpl<Call
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is CallRefused&&(identical(other.reason, reason) || other.reason == reason));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is CallRefused&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.isLasting, isLasting) || other.isLasting == isLasting));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,reason);
+    return Object.hash(runtimeType,reason,isLasting);
 }
 
 @override
 String toString() {
-    return 'CallFailure.refused(reason: $reason)';
+    return 'CallFailure.refused(reason: $reason, isLasting: $isLasting)';
 }
 
 
@@ -317,7 +318,7 @@ abstract mixin class $CallRefusedCopyWith<$Res> implements $CallFailureCopyWith<
   factory $CallRefusedCopyWith(CallRefused value, $Res Function(CallRefused) _then) = _$CallRefusedCopyWithImpl;
 @override @useResult
 $Res call({
- String reason
+ String reason, bool isLasting
 });
 
 
@@ -334,10 +335,11 @@ class _$CallRefusedCopyWithImpl<$Res>
 
 /// Create a copy of CallFailure
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? reason = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? reason = null,Object? isLasting = null,}) {
   return _then(CallRefused(
 null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
-as String,
+as String,isLasting: null == isLasting ? _self.isLasting : isLasting // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

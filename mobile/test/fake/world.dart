@@ -5,7 +5,6 @@ import "package:flutter/foundation.dart";
 import "package:grpc/grpc.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/cipher/model/cipher.dart";
-import "package:ownsecret/gen/ownsecret/v1/account.pb.dart";
 import "package:ownsecret/gen/ownsecret/v1/common.pb.dart";
 import "package:ownsecret/gen/ownsecret/v1/device.pb.dart";
 
@@ -84,8 +83,6 @@ final class World {
   bool get keepsVersions => !former.value && !keepsNothing.value;
 
   final spent = <String>{};
-
-  final madeUnder = <String, CreateAccountResponse>{};
 
   final letIn = <String, WatchJoinResponse>{};
 

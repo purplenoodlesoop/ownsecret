@@ -3,6 +3,7 @@ import "package:ownsecret/address/model/email_address.dart";
 import "package:ownsecret/address/model/server_address.dart";
 import "package:ownsecret/cipher/model/keys.dart";
 import "package:ownsecret/session/model/account.dart";
+import "package:ownsecret/signup/model/new_account.dart";
 
 part "session.freezed.dart";
 
@@ -10,7 +11,7 @@ part "session.freezed.dart";
 sealed class Session with _$Session {
   const factory Session.unread() = SessionUnread;
 
-  const factory Session.signedOut() = SessionSignedOut;
+  const factory Session.signedOut({NewAccount? begun}) = SessionSignedOut;
 
   const factory Session.signedIn({
     required Account account,

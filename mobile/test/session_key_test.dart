@@ -6,6 +6,7 @@ import "package:ownsecret/session/model/kept.dart";
 import "package:ownsecret/session/model/readiness.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
+import "package:ownsecret/signup/model/new_account.dart";
 import "package:ownsecret/unlock/model/unlock.dart";
 import "package:ownsecret/unlock/store/unlock.dart";
 
@@ -110,6 +111,12 @@ final class RefusedDeviceStore implements DeviceStore {
 
   @override
   Future<void> keep(SessionSignedIn session) async {}
+
+  @override
+  Future<void> begin(NewAccount account) async {}
+
+  @override
+  Future<void> giveUp() async {}
 
   @override
   Future<void> wipe() async {}

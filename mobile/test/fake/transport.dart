@@ -90,6 +90,8 @@ final class Faults extends ServerInterceptor {
 
   final silent = <String>{};
 
+  final refusing = <String, GrpcError>{};
+
   final slow = <String, Future<void>>{};
 
   final ValueNotifier<Duration> distance = ValueNotifier(Duration.zero);
@@ -108,6 +110,9 @@ final class Faults extends ServerInterceptor {
     }
     if (unheard.contains(method.name)) {
       throw _lost;
+    }
+    if (refusing[method.name] case final refusal?) {
+      throw refusal;
     }
     if (silent.contains(method.name)) {
       await Completer<void>().future;

@@ -19,6 +19,8 @@ sealed class Purpose with _$Purpose {
 
   const factory Purpose.keptSession() = KeptSessionPurpose;
 
+  const factory Purpose.keptSignUp() = KeptSignUpPurpose;
+
   const Purpose._();
 
   String get label => switch (this) {
@@ -28,6 +30,7 @@ sealed class Purpose with _$Purpose {
     ExportKeyPurpose() => "export-key",
     KeyMaterialPurpose() => "key-material",
     KeptSessionPurpose() => "kept-session",
+    KeptSignUpPurpose() => "kept-sign-up",
   };
 
   Uint8List get context => Tagged.text(switch (this) {
@@ -35,6 +38,6 @@ sealed class Purpose with _$Purpose {
     EntryNamePurpose(:final entryId) ||
     ExportKeyPurpose(:final entryId) => entryId,
     LinkSecretPurpose(:final linkId) => linkId,
-    KeyMaterialPurpose() || KeptSessionPurpose() => "",
+    KeyMaterialPurpose() || KeptSessionPurpose() || KeptSignUpPurpose() => "",
   });
 }

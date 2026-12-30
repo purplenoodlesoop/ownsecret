@@ -56,7 +56,7 @@ extension PurposePatterns on Purpose {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EntryKeyPurpose value)?  entryKey,TResult Function( EntryNamePurpose value)?  entryName,TResult Function( LinkSecretPurpose value)?  linkSecret,TResult Function( ExportKeyPurpose value)?  exportKey,TResult Function( KeyMaterialPurpose value)?  keyMaterial,TResult Function( KeptSessionPurpose value)?  keptSession,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EntryKeyPurpose value)?  entryKey,TResult Function( EntryNamePurpose value)?  entryName,TResult Function( LinkSecretPurpose value)?  linkSecret,TResult Function( ExportKeyPurpose value)?  exportKey,TResult Function( KeyMaterialPurpose value)?  keyMaterial,TResult Function( KeptSessionPurpose value)?  keptSession,TResult Function( KeptSignUpPurpose value)?  keptSignUp,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case EntryKeyPurpose() when entryKey != null:
@@ -65,7 +65,8 @@ return entryName(_that);case LinkSecretPurpose() when linkSecret != null:
 return linkSecret(_that);case ExportKeyPurpose() when exportKey != null:
 return exportKey(_that);case KeyMaterialPurpose() when keyMaterial != null:
 return keyMaterial(_that);case KeptSessionPurpose() when keptSession != null:
-return keptSession(_that);case _:
+return keptSession(_that);case KeptSignUpPurpose() when keptSignUp != null:
+return keptSignUp(_that);case _:
   return orElse();
 
 }
@@ -83,7 +84,7 @@ return keptSession(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EntryKeyPurpose value)  entryKey,required TResult Function( EntryNamePurpose value)  entryName,required TResult Function( LinkSecretPurpose value)  linkSecret,required TResult Function( ExportKeyPurpose value)  exportKey,required TResult Function( KeyMaterialPurpose value)  keyMaterial,required TResult Function( KeptSessionPurpose value)  keptSession,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EntryKeyPurpose value)  entryKey,required TResult Function( EntryNamePurpose value)  entryName,required TResult Function( LinkSecretPurpose value)  linkSecret,required TResult Function( ExportKeyPurpose value)  exportKey,required TResult Function( KeyMaterialPurpose value)  keyMaterial,required TResult Function( KeptSessionPurpose value)  keptSession,required TResult Function( KeptSignUpPurpose value)  keptSignUp,}){
 final _that = this;
 switch (_that) {
 case EntryKeyPurpose():
@@ -92,7 +93,8 @@ return entryName(_that);case LinkSecretPurpose():
 return linkSecret(_that);case ExportKeyPurpose():
 return exportKey(_that);case KeyMaterialPurpose():
 return keyMaterial(_that);case KeptSessionPurpose():
-return keptSession(_that);}
+return keptSession(_that);case KeptSignUpPurpose():
+return keptSignUp(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -106,7 +108,7 @@ return keptSession(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EntryKeyPurpose value)?  entryKey,TResult? Function( EntryNamePurpose value)?  entryName,TResult? Function( LinkSecretPurpose value)?  linkSecret,TResult? Function( ExportKeyPurpose value)?  exportKey,TResult? Function( KeyMaterialPurpose value)?  keyMaterial,TResult? Function( KeptSessionPurpose value)?  keptSession,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EntryKeyPurpose value)?  entryKey,TResult? Function( EntryNamePurpose value)?  entryName,TResult? Function( LinkSecretPurpose value)?  linkSecret,TResult? Function( ExportKeyPurpose value)?  exportKey,TResult? Function( KeyMaterialPurpose value)?  keyMaterial,TResult? Function( KeptSessionPurpose value)?  keptSession,TResult? Function( KeptSignUpPurpose value)?  keptSignUp,}){
 final _that = this;
 switch (_that) {
 case EntryKeyPurpose() when entryKey != null:
@@ -115,7 +117,8 @@ return entryName(_that);case LinkSecretPurpose() when linkSecret != null:
 return linkSecret(_that);case ExportKeyPurpose() when exportKey != null:
 return exportKey(_that);case KeyMaterialPurpose() when keyMaterial != null:
 return keyMaterial(_that);case KeptSessionPurpose() when keptSession != null:
-return keptSession(_that);case _:
+return keptSession(_that);case KeptSignUpPurpose() when keptSignUp != null:
+return keptSignUp(_that);case _:
   return null;
 
 }
@@ -132,7 +135,7 @@ return keptSession(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String entryId)?  entryKey,TResult Function( String entryId)?  entryName,TResult Function( String linkId)?  linkSecret,TResult Function( String entryId)?  exportKey,TResult Function()?  keyMaterial,TResult Function()?  keptSession,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String entryId)?  entryKey,TResult Function( String entryId)?  entryName,TResult Function( String linkId)?  linkSecret,TResult Function( String entryId)?  exportKey,TResult Function()?  keyMaterial,TResult Function()?  keptSession,TResult Function()?  keptSignUp,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case EntryKeyPurpose() when entryKey != null:
 return entryKey(_that.entryId);case EntryNamePurpose() when entryName != null:
@@ -140,7 +143,8 @@ return entryName(_that.entryId);case LinkSecretPurpose() when linkSecret != null
 return linkSecret(_that.linkId);case ExportKeyPurpose() when exportKey != null:
 return exportKey(_that.entryId);case KeyMaterialPurpose() when keyMaterial != null:
 return keyMaterial();case KeptSessionPurpose() when keptSession != null:
-return keptSession();case _:
+return keptSession();case KeptSignUpPurpose() when keptSignUp != null:
+return keptSignUp();case _:
   return orElse();
 
 }
@@ -158,7 +162,7 @@ return keptSession();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String entryId)  entryKey,required TResult Function( String entryId)  entryName,required TResult Function( String linkId)  linkSecret,required TResult Function( String entryId)  exportKey,required TResult Function()  keyMaterial,required TResult Function()  keptSession,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String entryId)  entryKey,required TResult Function( String entryId)  entryName,required TResult Function( String linkId)  linkSecret,required TResult Function( String entryId)  exportKey,required TResult Function()  keyMaterial,required TResult Function()  keptSession,required TResult Function()  keptSignUp,}) {final _that = this;
 switch (_that) {
 case EntryKeyPurpose():
 return entryKey(_that.entryId);case EntryNamePurpose():
@@ -166,7 +170,8 @@ return entryName(_that.entryId);case LinkSecretPurpose():
 return linkSecret(_that.linkId);case ExportKeyPurpose():
 return exportKey(_that.entryId);case KeyMaterialPurpose():
 return keyMaterial();case KeptSessionPurpose():
-return keptSession();}
+return keptSession();case KeptSignUpPurpose():
+return keptSignUp();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -180,7 +185,7 @@ return keptSession();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String entryId)?  entryKey,TResult? Function( String entryId)?  entryName,TResult? Function( String linkId)?  linkSecret,TResult? Function( String entryId)?  exportKey,TResult? Function()?  keyMaterial,TResult? Function()?  keptSession,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String entryId)?  entryKey,TResult? Function( String entryId)?  entryName,TResult? Function( String linkId)?  linkSecret,TResult? Function( String entryId)?  exportKey,TResult? Function()?  keyMaterial,TResult? Function()?  keptSession,TResult? Function()?  keptSignUp,}) {final _that = this;
 switch (_that) {
 case EntryKeyPurpose() when entryKey != null:
 return entryKey(_that.entryId);case EntryNamePurpose() when entryName != null:
@@ -188,7 +193,8 @@ return entryName(_that.entryId);case LinkSecretPurpose() when linkSecret != null
 return linkSecret(_that.linkId);case ExportKeyPurpose() when exportKey != null:
 return exportKey(_that.entryId);case KeyMaterialPurpose() when keyMaterial != null:
 return keyMaterial();case KeptSessionPurpose() when keptSession != null:
-return keptSession();case _:
+return keptSession();case KeptSignUpPurpose() when keptSignUp != null:
+return keptSignUp();case _:
   return null;
 
 }
@@ -524,6 +530,38 @@ int get hashCode => runtimeType.hashCode;
 @override
 String toString() {
     return 'Purpose.keptSession()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class KeptSignUpPurpose extends Purpose {
+  const KeptSignUpPurpose(): super._();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is KeptSignUpPurpose);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'Purpose.keptSignUp()';
 }
 
 

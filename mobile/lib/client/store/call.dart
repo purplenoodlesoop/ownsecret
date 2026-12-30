@@ -101,7 +101,7 @@ extension Answering on StoreAcc<Object?> {
         sessionWiped(this);
       }
       reachObserved(this, const Reach.reachable());
-      throw CallFailure.refused(_said(error));
+      throw CallFailure.refused(_said(error), isLasting: error.isLasting);
     }
   }
 

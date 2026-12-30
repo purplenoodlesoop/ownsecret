@@ -30,7 +30,8 @@ final entering = Store<bool>.derive(
               SignUpChecking() ||
               SignUpReading() ||
               SignUpConfirming() ||
-              SignUpCreating() => true,
+              SignUpCreating() ||
+              SignUpGoingOn() => true,
             },
             EntranceJoining() => true,
             EntranceRecovering() => switch (source.read(recovery)) {

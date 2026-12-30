@@ -31,9 +31,12 @@ final class FakeAccounts extends AccountsServiceBase {
       request,
       request.device,
     );
-    final before = world.madeUnder[request.idempotencyKey];
-    if (before != null) {
-      return before;
+    final there = world.accounts[World.folded(request.email)];
+    final key = Bytes.of(request.device.signingKey);
+    for (final device in there?.devices.values ?? const <FakeDevice>[]) {
+      if (Bytes.of(device.signingKey) == key) {
+        return CreateAccountResponse(accountId: there!.id, deviceId: device.id);
+      }
     }
     final availability = world.availabilityOf(request.email);
     if (availability == AddressAvailability.ADDRESS_AVAILABILITY_TAKEN) {
@@ -64,10 +67,7 @@ final class FakeAccounts extends AccountsServiceBase {
       world.proofs[account.email] = request.accountKeyProof;
     }
     final device = world.joined(account, request.device);
-    return world.madeUnder[request.idempotencyKey] = CreateAccountResponse(
-      accountId: account.id,
-      deviceId: device.id,
-    );
+    return CreateAccountResponse(accountId: account.id, deviceId: device.id);
   }
 
   @override

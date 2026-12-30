@@ -157,6 +157,25 @@ phone and a browser ask nothing: there the app ends when the system ends it.
 **What cannot be run here.** The tests ask in the place of the platform. That
 closing the window or quitting from the menu asks wants the desktop.
 
+### A phone: a sign-up goes on after the system ended the app
+
+**The claim.** A phone that ends the app between the four words given back
+and the server's answer goes on with the same account once the app is opened
+and the credential given, and keeping the sign-up puts up no prompt of its
+own.
+
+**What the code asks the platform for.** What is kept of the sign-up is
+written before the server is asked, with the options a session is written
+with (`begin`, `mobile/lib/session/model/secure_device_store.dart`): on iOS
+an item under the same access control, which asks as it is read and not as it
+is written, and on Android from 11 a value under the keystore key that the
+unlock has already opened.
+
+**What cannot be run here.** The tests end the app and open it again over a
+store that stands in for the platform's. How a phone ends an app in the
+background, and whether it prompts as the sign-up is written, wants the
+phone.
+
 ## What a capture of the screen holds
 
 The three captures are the same three the README's table names: a

@@ -4,6 +4,7 @@ import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/signin/model/recovery.dart";
 import "package:ownsecret/signin/store/recovery.dart";
+import "package:ownsecret/signup/model/setback.dart";
 import "package:ownsecret/signup/model/sign_up.dart";
 import "package:ownsecret/signup/store/sign_up.dart";
 
@@ -50,9 +51,9 @@ void main() {
         signUpConfirmed(device);
         final refused = await device.until<SignUp, SignUpConfirming>(
           signUp,
-          where: (held) => held.error != null,
+          where: (held) => held.setback != null,
         );
-        expect(refused.error, isNotNull);
+        expect(refused.setback, const Setback.otherWords());
         expect(harness.world.accounts, isEmpty);
         expect(device.read(session), const Session.signedOut());
         expect(shown.phrase.words.length, 12);

@@ -13,6 +13,9 @@ extension Classified on GrpcError {
 
   bool get isRefusal => code == StatusCode.permissionDenied;
 
+  bool get isLasting =>
+      code == StatusCode.alreadyExists || code == StatusCode.invalidArgument;
+
   bool get isAnotherServer => code == StatusCode.aborted;
 
   bool get worthAnotherTry => isTransportFailure || isAnotherServer;

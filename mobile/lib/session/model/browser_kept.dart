@@ -11,6 +11,7 @@ abstract class BrowserKept with _$BrowserKept {
     required String wrappedSeed,
     required String sealingKey,
     String? session,
+    String? begun,
     String? device,
   }) = _BrowserKept;
 
@@ -20,7 +21,7 @@ abstract class BrowserKept with _$BrowserKept {
   const BrowserKept._();
 
   BrowserKept holding(String sealed, {required String device}) =>
-      copyWith(session: sealed, device: device);
+      copyWith(session: sealed, device: device, begun: null);
 
   bool isOf(String deviceId) =>
       device == deviceId || device == null && session != null;

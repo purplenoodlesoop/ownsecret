@@ -12,6 +12,7 @@ _BrowserKept _$BrowserKeptFromJson(Map<String, dynamic> json) => _BrowserKept(
   wrappedSeed: json['wrappedSeed'] as String,
   sealingKey: json['sealingKey'] as String,
   session: json['session'] as String?,
+  begun: json['begun'] as String?,
   device: json['device'] as String?,
 );
 
@@ -22,5 +23,6 @@ Map<String, dynamic> _$BrowserKeptToJson(_BrowserKept instance) =>
       'wrappedSeed': instance.wrappedSeed,
       'sealingKey': instance.sealingKey,
       'session': instance.session,
+      'begun': instance.begun,
       'device': instance.device,
     };

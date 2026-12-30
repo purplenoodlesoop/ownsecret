@@ -123,11 +123,11 @@ return signedIn(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  unread,TResult Function()?  signedOut,TResult Function( Account account,  DeviceSecrets device,  KeyMaterial material)?  signedIn,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  unread,TResult Function( NewAccount? begun)?  signedOut,TResult Function( Account account,  DeviceSecrets device,  KeyMaterial material)?  signedIn,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SessionUnread() when unread != null:
 return unread();case SessionSignedOut() when signedOut != null:
-return signedOut();case SessionSignedIn() when signedIn != null:
+return signedOut(_that.begun);case SessionSignedIn() when signedIn != null:
 return signedIn(_that.account,_that.device,_that.material);case _:
   return orElse();
 
@@ -146,11 +146,11 @@ return signedIn(_that.account,_that.device,_that.material);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  unread,required TResult Function()  signedOut,required TResult Function( Account account,  DeviceSecrets device,  KeyMaterial material)  signedIn,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  unread,required TResult Function( NewAccount? begun)  signedOut,required TResult Function( Account account,  DeviceSecrets device,  KeyMaterial material)  signedIn,}) {final _that = this;
 switch (_that) {
 case SessionUnread():
 return unread();case SessionSignedOut():
-return signedOut();case SessionSignedIn():
+return signedOut(_that.begun);case SessionSignedIn():
 return signedIn(_that.account,_that.device,_that.material);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -165,11 +165,11 @@ return signedIn(_that.account,_that.device,_that.material);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  unread,TResult? Function()?  signedOut,TResult? Function( Account account,  DeviceSecrets device,  KeyMaterial material)?  signedIn,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  unread,TResult? Function( NewAccount? begun)?  signedOut,TResult? Function( Account account,  DeviceSecrets device,  KeyMaterial material)?  signedIn,}) {final _that = this;
 switch (_that) {
 case SessionUnread() when unread != null:
 return unread();case SessionSignedOut() when signedOut != null:
-return signedOut();case SessionSignedIn() when signedIn != null:
+return signedOut(_that.begun);case SessionSignedIn() when signedIn != null:
 return signedIn(_that.account,_that.device,_that.material);case _:
   return null;
 
@@ -214,33 +214,81 @@ String toString() {
 
 
 class SessionSignedOut extends Session {
-  const SessionSignedOut(): super._();
+  const SessionSignedOut({this.begun}): super._();
   
 
+ final  NewAccount? begun;
 
-
+/// Create a copy of Session
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SessionSignedOutCopyWith<SessionSignedOut> get copyWith => _$SessionSignedOutCopyWithImpl<SessionSignedOut>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionSignedOut);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SessionSignedOut&&(identical(other.begun, begun) || other.begun == begun));
 }
 
 
 @override
-int get hashCode => runtimeType.hashCode;
+int get hashCode {
+    return Object.hash(runtimeType,begun);
+}
 
 @override
 String toString() {
-    return 'Session.signedOut()';
+    return 'Session.signedOut(begun: $begun)';
 }
 
 
 }
 
+/// @nodoc
+abstract mixin class $SessionSignedOutCopyWith<$Res> implements $SessionCopyWith<$Res> {
+  factory $SessionSignedOutCopyWith(SessionSignedOut value, $Res Function(SessionSignedOut) _then) = _$SessionSignedOutCopyWithImpl;
+@useResult
+$Res call({
+ NewAccount? begun
+});
 
 
+$NewAccountCopyWith<$Res>? get begun;
+
+}
+/// @nodoc
+class _$SessionSignedOutCopyWithImpl<$Res>
+    implements $SessionSignedOutCopyWith<$Res> {
+  _$SessionSignedOutCopyWithImpl(this._self, this._then);
+
+  final SessionSignedOut _self;
+  final $Res Function(SessionSignedOut) _then;
+
+/// Create a copy of Session
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? begun = freezed,}) {
+  return _then(SessionSignedOut(
+begun: freezed == begun ? _self.begun : begun // ignore: cast_nullable_to_non_nullable
+as NewAccount?,
+  ));
+}
+
+/// Create a copy of Session
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$NewAccountCopyWith<$Res>? get begun {
+    if (_self.begun == null) {
+    return null;
+  }
+
+  return $NewAccountCopyWith<$Res>(_self.begun!, (value) {
+    return _then(_self.copyWith(begun: value));
+  });
+}
+}
 
 /// @nodoc
 

@@ -2,6 +2,7 @@ import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
+import "package:ownsecret/address/model/pair.dart";
 import "package:ownsecret/app/theme.dart";
 import "package:ownsecret/app/widget/dock.dart";
 import "package:ownsecret/app/widget/pieces.dart";
@@ -9,6 +10,7 @@ import "package:ownsecret/app/widget/reason.dart";
 import "package:ownsecret/phrase/model/recovery_phrase.dart";
 import "package:ownsecret/phrase/widget/word_chip.dart";
 import "package:ownsecret/phrase/widget/words_field.dart";
+import "package:ownsecret/signup/model/setback.dart";
 import "package:ownsecret/signup/model/sign_up.dart";
 import "package:ownsecret/signup/store/sign_up.dart";
 
@@ -43,11 +45,11 @@ class PhraseShown extends StatelessWidget {
 }
 
 class PhraseAsked extends StatelessWidget {
-  const PhraseAsked({required this.words, this.error, super.key});
+  const PhraseAsked({required this.words, this.setback, super.key});
 
   final IList<AskedWord> words;
 
-  final String? error;
+  final Setback? setback;
 
   @override
   Widget build(BuildContext context) {
@@ -73,9 +75,9 @@ class PhraseAsked extends StatelessWidget {
               );
             }
           },
-          outcome: switch (error) {
+          outcome: switch (setback) {
             null => null,
-            final String said => Reason(said),
+            Setback(:final said) => Reason(said),
           },
         ),
         QuietButton(
@@ -85,4 +87,28 @@ class PhraseAsked extends StatelessWidget {
       ],
     );
   }
+}
+
+class AccountAwaited extends StatelessWidget {
+  const AccountAwaited({required this.pair, this.setback, super.key});
+
+  final AddressPair pair;
+
+  final Setback? setback;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Remark(
+        "You wrote the twelve words of ${pair.email.text} down, and its "
+        "account on ${pair.server.url.host} was being made when the app was "
+        "closed or locked. It goes on from there, with the same words.",
+      ),
+      switch (setback) {
+        null => const Working(said: "Making the account…"),
+        Setback(:final said) => Reason(said),
+      },
+    ],
+  );
 }
