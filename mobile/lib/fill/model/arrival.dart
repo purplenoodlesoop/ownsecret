@@ -56,12 +56,14 @@ abstract class Arrival with _$Arrival {
 
   bool isHeldBy(VaultEntry? entry) => entry?.content.password == password;
 
-  bool _belongs(VaultEntry entry, PublicSuffixes suffixes) => switch (host) {
-    final String at => entry.content.sites.any(
-      (site) => site.covers(at, suffixes),
-    ),
-    null => picked.contains(entry.entryId),
-  };
+  bool _belongs(VaultEntry entry, PublicSuffixes suffixes) =>
+      picked.contains(entry.entryId) ||
+      switch (host) {
+        final String at => entry.content.sites.any(
+          (site) => site.covers(at, suffixes),
+        ),
+        null => false,
+      };
 }
 
 @freezed
@@ -79,5 +81,11 @@ abstract class Pick with _$Pick {
     required String entryId,
   }) = _Pick;
 
+  const Pick._();
+
   factory Pick.fromJson(Map<String, Object?> json) => _$PickFromJson(json);
+
+  static const _page = "https://";
+
+  String? get site => app.startsWith(_page) ? app : null;
 }

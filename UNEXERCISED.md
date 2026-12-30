@@ -630,9 +630,10 @@ one.
 **The claim.** A sign-in form, in an app or in a browser that asks the
 system's autofill, gets one offer from OwnSecret, in the keyboard where the
 keyboard shows suggestions; it asks for the credential once and fills in the
-entry, or shows the entries where several belong. An app nothing proves shows
-a warning and the whole list, and remembers the pick. A page without https
-gets no offer. A password typed into a form can be saved.
+entry, or shows the entries where several belong. An app nothing proves, and
+a site no entry names, shows a warning and the whole list, and remembers the
+pick; an entry that belongs to another site is asked about once more. A page
+without https gets no offer. A password typed into a form can be saved.
 
 **What the code asks Android for.** The copy's key is imported into the
 keystore for decryption alone, with authentication required for each use

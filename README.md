@@ -223,8 +223,9 @@ screen leads there. What is offered where, and what a provider may see, is in
 [SPEC.md](SPEC.md) under Filling in. In short: an entry is offered on the site
 its `website` field names -- by registrable domain, over https only -- or on
 that one host alone where the field's key is `exact website`; in an app the
-system itself has proven to belong to that site; and in any other app only
-once its user has picked the entry for it.
+system itself has proven to belong to that site; and in any other app, or on
+Android on a site that no entry names, only once its user has picked the entry
+for it.
 
 | | |
 |---|---|

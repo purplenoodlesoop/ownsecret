@@ -12,6 +12,8 @@ data class Login(
 ) {
     val title get() = name.ifBlank { "Unnamed" }
 
+    val belongsTo get() = sites.map(Site::host).distinct().joinToString(", ")
+
     fun answers(query: String): Boolean {
         val needle = query.trim().lowercase()
         return (listOf(name, username) + sites.map(Site::host)).any { needle in it.lowercase() }
@@ -62,10 +64,34 @@ data class Arrival(
     override fun toString() = "Arrival"
 }
 
-data class Place(val said: String, val hosts: List<String>, val app: App?) {
+data class Place(
+    val said: String,
+    val hosts: List<String>,
+    val app: App?,
+    val isSite: Boolean = false,
+) {
+    val remembered get() = if (isSite) App(SitePick.idOf(said), said) else app
+
     fun offers(login: Login, suffixes: PublicSuffixes, picks: List<Pick>) =
-        login.sites.any { site -> hosts.any { site.covers(it, suffixes) } } ||
-            app != null && picks.any { it.app == app.id && it.entryId == login.id }
+        hasSiteOf(login, suffixes) || picks.any { it.entryId == login.id && isPicked(it, suffixes) }
+
+    fun isPicked(by: Pick, suffixes: PublicSuffixes) =
+        if (isSite) SitePick.covers(by.app, said, suffixes) else by.app == app?.id
+
+    fun nearestFirst(logins: List<Login>, suffixes: PublicSuffixes) = logins.sortedWith(
+        compareBy(
+            { login -> hosts.none { Host.isNamedBy(it, login.name, suffixes) } },
+            { it.sites.isNotEmpty() },
+            { it.title.lowercase() },
+        ),
+    )
+
+    private fun hasSiteOf(login: Login, suffixes: PublicSuffixes) =
+        login.sites.any { site -> hosts.any { site.covers(it, suffixes) } }
+
+    companion object {
+        fun ofSite(host: String) = Place(host, listOf(host), null, isSite = true)
+    }
 }
 
 fun JSONArray.objects() = (0 until length()).map(::getJSONObject)

@@ -1,0 +1,374 @@
+# Where people sign in to well-known services: the site, then the names an entry for it is likely to have.
+# A name that could mean something else is left out, since a password is offered on the site it is given.
+1password.com: 1Password
+500px.com: 500px
+adobe.com: Adobe, Adobe ID, Creative Cloud, Adobe Creative Cloud
+agoda.com: Agoda
+airbnb.com: Airbnb, Аирбнб
+airtable.com: Airtable
+alibaba.com: Alibaba, Алибаба
+aliexpress.com: AliExpress, Алиэкспресс
+alltrails.com: AllTrails
+amazon.com: Amazon, Amazon Prime, Prime Video, Amazon Prime Video, Амазон
+americanexpress.com: American Express, Amex
+ancestry.com: AncestryDNA
+apple.com: Apple, Apple ID, Apple Account, iCloud, App Store, iTunes, Apple Developer, App Store Connect, Эпл, Айклауд
+archive.org: Internet Archive
+arxiv.org: arXiv
+asana.com: Asana
+asos.com: ASOS
+atlassian.com: Atlassian, Trello, Bitbucket
+autodesk.com: Autodesk
+backblaze.com: Backblaze
+badoo.com: Badoo
+bandcamp.com: Bandcamp
+bankofamerica.com: Bank of America
+battle.net: Blizzard, Battlenet
+behance.net: Behance
+bestbuy.com: Best Buy
+binance.com: Binance, Бинанс
+bitly.com: Bitly
+bitwarden.com: Bitwarden
+blablacar.com: BlaBlaCar
+booking.com: Booking, Букинг
+bsky.app: Bluesky, Bsky
+bungie.net: Bungie, Destiny 2
+bybit.com: Bybit
+calendly.com: Calendly
+canva.com: Canva, Канва
+capitalone.com: Capital One
+chase.com: Chase Bank, JPMorgan Chase
+circleci.com: CircleCI
+citi.com: Citibank
+claude.ai: Claude, Claude AI
+claude.com: Anthropic, Anthropic Console
+cloudflare.com: Cloudflare
+codecademy.com: Codecademy
+codeforces.com: Codeforces
+codepen.io: CodePen
+coinbase.com: Coinbase
+costco.com: Costco
+couchsurfing.com: Couchsurfing
+coursera.org: Coursera
+craigslist.org: Craigslist
+crunchyroll.com: Crunchyroll
+datadoghq.com: Datadog
+deepl.com: DeepL
+deezer.com: Deezer
+delta.com: Delta Air Lines
+dhl.com: DHL
+digitalocean.com: DigitalOcean
+discogs.com: Discogs
+discord.com: Discord, Дискорд
+disneyplus.com: Disney Plus, Disney+
+docker.com: Docker, Docker Hub
+doctolib.fr: Doctolib
+doordash.com: DoorDash
+dribbble.com: Dribbble
+dropbox.com: Dropbox, Дропбокс
+duolingo.com: Duolingo, Дуолинго
+ea.com: Electronic Arts, EA Games, EA App
+easyjet.com: easyJet
+ebay.com: eBay, Ебей
+edx.org: edX
+elevenlabs.io: ElevenLabs
+emirates.com: Emirates
+epicgames.com: Epic Games, Fortnite, Epic Games Store
+etsy.com: Etsy
+eventbrite.com: Eventbrite
+evernote.com: Evernote
+expedia.com: Expedia
+expressvpn.com: ExpressVPN
+facebook.com: Facebook, Фейсбук, Messenger, Facebook Messenger
+fastmail.com: Fastmail
+fedex.com: FedEx
+figma.com: Figma, Фигма
+fiverr.com: Fiverr
+flickr.com: Flickr
+flightradar24.com: Flightradar24
+foursquare.com: Foursquare
+garmin.com: Garmin, Garmin Connect
+github.com: GitHub, Гитхаб
+gitlab.com: GitLab, Гитлаб
+godaddy.com: GoDaddy
+gog.com: GOG, GOG Galaxy
+goodreads.com: Goodreads
+google.com: Google, Gmail, Google Account, YouTube, Google Drive, Google Play, Google Cloud, Google Pay, Google Ads, Гугл, Ютуб, Гмейл, Fitbit
+grammarly.com: Grammarly
+gumroad.com: Gumroad
+hackerrank.com: HackerRank
+heroku.com: Heroku
+hetzner.com: Hetzner, Hetzner Cloud
+hilton.com: Hilton, Hilton Honors
+hostinger.com: Hostinger
+hoyoverse.com: HoYoverse, Genshin Impact
+hubspot.com: HubSpot
+huggingface.co: Hugging Face
+humblebundle.com: Humble Bundle
+iherb.com: iHerb, Айхерб
+ikea.com: IKEA, ИКЕА
+imgur.com: Imgur
+indeed.com: Indeed
+instagram.com: Instagram, Инстаграм, Инстаграмм
+intel.com: Intel
+jetbrains.com: JetBrains
+just-eat.co.uk: Just Eat
+kaggle.com: Kaggle
+kayak.com: Kayak
+khanacademy.org: Khan Academy
+kickstarter.com: Kickstarter, Кикстартер
+klarna.com: Klarna
+klm.com: KLM
+kraken.com: Kraken
+last.fm: Lastfm
+lastpass.com: LastPass
+leetcode.com: LeetCode
+letterboxd.com: Letterboxd
+lichess.org: Lichess
+linkedin.com: LinkedIn, Линкедин
+live.com: Microsoft, Microsoft Account, Outlook, Hotmail, OneDrive, Xbox, Xbox Live, Майкрософт
+logitech.com: Logitech
+lufthansa.com: Lufthansa
+lyft.com: Lyft
+mailchimp.com: Mailchimp
+marriott.com: Marriott, Marriott Bonvoy
+meetup.com: Meetup
+memrise.com: Memrise
+microsoftonline.com: Office 365, Microsoft 365, Azure, Microsoft Teams, Azure Portal
+midjourney.com: Midjourney
+miro.com: Miro
+mongodb.com: MongoDB, MongoDB Atlas
+mozilla.org: Mozilla
+mullvad.net: Mullvad, Mullvad VPN
+myanimelist.net: MyAnimeList
+myfitnesspal.com: MyFitnessPal
+myheritage.com: MyHeritage
+namecheap.com: Namecheap
+nespresso.com: Nespresso
+netflix.com: Netflix, Нетфликс
+netlify.com: Netlify
+nexusmods.com: Nexus Mods
+nike.com: Nike
+nintendo.com: Nintendo, Nintendo Account
+nordvpn.com: NordVPN
+notion.com: Notion
+npmjs.com: npm, npmjs
+nvidia.com: NVIDIA
+nytimes.com: New York Times, NYT, The New York Times
+okcupid.com: OkCupid
+onlyfans.com: OnlyFans
+openai.com: OpenAI, ChatGPT, OpenAI Platform
+openstreetmap.org: OpenStreetMap
+oracle.com: Oracle, Oracle Cloud
+overleaf.com: Overleaf
+ovhcloud.com: OVH, OVHcloud
+patreon.com: Patreon, Патреон
+paypal.com: PayPal, Пейпал
+pcloud.com: pCloud
+perplexity.ai: Perplexity
+philips-hue.com: Philips Hue
+pinterest.com: Pinterest, Пинтерест
+pixiv.net: pixiv
+plex.tv: Plex
+porkbun.com: Porkbun
+postman.com: Postman
+proton.me: Proton, ProtonMail, ProtonVPN
+pypi.org: PyPI
+quizlet.com: Quizlet
+quora.com: Quora
+reddit.com: Reddit, Реддит
+redfin.com: Redfin
+replit.com: Replit
+researchgate.net: ResearchGate
+revolut.com: Revolut
+riotgames.com: Riot Games, League of Legends, Valorant
+roblox.com: Roblox, Роблокс
+ryanair.com: Ryanair
+salesforce.com: Salesforce
+samsung.com: Samsung, Samsung Account
+sentry.io: Sentry
+shein.com: SHEIN, Шеин
+shopify.com: Shopify
+shutterstock.com: Shutterstock
+skyscanner.net: Skyscanner
+slack.com: Slack, Слак
+snapchat.com: Snapchat, Снапчат
+sony.com: PlayStation, PSN, PlayStation Network, Sony PlayStation
+soundcloud.com: SoundCloud
+sourceforge.net: SourceForge
+spotify.com: Spotify, Спотифай
+squarespace.com: Squarespace
+stackoverflow.com: Stack Overflow
+starbucks.com: Starbucks
+starlink.com: Starlink
+steampowered.com: Steam, Стим
+strava.com: Strava, Страва
+stripe.com: Stripe
+substack.com: Substack
+supabase.com: Supabase
+surfshark.com: Surfshark
+tado.com: tado
+tailscale.com: Tailscale
+taobao.com: Taobao, Таобао
+teamviewer.com: TeamViewer
+telegram.org: Telegram, Телеграм
+temu.com: Temu, Тему
+tesla.com: Tesla
+ticketmaster.com: Ticketmaster
+tiktok.com: TikTok, ТикТок
+tinder.com: Tinder, Тиндер
+todoist.com: Todoist
+toggl.com: Toggl, Toggl Track
+tripadvisor.com: Tripadvisor
+trustpilot.com: Trustpilot
+tumblr.com: Tumblr
+turkishairlines.com: Turkish Airlines
+twilio.com: Twilio
+twitch.tv: Twitch, Твич
+typeform.com: Typeform
+uber.com: Uber, Uber Eats, Убер
+ubisoft.com: Ubisoft, Ubisoft Connect
+udemy.com: Udemy
+ui.com: Ubiquiti, UniFi
+ultimate-guitar.com: Ultimate Guitar
+unity.com: Unity
+unsplash.com: Unsplash
+upwork.com: Upwork
+usps.com: USPS
+vercel.com: Vercel
+vimeo.com: Vimeo
+vinted.com: Vinted
+vivino.com: Vivino
+walmart.com: Walmart
+wargaming.net: Wargaming, World of Tanks, Мир танков
+wellsfargo.com: Wells Fargo
+whatsapp.com: WhatsApp, WhatsApp Web, Ватсап
+wikipedia.org: Wikipedia, Википедия
+wise.com: TransferWise
+withings.com: Withings
+wix.com: Wix
+wizzair.com: Wizz Air
+x.com: Twitter, Твиттер
+yahoo.com: Yahoo, Yahoo Mail
+ycombinator.com: Hacker News, Y Combinator
+yelp.com: Yelp
+zalando.com: Zalando
+zapier.com: Zapier
+zoho.com: Zoho, Zoho Mail
+zoom.us: Zoom, Зум
+
+# Russia and its neighbours
+2gis.ru: 2GIS, 2ГИС
+4pda.to: 4PDA
+alfabank.ru: Alfa Bank, Альфа Банк
+auto.ru: Авто.ру
+aviasales.ru: Aviasales, Авиасейлс
+avito.ru: Avito, Авито
+beeline.ru: Beeline, Билайн
+boosty.to: Boosty, Бусти
+championat.com: Чемпионат.com
+chitai-gorod.ru: Читай-город
+cian.ru: Cian, ЦИАН
+citilink.ru: Citilink, Ситилинк
+delivery-club.ru: Delivery Club
+dns-shop.ru: DNS Shop, ДНС Шоп
+dodopizza.ru: Dodo Pizza, Додо Пицца
+gazprombank.ru: Gazprombank, Газпромбанк
+gosuslugi.ru: Gosuslugi, Госуслуги, ЕСИА
+habr.com: Habr, Хабр
+hh.ru: HeadHunter
+kaspersky.com: Kaspersky, Касперский, My Kaspersky
+kaspi.kz: Kaspi, Каспи
+kufar.by: Kufar, Куфар
+lamoda.ru: Lamoda, Ламода
+litres.ru: Litres, ЛитРес
+livejournal.com: LiveJournal, Живой Журнал, ЖЖ
+mail.ru: Mailru, Мейл.ру, Мэйл.ру, Почта Mail.ru
+megafon.ru: MegaFon, Мегафон
+mos.ru: Мос.ру
+moysklad.ru: МойСклад
+mts.ru: MTS, МТС
+mvideo.ru: М.Видео
+nic.ru: RU-CENTER
+ok.ru: Odnoklassniki, Одноклассники
+okko.tv: Okko, Окко
+onliner.by: Onliner, Онлайнер
+otzovik.com: Отзовик
+ozon.ru: Ozon, Озон
+pikabu.ru: Pikabu, Пикабу
+pochta.ru: Почта России
+profi.ru: Профи.ру
+psbank.ru: Промсвязьбанк, ПСБ
+raiffeisen.ru: Райффайзенбанк, Райффайзен
+reg.ru: Рег.ру
+rozetka.com.ua: Rozetka, Розетка UA
+rutracker.org: RuTracker, Рутрекер
+rutube.ru: Rutube, Рутуб
+rzd.ru: РЖД
+samokat.ru: Самокат
+sberbank.ru: Sberbank, Sberbank Online, Сбербанк, Сбербанк Онлайн
+selectel.ru: Selectel, Селектел
+skyeng.ru: Skyeng, Скайэнг
+sovcombank.ru: Совкомбанк
+sports.ru: Спортс.ру
+stepik.org: Stepik, Степик
+superjob.ru: SuperJob
+tbank.ru: T-Bank, Tinkoff, Т-Банк, Тинькофф, Тинькоф
+tele2.ru: Tele2, Теле2
+timepad.ru: TimePad, Таймпад
+timeweb.com: Timeweb
+tutu.ru: Туту.ру
+vk.ru: VK, VKontakte, ВКонтакте, ВК, VK ID
+vkusvill.ru: VkusVill, ВкусВилл
+vtb.ru: VTB, ВТБ
+wildberries.ru: Wildberries, Вайлдберриз, Вайлдберис, WB
+yandex.ru: Yandex, Yandex ID, Yandex Mail, Яндекс, Яндекс ID, Яндекс Почта, Яндекс Музыка, Яндекс Маркет, Яндекс Такси, Яндекс Go, Кинопоиск, Kinopoisk
+yoomoney.ru: YooMoney, ЮMoney, ЮМани
+youla.ru: Юла Youla
+
+# Israel
+10bis.co.il: 10bis, Tenbis, תן ביס
+arkia.co.il: Arkia, ארקיע
+bankhapoalim.co.il: Bank Hapoalim, Hapoalim, בנק הפועלים, הפועלים
+bankjerusalem.co.il: Bank of Jerusalem, בנק ירושלים
+bankleumi.co.il: Bank Leumi, Leumi, בנק לאומי
+bezeq.co.il: Bezeq, בזק
+btl.gov.il: Bituah Leumi, ביטוח לאומי
+buyme.co.il: BuyMe, ביימי
+cal-online.co.il: Cal Online, Visa Cal, ויזה כאל, כאל
+calcalist.co.il: Calcalist, כלכליסט
+cellcom.co.il: Cellcom, סלקום
+clalbit.co.il: Clal Insurance, כלל ביטוח
+clalit.co.il: Clalit, כללית, שירותי בריאות כללית
+elal.com: El Al, אל על
+fibi.co.il: First International Bank, הבנק הבינלאומי
+gett.com: Gett
+greeninvoice.co.il: Green Invoice, חשבונית ירוקה
+haaretz.co.il: Haaretz, הארץ
+harel-group.co.il: Harel Insurance, הראל ביטוח
+hot.net.il: HOT Mobile, הוט מובייל
+iec.co.il: Israel Electric, חברת החשמל
+isracard.co.il: Isracard, ישראכרט
+israelpost.co.il: Israel Post, דואר ישראל
+israir.co.il: Israir, ישראייר
+ksp.co.il: KSP
+maccabi4u.co.il: Maccabi Health, Maccabi Healthcare, מכבי שירותי בריאות
+madlan.co.il: Madlan, מדלן
+max.co.il: לאומי קארד
+meuhedet.co.il: Meuhedet, מאוחדת
+migdal.co.il: מגדל ביטוח
+mizrahi-tefahot.co.il: Mizrahi Tefahot, Mizrahi Bank, מזרחי טפחות
+partner.co.il: Partner Communications, פרטנר
+pelephone.co.il: Pelephone, פלאפון
+rail.co.il: Israel Railways, רכבת ישראל
+rami-levy.co.il: Rami Levy, רמי לוי
+ravkavonline.co.il: Rav-Kav, Rav Kav Online, רב קו
+shufersal.co.il: Shufersal, שופרסל
+super-pharm.co.il: Super-Pharm, סופר פארם
+telebank.co.il: Discount Bank, Bank Discount, בנק דיסקונט
+themarker.com: TheMarker, דה מרקר
+walla.co.il: Walla, וואלה
+wolt.com: Wolt, וולט
+yad2.co.il: Yad2, יד2
+yellow.co.il: Yellow Paz
+ynet.co.il: ynet

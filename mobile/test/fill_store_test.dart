@@ -1,6 +1,7 @@
 import "package:caffeine/caffeine.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/material.dart";
+import "package:flutter/services.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ownsecret/cipher/model/entry_content.dart";
 import "package:ownsecret/fill/model/arrival.dart";
@@ -20,6 +21,10 @@ import "fake/screens.dart";
 import "fake/steps.dart";
 
 void main() {
+  const tall = Size(2400, 5400);
+
+  setUp(rootBundle.clear);
+
   const mail = EntryContent(
     name: "Mail",
     fields: IListConst([
@@ -133,8 +138,10 @@ void main() {
     final filler = HeldFiller();
     final (harness, device) = (await tester.runAsync(() => started(filler)))!;
     await tester.runAsync(() => device.saved(placeless, 7));
+    tester.view.physicalSize = tall;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(device.showing(const FillingScreen()));
-    await tester.settleUntil(() => "Entries with no website".drawn);
+    await tester.settleUntil(() => "forum.example.com".drawn);
     expect(
       tester.widget<EditableText>(find.byType(EditableText)).controller.text,
       "forum.example.com",
@@ -151,6 +158,78 @@ void main() {
     await tester.tap(find.byTooltip("Save website"));
     await tester.settleUntil(() => !"Entries with no website".drawn);
     expect(device.entriesHeld.single.content.sites.single.host, "example.com");
+    await tester.runAsync(harness.stop);
+  });
+
+  testWidgets("websites that names give away are saved together, but for the "
+      "refused and the changed", (tester) async {
+    final filler = HeldFiller();
+    final (harness, device) = (await tester.runAsync(() => started(filler)))!;
+    await tester.runAsync(() async {
+      for (final (at, name) in const [
+        (1, "Discord"),
+        (2, "GitHub"),
+        (3, "Netflix"),
+        (4, "Router"),
+      ]) {
+        await device.saved(placeless.copyWith(name: name), at);
+      }
+    });
+    tester.view.physicalSize = tall;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(device.showing(const FillingScreen()));
+    final refusing = find.byTooltip("Not this website");
+    await tester.settleUntil(
+      () => "Save all 3 websites".drawn && refusing.evaluate().length == 3,
+    );
+
+    await tester.tap(refusing.first);
+    await tester.settleUntil(
+      () => "Save all 2 websites".drawn && !"https://discord.com".drawn,
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, "https://netflix.com"),
+      "https://films.example.org",
+    );
+    await tester.pump();
+
+    await tester.tap(find.text("Save all 2 websites"));
+    await tester.settleUntil(() => !"https://github.com".drawn);
+    await tester.settleUntil(() => !"https://films.example.org".drawn);
+    expect(
+      {
+        for (final entry in device.entriesHeld)
+          entry.title: entry.content.sites.map((site) => site.host).join(),
+      },
+      {
+        "Discord": "",
+        "GitHub": "github.com",
+        "Netflix": "films.example.org",
+        "Router": "",
+      },
+    );
+    await tester.runAsync(harness.stop);
+  });
+
+  testWidgets("a site that an entry was picked on is proposed for it", (
+    tester,
+  ) async {
+    final filler = HeldFiller();
+    final (harness, device) = (await tester.runAsync(() => started(filler)))!;
+    final entryId = (await tester.runAsync(
+      () => device.saved(placeless.copyWith(name: "GitHub"), 7),
+    ))!;
+    filler.picked.add(
+      Pick(
+        app: "https://git.example.org",
+        name: "git.example.org",
+        entryId: entryId,
+      ),
+    );
+    fillingLooked(device.scope);
+    await tester.pumpWidget(device.showing(const FillingScreen()));
+    await tester.settleUntil(() => "https://git.example.org".drawn);
+    expect("https://github.com".drawn, isFalse);
     await tester.runAsync(harness.stop);
   });
 

@@ -3,7 +3,6 @@ import "package:ownsecret/devices/model/cut_off.dart";
 import "package:ownsecret/devices/model/leaving.dart";
 import "package:ownsecret/devices/store/cut_off.dart";
 import "package:ownsecret/devices/store/leaving.dart";
-import "package:ownsecret/fill/model/login_fields.dart";
 import "package:ownsecret/fill/store/placeless.dart";
 import "package:ownsecret/phrase/store/recognition.dart";
 import "package:ownsecret/renewal/model/renewal_ask.dart";
@@ -69,8 +68,9 @@ final accountLeaving = leaving.select((now) => now is LeavingGoing);
 
 final websiteBegun = Store<bool>.derive((source) {
   final typed = source.read(websitesTyped);
+  final proposed = source.read(websitesProposed);
   return source.read(placelessEntries).any((entry) {
-    final suggested = entry.content.suggested?.host ?? "";
-    return (typed[entry.entryId] ?? suggested) != suggested;
+    final shown = proposed[entry.entryId] ?? "";
+    return (typed[entry.entryId] ?? shown) != shown;
   });
 });

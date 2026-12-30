@@ -23,7 +23,8 @@ class FillService : AutofillService() {
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
         val forms = request.fillContexts.mapNotNull { Form.of(it.structure) }
         val last = forms.lastOrNull { it.typedPassword.isNotEmpty() }
-        val place = last?.let { Places(this).of(it.packageName, it.page) }
+        val places = Places(this)
+        val place = last?.let { places.of(it.packageName, it.page) }
         if (last == null || place == null) {
             callback.onFailure(getString(R.string.fill_not_saved))
             return
@@ -33,7 +34,7 @@ class FillService : AutofillService() {
                 it.packageName == last.packageName && it.page == last.page
         }?.typedUsername.orEmpty()
         val vault = Vault(this)
-        val picked = vault.picks.filter { it.app == place.app?.id }.map(Pick::entryId)
+        val picked = vault.picks.filter { place.isPicked(it, places.suffixes) }.map(Pick::entryId)
         vault.save(Arrival(place, username, last.typedPassword, picked))
         callback.onSuccess()
     }

@@ -11,10 +11,41 @@
     <string name="fill_nothing">No entry belongs to %s. An entry is offered on the site its website field names.</string>
     <string name="fill_unproven">Nothing proves which site %s belongs to. Pick an entry only if you trust it.</string>
     <string name="fill_remembered">Your pick is remembered on this device.</string>
+    <string name="fill_unnamed">None of your entries belongs to this site yet. If you know this address, pick the one to fill in here, and it is offered on this site from then on.</string>
+    <string name="fill_placeless">Names no website</string>
+    <string name="fill_belongs">Belongs to %s, not to this site</string>
+    <string name="fill_elsewhere">This entry belongs elsewhere</string>
+    <string name="fill_doubt">“%1$s” names %2$s as its website, and this is %3$s. A page that looks right at the wrong address is how passwords are stolen.</string>
+    <string name="fill_back">Pick another</string>
+    <string name="fill_anyway">Fill it in here all the same</string>
+    <string name="fill_close">Close</string>
     <string name="fill_not_saved">OwnSecret could not tell which app this password is for.</string>
 
-    <style name="FillTheme" parent="Theme.AppCompat.DayNight.Dialog">
+    <color name="fill_card">#FFFFFF</color>
+    <color name="fill_hush">#ECE8F2</color>
+    <color name="fill_ink">#1D1626</color>
+    <color name="fill_soft">#6B6279</color>
+    <color name="fill_wrong">#7A1020</color>
+    <color name="fill_seed">#B026FF</color>
+    <color name="fill_on_seed">#FFFFFF</color>
+
+    <style name="FillDialog" parent="@android:style/Theme.DeviceDefault.Light.Dialog.NoActionBar" />
+    <style name="FillTheme" parent="FillDialog">
+        <item name="android:windowBackground">@drawable/fill_card</item>
         <item name="android:windowCloseOnTouchOutside">true</item>
+    </style>
+    <style name="FillButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginHorizontal">16dp</item>
+        <item name="android:layout_marginTop">8dp</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
     </style>
     <style name="SaveTheme" parent="Theme.AppCompat.DayNight">
         <item name="android:windowNoDisplay">true</item>

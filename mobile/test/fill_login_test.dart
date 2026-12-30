@@ -153,4 +153,25 @@ void main() {
       const Pick(app: "org.example.app:00ff", name: "Example", entryId: "hers"),
     );
   });
+
+  test(
+    "a password saved on a site changes the entry that was picked there",
+    () {
+      const arrival = Arrival(
+        id: "a",
+        place: "example.org",
+        host: "example.org",
+        username: "ann",
+        password: "new",
+        picked: IListConst(["hers"]),
+      );
+      final hers = Fixture.entry(
+        entryId: "hers",
+        fields: content({"username": "ann", "password": "old"}).fields,
+      );
+      expect(arrival.changes(IList([hers]), suffixes), hers);
+      final unpicked = arrival.copyWith(picked: const IListConst([]));
+      expect(unpicked.changes(IList([hers]), suffixes), null);
+    },
+  );
 }

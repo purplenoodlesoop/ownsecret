@@ -39,6 +39,15 @@ data class Site(val host: String, val exact: Boolean) {
     }
 }
 
+object SitePick {
+    private const val PAGE = "https://"
+
+    fun idOf(host: String) = PAGE + host
+
+    fun covers(id: String, page: String, suffixes: PublicSuffixes) =
+        id.startsWith(PAGE) && Site(id.removePrefix(PAGE), exact = false).covers(page, suffixes)
+}
+
 object Host {
     private val address = Regex("(?:(https?)://)?([a-z0-9.-]+)(?::[0-9]{0,5})?(?:[/?#].*)?")
     private val label = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
@@ -46,6 +55,7 @@ object Host {
     private val byte = Regex("0|[1-9][0-9]?|1[0-9][0-9]|2[0-4][0-9]|25[0-5]")
 
     private const val LONGEST = 253
+    private const val SHORTEST = 3
     private const val LAST_ASCII = '\u007f'
 
     fun ofEntry(address: String): String? {
@@ -56,6 +66,13 @@ object Host {
     fun ofPage(address: String): String? {
         val (scheme, host) = read(address)
         return host?.takeIf { scheme == "https" }
+    }
+
+    fun isNamedBy(host: String, name: String, suffixes: PublicSuffixes): Boolean {
+        val own = suffixes.registrable(host)?.substringBefore('.') ?: return false
+        val said = name.lowercase().filter(Char::isLetterOrDigit)
+        val asked = own.filter(Char::isLetterOrDigit)
+        return minOf(said.length, asked.length) >= SHORTEST && (asked in said || said in asked)
     }
 
     fun isNumeric(host: String) = number.matches(host.substringAfterLast('.'))
