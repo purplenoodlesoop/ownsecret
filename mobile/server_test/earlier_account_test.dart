@@ -9,6 +9,7 @@ import "package:grpc/grpc_connection_interface.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/client/model/client.dart";
 import "package:ownsecret/client/model/prover.dart";
+import "package:ownsecret/client/model/web_channel.dart";
 import "package:ownsecret/client/store/client.dart";
 import "package:ownsecret/client/store/connection.dart";
 import "package:ownsecret/contacts/model/contacts_held.dart";
@@ -46,7 +47,7 @@ final class ChannelFrom extends ClientChannelBase {
 
   final String address;
 
-  final ClientChannel _next;
+  final ClientChannelBase _next;
 
   @override
   ClientCall<Q, R> createCall<Q, R>(
@@ -76,8 +77,8 @@ final class Server {
 
   ClientChannelBase dialled({int from = 250}) => ChannelFrom(
     "192.0.2.$from",
-    ClientChannel(
-      InternetAddress.loopbackIPv4,
+    WebChannel(
+      host: InternetAddress.loopbackIPv4.address,
       port: _port,
       options: const ChannelOptions(credentials: ChannelCredentials.insecure()),
     ),

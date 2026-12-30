@@ -12,6 +12,7 @@ import "package:ownsecret/session/model/device_store.dart";
 import "package:ownsecret/unlock/model/platform_credential.dart";
 
 import "device.dart";
+import "edge.dart";
 import "enforcement.dart";
 import "services/accounts.dart";
 import "services/devices.dart";
@@ -24,6 +25,7 @@ import "transport.dart";
 import "world.dart";
 
 export "device.dart";
+export "edge.dart";
 export "world.dart";
 
 final class Harness {
@@ -144,6 +146,8 @@ final class Harness {
   ClientChannelBase get channel => _channel;
 
   ClientChannelBase lineOfItsOwn() => InProcessChannel(_server);
+
+  Future<Edge> edge() => Edge.before(_server);
 
   bool answers(String service) => _server.lookupService(service) != null;
 

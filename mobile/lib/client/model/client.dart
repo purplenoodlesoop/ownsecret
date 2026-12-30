@@ -1,11 +1,12 @@
 import "package:grpc/grpc.dart";
 import "package:grpc/grpc_connection_interface.dart" show ClientChannelBase;
-import "package:grpc/grpc_or_grpcweb.dart" show GrpcOrGrpcWebClientChannel;
 import "package:ownsecret/address/model/server_address.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/client/model/classified.dart";
 import "package:ownsecret/client/model/proven_calls.dart";
 import "package:ownsecret/client/model/prover.dart";
+import "package:ownsecret/client/model/web_channel.dart"
+    if (dart.library.js_interop) "package:ownsecret/client/model/web_channel_browser.dart";
 import "package:ownsecret/gen/ownsecret/v1/account.pbgrpc.dart";
 import "package:ownsecret/gen/ownsecret/v1/device.pbgrpc.dart";
 import "package:ownsecret/gen/ownsecret/v1/entry.pbgrpc.dart";
@@ -155,11 +156,7 @@ final class OwnSecretClient {
 
   static ClientChannelBase _dial(ServerAddress server) {
     final url = server.url;
-    return GrpcOrGrpcWebClientChannel.toSingleEndpoint(
-      host: url.host,
-      port: url.hasPort ? url.port : 443,
-      transportSecure: true,
-    );
+    return WebChannel(host: url.host, port: url.hasPort ? url.port : 443);
   }
 
   static CallOptions _unary() =>
