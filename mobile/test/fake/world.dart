@@ -67,6 +67,8 @@ final class World {
 
   final entries = <Owned, FakeEntry>{};
 
+  final refusing = <String>{};
+
   final shares = <Owned, Map<String, FakeShare>>{};
 
   final links = <String, FakeLink>{};

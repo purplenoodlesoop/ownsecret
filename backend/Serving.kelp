@@ -18,6 +18,7 @@ import Services.LinksService
 import Services.SharesService
 import Services.SyncService
 import Std.Log (Log)
+import Std.Random (Random)
 import Std.Time (Clock)
 
 /// Bytes in one message. An app sends what is larger in parts, or refuses it.
@@ -40,11 +41,11 @@ Limits _limitsAt(Endpoint endpoint) {
 
 /// Serves while the action runs, which gets the address. The database has to be open by then: nobody
 /// is answered before.
-a serve[Calling, Sqlite, Clock, Log, r](
+a serve[Go, Calling, Sqlite, Clock, Random, Log, r](
   Endpoint endpoint,
   Settings settings,
   Option<String> page,
-  a fn[Calling, Sqlite, Clock, Log, r](Address) action
+  a fn[Go, Calling, Sqlite, Clock, Random, Log, r](Address) action
 ) {
   routes =
     AccountsService.routes(settings) ++

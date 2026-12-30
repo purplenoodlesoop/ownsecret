@@ -54,7 +54,7 @@ everyOpenCallIsCounted[Test, Go, Async]() {
   with server = TestServer.running(OpenToAll)
   ann = server.signUp("ann@example.org")
   named = Pace.forOneNamed.inAMinute
-  last = (Int times, Option<Status> fn[Trying](Int) ask) -> {
+  last = (Int times, Option<Status> fn[Trying, Go](Int) ask) -> {
     Array.range(0, times).forEach((number) -> { _ = ask(number) })
     ask(times)
   }

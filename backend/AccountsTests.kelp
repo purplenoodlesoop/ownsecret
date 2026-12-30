@@ -269,7 +269,7 @@ AddressAvailability availability[Trying](Server server, String email) {
 }
 
 // Signs up from another device, and says what it is told.
-Result<(Status, String), ()> creating[Trying](Server server, String email) {
+Result<(Status, String), ()> creating[Trying, Go](Server server, String email) {
   name = "another device for ${email}"
   request = Contract.CreateAccountRequest(
     ...TestServer.signUpRequest(email),
@@ -284,7 +284,7 @@ Result<(Status, String), ()> creating[Trying](Server server, String email) {
   }
 }
 
-Contract.RecoverRequest recovery[Trying](Server server, String email) {
+Contract.RecoverRequest recovery[Trying, Go](Server server, String email) {
   challenge =
     server.nobody().call(Contract.accountsBeginRecovery, Contract.BeginRecoveryRequest).challenge
   device = TestServer.newDevice("fresh")

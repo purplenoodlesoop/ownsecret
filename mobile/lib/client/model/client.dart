@@ -127,6 +127,8 @@ final class OwnSecretClient {
 
   Future<void> close() => _channel.shutdown();
 
+  Future<void> cut() => _channel.terminate();
+
   static Future<T> retrying<T>(
     Future<T> Function() call, {
     bool Function(GrpcError error) worth = _worthAnotherTry,

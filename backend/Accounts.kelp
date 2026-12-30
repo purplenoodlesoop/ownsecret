@@ -14,6 +14,7 @@ import Registration (Registration)
 import Rows (Account)
 import Signed
 import Std.Bytes (Bytes)
+import Std.Random (Random)
 import Std.Time (Duration)
 import Told (Told)
 
@@ -34,7 +35,7 @@ Array<Address> addresses[Stored]() {
 
 /// Makes the account with its first device. The same request sent again gives the same account,
 /// however late: a device that did not hear the answer has to come to its account somehow.
-Session create[Go, Stored, Fail<RpcError>](
+Session create[Random, Stored, Fail<RpcError>](
   Registration registration,
   Address address,
   CreateAccountRequest request,
@@ -91,7 +92,7 @@ Account ofPhrase[Stored, Fail<RpcError>](Bytes identityKey) {
 }
 
 /// Something new for a recovery to sign, which counts once.
-String challenge[Go, Stored](Moment now) {
+String challenge[Random, Stored](Moment now) {
   _forgetChallenges(now)
   challenge = "${Ids.fresh()}${Ids.fresh()}"
   Rows.recoveryChallenges.insert(
@@ -101,7 +102,7 @@ String challenge[Go, Stored](Moment now) {
 }
 
 /// Lets a device in that has the recovery phrase, which the signature shows.
-(Session, Array<Told>) recover[Go, Stored, Fail<RpcError>](
+(Session, Array<Told>) recover[Random, Stored, Fail<RpcError>](
   Account account,
   RecoverRequest request,
   NewDevice device,
@@ -161,7 +162,7 @@ _forgetChallenges[Stored](Moment now) {
   _ = Rows.recoveryChallenges.where((row) -> row.expiresAt.isAtMost(now)).delete()
 }
 
-Session _admit[Go, Stored](AccountId account, NewDevice device, Moment now) {
+Session _admit[Random, Stored](AccountId account, NewDevice device, Moment now) {
   session = Session(account, device = DeviceId(Ids.fresh()))
   session.add(device, None, now)
   session

@@ -19,6 +19,7 @@ import Registration (Registration)
 import Signed
 import Std.Bytes (Bytes)
 import Std.Log (Log)
+import Std.Random (Random)
 import Std.String
 import Std.Time (Clock, Duration)
 import Told (Telling, Told)
@@ -38,7 +39,7 @@ type Settings(
 type Caller(Settings settings, Call call, String method, Bytes fn() message)
 
 /// What every answer needs, besides the call itself.
-type Serving = [Go, Sqlite, Clock, Log, State<Pace>, State<Nonces>, Telling]
+type Serving = [Sqlite, Clock, Random, Log, State<Pace>, State<Nonces>, Telling]
 
 type Answering = [Calling, Fail<SqliteError>, Serving]
 

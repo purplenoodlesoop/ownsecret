@@ -7,6 +7,7 @@ import "package:ownsecret/entries/model/vault.dart";
 import "package:ownsecret/entries/store/entries.dart";
 import "package:ownsecret/entries/store/holders.dart";
 import "package:ownsecret/entries/store/open.dart";
+import "package:ownsecret/finishing/store/finishing.dart";
 import "package:ownsecret/gen/ownsecret/v1/share.pb.dart" as share;
 import "package:ownsecret/gen/ownsecret/v1/sync.pb.dart";
 import "package:ownsecret/share/model/share.dart";
@@ -88,19 +89,25 @@ extension on StoreAcc<Recipients> {
 final invite = Store<Invite>.accum((ctx) {
   ctx.on(inviteAsked).drop((asked) async* {
     yield (_) => const Invite.working();
-    final awaited = await ctx.inviting(asked.entryId, asked.email);
+    final awaited = await ctx.finishingOff(
+      () => ctx.inviting(asked.entryId, asked.email),
+    );
     yield (_) => awaited;
   });
 
   ctx.on(inviteAnewAsked).drop((asked) async* {
     yield (_) => const Invite.working();
-    final awaited = await ctx.inviting(asked.entryId, asked.email, anew: true);
+    final awaited = await ctx.finishingOff(
+      () => ctx.inviting(asked.entryId, asked.email, anew: true),
+    );
     yield (_) => awaited;
   });
 
   ctx.on(revokeAsked).drop((asked) async* {
     yield (_) => const Invite.working();
-    final awaited = await ctx.revoking(asked.entryId, asked.email);
+    final awaited = await ctx.finishingOff(
+      () => ctx.revoking(asked.entryId, asked.email),
+    );
     yield (_) => awaited;
   });
 

@@ -143,6 +143,8 @@ final class Harness {
 
   ClientChannelBase get channel => _channel;
 
+  ClientChannelBase lineOfItsOwn() => InProcessChannel(_server);
+
   bool answers(String service) => _server.lookupService(service) != null;
 
   Future<void> stop() async {
