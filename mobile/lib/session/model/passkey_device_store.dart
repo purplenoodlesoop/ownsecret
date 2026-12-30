@@ -11,6 +11,7 @@ import "package:ownsecret/session/model/kept_sessions.dart";
 import "package:ownsecret/session/model/passkeys.dart";
 import "package:ownsecret/session/model/readiness.dart";
 import "package:ownsecret/session/model/session.dart";
+import "package:ownsecret/signup/model/new_account.dart";
 
 final class PasskeyDeviceStore implements DeviceStore {
   const PasskeyDeviceStore({
@@ -63,19 +64,50 @@ final class PasskeyDeviceStore implements DeviceStore {
     await shelf.persist();
   }
 
+  @override
+  Future<void> begin(NewAccount account) async {
+    final kept = await _kept();
+    if (kept == null) {
+      throw StateError("A sign-up is kept only where a passkey was made.");
+    }
+    await _put(
+      kept.copyWith(
+        begun: await _sealed(
+          kept,
+          _sessions.begun(account),
+          const Purpose.keptSignUp(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> giveUp() async {
+    final kept = await _kept();
+    if (kept?.begun != null) {
+      await _put(kept!.copyWith(begun: null));
+    }
+  }
+
   Future<BrowserKept> _holding(
     BrowserKept kept,
     SessionSignedIn session,
+  ) async => kept.holding(
+    await _sealed(kept, _sessions.held(session), const Purpose.keptSession()),
+    device: session.account.deviceId,
+  );
+
+  Future<String> _sealed(
+    BrowserKept kept,
+    Map<String, Object?> held,
+    Purpose purpose,
   ) async {
-    final plain = Bytes.of(utf8.encode(jsonEncode(_sessions.held(session))));
+    final plain = Bytes.of(utf8.encode(jsonEncode(held)));
     final sealingKey = _bytes(kept.sealingKey);
     final sealed = sealingKey.isFormerKey
         ? await cipher.sealFormerly(sealingKey, plain)
-        : await cipher.sealTo(sealingKey, plain, const Purpose.keptSession());
-    return kept.holding(
-      base64Encode(sealed.value),
-      device: session.account.deviceId,
-    );
+        : await cipher.sealTo(sealingKey, plain, purpose);
+    return base64Encode(sealed.value);
   }
 
   Future<BrowserKept> _keyed(
@@ -113,7 +145,7 @@ final class PasskeyDeviceStore implements DeviceStore {
   @override
   Future<Kept> read() async {
     final kept = await _kept();
-    final sealed = kept?.session;
+    final sealed = kept?.session ?? kept?.begun;
     if (kept == null || sealed == null) {
       return const Kept.read(Session.signedOut());
     }
@@ -159,12 +191,21 @@ final class PasskeyDeviceStore implements DeviceStore {
         ? null
         : _bytes(kept.sealingKey).isFormerKey
         ? await cipher.openFormerly(seed, sealed)
-        : await cipher.openSealed(seed, sealed, const Purpose.keptSession());
+        : await cipher.openSealed(
+            seed,
+            sealed,
+            kept.session == null
+                ? const Purpose.keptSignUp()
+                : const Purpose.keptSession(),
+          );
     if (opened == null) {
       return null;
     }
     try {
-      return await _sessions.of(jsonDecode(utf8.decode(opened.value)));
+      final decoded = jsonDecode(utf8.decode(opened.value));
+      return kept.session == null
+          ? await _sessions.begunOf(decoded)
+          : await _sessions.of(decoded);
     } on FormatException catch (_) {
       return null;
     }

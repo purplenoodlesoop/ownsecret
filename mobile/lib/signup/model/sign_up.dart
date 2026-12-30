@@ -4,6 +4,7 @@ import "package:ownsecret/address/model/pair.dart";
 import "package:ownsecret/phrase/model/recovery_phrase.dart";
 import "package:ownsecret/phrase/model/wordlist.dart";
 import "package:ownsecret/signup/model/new_account.dart";
+import "package:ownsecret/signup/model/setback.dart";
 
 part "sign_up.freezed.dart";
 
@@ -31,6 +32,7 @@ sealed class SignUp with _$SignUp {
   const factory SignUp.reading({
     required AddressPair pair,
     required RecoveryPhrase phrase,
+    NewAccount? asked,
   }) = SignUpReading;
 
   const factory SignUp.confirming({
@@ -38,19 +40,52 @@ sealed class SignUp with _$SignUp {
     required RecoveryPhrase phrase,
     required IList<AskedWord> words,
     NewAccount? asked,
-    String? error,
+    Setback? setback,
   }) = SignUpConfirming;
 
   const factory SignUp.creating({
     required AddressPair pair,
     required RecoveryPhrase phrase,
     required IList<AskedWord> words,
+    NewAccount? asked,
   }) = SignUpCreating;
+
+  const factory SignUp.goingOn({required NewAccount asked, Setback? setback}) =
+      SignUpGoingOn;
+
+  NewAccount? get wanted => switch (this) {
+    SignUpReading(:final asked) ||
+    SignUpConfirming(:final asked) ||
+    SignUpCreating(:final asked) => asked,
+    SignUpGoingOn(:final asked) => asked,
+    SignUpAsking() || SignUpChecking() => null,
+  };
+
+  bool wants(NewAccount account) =>
+      wanted?.request.idempotencyKey == account.request.idempotencyKey;
+
+  AddressPair? get begunFor => switch (this) {
+    SignUpReading(:final pair) ||
+    SignUpConfirming(:final pair) ||
+    SignUpCreating(:final pair) => pair,
+    SignUpGoingOn(:final asked) => asked.pair,
+    SignUpAsking() || SignUpChecking() => null,
+  };
+
+  Setback? get metWith => switch (this) {
+    SignUpConfirming(:final setback) ||
+    SignUpGoingOn(:final setback) => setback,
+    SignUpAsking() ||
+    SignUpChecking() ||
+    SignUpReading() ||
+    SignUpCreating() => null,
+  };
 
   bool get isAnswered => switch (this) {
     SignUpConfirming(:final words) => words.every(
       (word) => Wordlist.english.holds(word.typed),
     ),
+    SignUpGoingOn() => true,
     _ => false,
   };
 
@@ -65,59 +100,68 @@ sealed class SignUp with _$SignUp {
   };
 
   SignUp withWord(AskedWord word) => switch (this) {
-    SignUpConfirming(:final pair, :final phrase, :final words, :final asked) =>
-      SignUp.confirming(
-        pair: pair,
-        phrase: phrase,
-        asked: asked,
-        words: words
-            .map((held) => held.position == word.position ? word : held)
-            .toIList(),
-      ),
+    final SignUpConfirming now => now.copyWith(
+      setback: now.setback is SetbackOtherWords ? null : now.setback,
+      words: now.words
+          .map((held) => held.position == word.position ? word : held)
+          .toIList(),
+    ),
     _ => this,
   };
 
-  SignUp unansweredWith(NewAccount asked, String reason) => switch (this) {
-    SignUpCreating(:final pair, :final phrase, :final words) =>
+  SignUp get readAgain => switch (this) {
+    SignUpConfirming(:final pair, :final phrase, :final asked) =>
+      SignUp.reading(pair: pair, phrase: phrase, asked: asked),
+    _ => this,
+  };
+
+  SignUp get trying => switch (this) {
+    SignUpConfirming(:final pair, :final phrase, :final words, :final asked) =>
+      SignUp.creating(pair: pair, phrase: phrase, words: words, asked: asked),
+    final SignUpGoingOn now => now.copyWith(setback: null),
+    _ => this,
+  };
+
+  SignUp keeping(NewAccount account) => switch (this) {
+    final SignUpCreating now => now.copyWith(asked: account),
+    _ => this,
+  };
+
+  SignUp metBy(Setback setback) => switch (this) {
+    SignUpCreating(:final pair, :final phrase, :final words, :final asked) =>
       SignUp.confirming(
         pair: pair,
         phrase: phrase,
         words: words,
-        asked: asked,
-        error: "$reason $goesOn",
+        asked: setback is SetbackLasting ? null : asked,
+        setback: setback,
       ),
+    final SignUpConfirming now => now.copyWith(
+      asked: setback is SetbackLasting ? null : now.asked,
+      setback: setback,
+    ),
+    final SignUpReading now when setback is SetbackLasting => now.copyWith(
+      asked: null,
+    ),
+    final SignUpGoingOn now => now.copyWith(setback: setback),
     _ => this,
   };
 
-  static const goesOn =
-      "The account may have been made all the same. Keep the words and press "
-      "again: it goes on where it stopped.";
+  SignUp get givenUp => switch (begunFor) {
+    null => this,
+    AddressPair(:final email, :final server) => SignUp.asking(
+      email: email.text,
+      server: server.text,
+    ),
+  };
 
   SignUp refusedWith(String reason) => switch (this) {
-    SignUpAsking(:final email, :final server) => SignUp.asking(
-      email: email,
-      server: server,
-      error: reason,
-    ),
-    SignUpChecking(:final email, :final server) => SignUp.asking(
-      email: email,
-      server: server,
-      error: reason,
-    ),
-    SignUpConfirming(:final pair, :final phrase, :final words, :final asked) =>
-      SignUp.confirming(
-        pair: pair,
-        phrase: phrase,
-        words: words,
-        asked: asked,
-        error: reason,
-      ),
-    SignUpCreating(:final pair) => SignUp.asking(
-      email: pair.email.text,
-      server: pair.server.text,
-      error: reason,
-    ),
-    SignUpReading() => this,
+    SignUpAsking(:final email, :final server) ||
+    SignUpChecking(
+      :final email,
+      :final server,
+    ) => SignUp.asking(email: email, server: server, error: reason),
+    _ => this,
   };
 }
 

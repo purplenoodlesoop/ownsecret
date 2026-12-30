@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$BrowserKept {
 
- String get credential; String get salt; String get wrappedSeed; String get sealingKey; String? get session; String? get device;
+ String get credential; String get salt; String get wrappedSeed; String get sealingKey; String? get session; String? get begun; String? get device;
 /// Create a copy of BrowserKept
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $BrowserKeptCopyWith<BrowserKept> get copyWith => _$BrowserKeptCopyWithImpl<Brow
 @override
 bool operator ==(Object other) {
   final _this = this as BrowserKept;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BrowserKept&&(identical(other.credential, _this.credential) || other.credential == _this.credential)&&(identical(other.salt, _this.salt) || other.salt == _this.salt)&&(identical(other.wrappedSeed, _this.wrappedSeed) || other.wrappedSeed == _this.wrappedSeed)&&(identical(other.sealingKey, _this.sealingKey) || other.sealingKey == _this.sealingKey)&&(identical(other.session, _this.session) || other.session == _this.session)&&(identical(other.device, _this.device) || other.device == _this.device));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BrowserKept&&(identical(other.credential, _this.credential) || other.credential == _this.credential)&&(identical(other.salt, _this.salt) || other.salt == _this.salt)&&(identical(other.wrappedSeed, _this.wrappedSeed) || other.wrappedSeed == _this.wrappedSeed)&&(identical(other.sealingKey, _this.sealingKey) || other.sealingKey == _this.sealingKey)&&(identical(other.session, _this.session) || other.session == _this.session)&&(identical(other.begun, _this.begun) || other.begun == _this.begun)&&(identical(other.device, _this.device) || other.device == _this.device));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as BrowserKept;
-  return Object.hash(runtimeType,_this.credential,_this.salt,_this.wrappedSeed,_this.sealingKey,_this.session,_this.device);
+  return Object.hash(runtimeType,_this.credential,_this.salt,_this.wrappedSeed,_this.sealingKey,_this.session,_this.begun,_this.device);
 }
 
 @override
 String toString() {
   final _this = this as BrowserKept;
-  return 'BrowserKept(credential: ${_this.credential}, salt: ${_this.salt}, wrappedSeed: ${_this.wrappedSeed}, sealingKey: ${_this.sealingKey}, session: ${_this.session}, device: ${_this.device})';
+  return 'BrowserKept(credential: ${_this.credential}, salt: ${_this.salt}, wrappedSeed: ${_this.wrappedSeed}, sealingKey: ${_this.sealingKey}, session: ${_this.session}, begun: ${_this.begun}, device: ${_this.device})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $BrowserKeptCopyWith<$Res>  {
   factory $BrowserKeptCopyWith(BrowserKept value, $Res Function(BrowserKept) _then) = _$BrowserKeptCopyWithImpl;
 @useResult
 $Res call({
- String credential, String salt, String wrappedSeed, String sealingKey, String? session, String? device
+ String credential, String salt, String wrappedSeed, String sealingKey, String? session, String? begun, String? device
 });
 
 
@@ -71,13 +71,14 @@ class _$BrowserKeptCopyWithImpl<$Res>
 
 /// Create a copy of BrowserKept
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? credential = null,Object? salt = null,Object? wrappedSeed = null,Object? sealingKey = null,Object? session = freezed,Object? device = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? credential = null,Object? salt = null,Object? wrappedSeed = null,Object? sealingKey = null,Object? session = freezed,Object? begun = freezed,Object? device = freezed,}) {
   return _then(BrowserKept(
 credential: null == credential ? _self.credential : credential // ignore: cast_nullable_to_non_nullable
 as String,salt: null == salt ? _self.salt : salt // ignore: cast_nullable_to_non_nullable
 as String,wrappedSeed: null == wrappedSeed ? _self.wrappedSeed : wrappedSeed // ignore: cast_nullable_to_non_nullable
 as String,sealingKey: null == sealingKey ? _self.sealingKey : sealingKey // ignore: cast_nullable_to_non_nullable
 as String,session: freezed == session ? _self.session : session // ignore: cast_nullable_to_non_nullable
+as String?,begun: freezed == begun ? _self.begun : begun // ignore: cast_nullable_to_non_nullable
 as String?,device: freezed == device ? _self.device : device // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -164,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String credential,  String salt,  String wrappedSeed,  String sealingKey,  String? session,  String? device)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String credential,  String salt,  String wrappedSeed,  String sealingKey,  String? session,  String? begun,  String? device)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BrowserKept() when $default != null:
-return $default(_that.credential,_that.salt,_that.wrappedSeed,_that.sealingKey,_that.session,_that.device);case _:
+return $default(_that.credential,_that.salt,_that.wrappedSeed,_that.sealingKey,_that.session,_that.begun,_that.device);case _:
   return orElse();
 
 }
@@ -185,10 +186,10 @@ return $default(_that.credential,_that.salt,_that.wrappedSeed,_that.sealingKey,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String credential,  String salt,  String wrappedSeed,  String sealingKey,  String? session,  String? device)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String credential,  String salt,  String wrappedSeed,  String sealingKey,  String? session,  String? begun,  String? device)  $default,) {final _that = this;
 switch (_that) {
 case _BrowserKept():
-return $default(_that.credential,_that.salt,_that.wrappedSeed,_that.sealingKey,_that.session,_that.device);case _:
+return $default(_that.credential,_that.salt,_that.wrappedSeed,_that.sealingKey,_that.session,_that.begun,_that.device);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +206,10 @@ return $default(_that.credential,_that.salt,_that.wrappedSeed,_that.sealingKey,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String credential,  String salt,  String wrappedSeed,  String sealingKey,  String? session,  String? device)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String credential,  String salt,  String wrappedSeed,  String sealingKey,  String? session,  String? begun,  String? device)?  $default,) {final _that = this;
 switch (_that) {
 case _BrowserKept() when $default != null:
-return $default(_that.credential,_that.salt,_that.wrappedSeed,_that.sealingKey,_that.session,_that.device);case _:
+return $default(_that.credential,_that.salt,_that.wrappedSeed,_that.sealingKey,_that.session,_that.begun,_that.device);case _:
   return null;
 
 }
@@ -220,7 +221,7 @@ return $default(_that.credential,_that.salt,_that.wrappedSeed,_that.sealingKey,_
 @JsonSerializable()
 
 class _BrowserKept extends BrowserKept {
-  const _BrowserKept({required this.credential, required this.salt, required this.wrappedSeed, required this.sealingKey, this.session, this.device}): super._();
+  const _BrowserKept({required this.credential, required this.salt, required this.wrappedSeed, required this.sealingKey, this.session, this.begun, this.device}): super._();
   factory _BrowserKept.fromJson(Map<String, dynamic> json) => _$BrowserKeptFromJson(json);
 
 @override final  String credential;
@@ -228,6 +229,7 @@ class _BrowserKept extends BrowserKept {
 @override final  String wrappedSeed;
 @override final  String sealingKey;
 @override final  String? session;
+@override final  String? begun;
 @override final  String? device;
 
 /// Create a copy of BrowserKept
@@ -243,18 +245,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BrowserKept&&(identical(other.credential, credential) || other.credential == credential)&&(identical(other.salt, salt) || other.salt == salt)&&(identical(other.wrappedSeed, wrappedSeed) || other.wrappedSeed == wrappedSeed)&&(identical(other.sealingKey, sealingKey) || other.sealingKey == sealingKey)&&(identical(other.session, session) || other.session == session)&&(identical(other.device, device) || other.device == device));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BrowserKept&&(identical(other.credential, credential) || other.credential == credential)&&(identical(other.salt, salt) || other.salt == salt)&&(identical(other.wrappedSeed, wrappedSeed) || other.wrappedSeed == wrappedSeed)&&(identical(other.sealingKey, sealingKey) || other.sealingKey == sealingKey)&&(identical(other.session, session) || other.session == session)&&(identical(other.begun, begun) || other.begun == begun)&&(identical(other.device, device) || other.device == device));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,credential,salt,wrappedSeed,sealingKey,session,device);
+    return Object.hash(runtimeType,credential,salt,wrappedSeed,sealingKey,session,begun,device);
 }
 
 @override
 String toString() {
-    return 'BrowserKept(credential: $credential, salt: $salt, wrappedSeed: $wrappedSeed, sealingKey: $sealingKey, session: $session, device: $device)';
+    return 'BrowserKept(credential: $credential, salt: $salt, wrappedSeed: $wrappedSeed, sealingKey: $sealingKey, session: $session, begun: $begun, device: $device)';
 }
 
 
@@ -265,7 +267,7 @@ abstract mixin class _$BrowserKeptCopyWith<$Res> implements $BrowserKeptCopyWith
   factory _$BrowserKeptCopyWith(_BrowserKept value, $Res Function(_BrowserKept) _then) = __$BrowserKeptCopyWithImpl;
 @override @useResult
 $Res call({
- String credential, String salt, String wrappedSeed, String sealingKey, String? session, String? device
+ String credential, String salt, String wrappedSeed, String sealingKey, String? session, String? begun, String? device
 });
 
 
@@ -282,13 +284,14 @@ class __$BrowserKeptCopyWithImpl<$Res>
 
 /// Create a copy of BrowserKept
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? credential = null,Object? salt = null,Object? wrappedSeed = null,Object? sealingKey = null,Object? session = freezed,Object? device = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? credential = null,Object? salt = null,Object? wrappedSeed = null,Object? sealingKey = null,Object? session = freezed,Object? begun = freezed,Object? device = freezed,}) {
   return _then(_BrowserKept(
 credential: null == credential ? _self.credential : credential // ignore: cast_nullable_to_non_nullable
 as String,salt: null == salt ? _self.salt : salt // ignore: cast_nullable_to_non_nullable
 as String,wrappedSeed: null == wrappedSeed ? _self.wrappedSeed : wrappedSeed // ignore: cast_nullable_to_non_nullable
 as String,sealingKey: null == sealingKey ? _self.sealingKey : sealingKey // ignore: cast_nullable_to_non_nullable
 as String,session: freezed == session ? _self.session : session // ignore: cast_nullable_to_non_nullable
+as String?,begun: freezed == begun ? _self.begun : begun // ignore: cast_nullable_to_non_nullable
 as String?,device: freezed == device ? _self.device : device // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

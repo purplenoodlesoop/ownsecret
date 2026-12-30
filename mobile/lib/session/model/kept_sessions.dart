@@ -1,10 +1,16 @@
 import "dart:convert";
 
+import "package:ownsecret/address/model/email_address.dart";
+import "package:ownsecret/address/model/pair.dart";
+import "package:ownsecret/address/model/server_address.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/cipher/model/cipher.dart";
 import "package:ownsecret/cipher/model/keys.dart";
+import "package:ownsecret/gen/ownsecret/v1/account.pb.dart";
 import "package:ownsecret/session/model/account.dart";
 import "package:ownsecret/session/model/session.dart";
+import "package:ownsecret/signup/model/new_account.dart";
+import "package:protobuf/protobuf.dart";
 
 final class KeptSessions {
   const KeptSessions(this.cipher);
@@ -16,15 +22,32 @@ final class KeptSessions {
   static const _sealingSeedField = "presentSealingSeed";
   static const _signingSeedField = "signingSeed";
   static const _materialField = "material";
+  static const _serverField = "server";
+  static const _emailField = "email";
+  static const _requestField = "request";
 
   Map<String, Object?> held(SessionSignedIn session) => {
     _accountField: session.account.toJson(),
-    if (session.device.sealingSeed case final seed?)
+    ..._keys(session.device, session.material),
+  };
+
+  Map<String, Object?> begun(NewAccount account) => {
+    _serverField: account.pair.server.text,
+    _emailField: account.pair.email.text,
+    _requestField: base64Encode(account.request.writeToBuffer()),
+    ..._keys(account.device, account.material),
+  };
+
+  static Map<String, Object?> _keys(
+    DeviceSecrets device,
+    KeyMaterial material,
+  ) => {
+    if (device.sealingSeed case final seed?)
       _sealingSeedField: base64Encode(seed.value),
-    if (session.device.formerSealingSeed case final seed?)
+    if (device.formerSealingSeed case final seed?)
       _formerSealingSeedField: base64Encode(seed.value),
-    _signingSeedField: base64Encode(session.device.signingSeed.value),
-    _materialField: base64Encode(session.material.encoded.value),
+    _signingSeedField: base64Encode(device.signingSeed.value),
+    _materialField: base64Encode(material.encoded.value),
   };
 
   Future<Session> of(Object? decoded) {
@@ -38,6 +61,33 @@ final class KeptSessions {
       signingSeed: decoded[_signingSeedField],
       material: decoded[_materialField],
     );
+  }
+
+  Future<Session> begunOf(Object? decoded) async {
+    if (decoded case {
+      _serverField: final String server,
+      _emailField: final String email,
+      _requestField: final String request,
+      _sealingSeedField: final String sealingSeed,
+      _signingSeedField: final String signingSeed,
+      _materialField: final String material,
+    }) {
+      return Session.signedOut(
+        begun: NewAccount(
+          pair: AddressPair(
+            email: EmailAddress(text: email),
+            server: ServerAddress(text: server),
+          ),
+          request: _requestOf(request),
+          device: await cipher.deviceSecretsOf(
+            sealingSeed: _seed(sealingSeed),
+            signingSeed: Bytes.of(base64Decode(signingSeed)),
+          ),
+          material: _materialOf(material),
+        ),
+      );
+    }
+    throw const FormatException("What is kept is no sign-up.");
   }
 
   Future<Session> signedIn({
@@ -55,10 +105,6 @@ final class KeptSessions {
         material is! String) {
       throw const FormatException("What is kept is no session.");
     }
-    final held = KeyMaterial.decode(Bytes.of(base64Decode(material)));
-    if (held == null) {
-      throw const FormatException("What is kept is no key material.");
-    }
     return Session.signedIn(
       account: Account.fromJson(account),
       device: await cipher.deviceSecretsOf(
@@ -66,9 +112,21 @@ final class KeptSessions {
         formerSealingSeed: _seed(formerSealingSeed),
         signingSeed: Bytes.of(base64Decode(signingSeed)),
       ),
-      material: held,
+      material: _materialOf(material),
     );
   }
+
+  static CreateAccountRequest _requestOf(String kept) {
+    try {
+      return CreateAccountRequest.fromBuffer(base64Decode(kept));
+    } on InvalidProtocolBufferException catch (_) {
+      throw const FormatException("What is kept is no request.");
+    }
+  }
+
+  static KeyMaterial _materialOf(String kept) =>
+      KeyMaterial.decode(Bytes.of(base64Decode(kept))) ??
+      (throw const FormatException("What is kept is no key material."));
 
   static Bytes? _seed(String? kept) =>
       kept == null ? null : Bytes.of(base64Decode(kept));

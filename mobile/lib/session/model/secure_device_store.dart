@@ -10,6 +10,7 @@ import "package:ownsecret/session/model/kept_sessions.dart";
 import "package:ownsecret/session/model/readiness.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/model/store_enforcement.dart";
+import "package:ownsecret/signup/model/new_account.dart";
 
 part "secure_device_keeping.dart";
 
@@ -30,6 +31,9 @@ final class SecureDeviceStore implements DeviceStore {
 
   static const _heldKey = "ownsecret.kept";
   static const _unheldKey = "ownsecret.keptUnheld";
+
+  static const _begunKey = "ownsecret.begun";
+  static const _begunUnheldKey = "ownsecret.begunUnheld";
 
   static const _wasAccountKey = "ownsecret.account";
   static const _wasDeviceSeedKey = "ownsecret.deviceSeed";
@@ -70,7 +74,7 @@ final class SecureDeviceStore implements DeviceStore {
   Future<Kept> read() async {
     final asked = await _asAsked();
     try {
-      final held = await _keptSession(asked);
+      final held = await _keptSession(asked) ?? await _keptSignUp(asked);
       return Kept.read(held ?? await _forgotten(asked));
     } on PlatformException catch (thrown) {
       return switch (KeptRefusal.of(thrown)) {
@@ -85,6 +89,13 @@ final class SecureDeviceStore implements DeviceStore {
   @override
   Future<void> keep(SessionSignedIn session) async =>
       _kept(session, await _asAsked());
+
+  @override
+  Future<void> begin(NewAccount account) async =>
+      _begun(account, await _asAsked());
+
+  @override
+  Future<void> giveUp() async => _givenUp(await _asAsked());
 
   @override
   Future<void> wipe() async => _wiped(await _asAsked());
@@ -110,12 +121,14 @@ final class SecureDeviceStore implements DeviceStore {
       await asked.write(_unheldKey, kept, SecureDeviceStore.unheldApple);
       await asked.delete(_heldKey, SecureDeviceStore.heldApple);
     }
+    await _givenUp(asked);
     await _wipeBefore(asked);
   }
 
   Future<void> _wiped(_AsAsked asked) async {
     await asked.delete(_heldKey, SecureDeviceStore.heldApple);
     await asked.delete(_unheldKey, SecureDeviceStore.unheldApple);
+    await _givenUp(asked);
     await _wipeBefore(asked);
   }
 

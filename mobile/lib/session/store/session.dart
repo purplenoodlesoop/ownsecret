@@ -20,6 +20,8 @@ final sessionRead = Event<void>();
 
 final sessionKept = Event<SessionSignedIn>();
 
+final sessionTaken = Event<SessionSignedIn>();
+
 final sessionWiped = Event<void>();
 
 final sessionErased = Event<void>();
@@ -55,7 +57,10 @@ final session = Store<Session>.accum((ctx) {
     switch (await ctx.read(deviceStore).read()) {
       case KeptRead(:final held):
         storeAnswered(ctx);
-        yield (_) => held.servedFrom(ctx.read(servedFrom));
+        yield (now) => switch (held) {
+          SessionSignedOut(begun: _?) when now is SessionSignedIn => now,
+          _ => held.servedFrom(ctx.read(servedFrom)),
+        };
       case KeptRefused():
         unlockRefused(ctx);
     }
@@ -63,6 +68,11 @@ final session = Store<Session>.accum((ctx) {
   ctx.on(sessionKept).queue((kept) async* {
     await ctx.read(deviceStore).keep(kept);
     yield (_) => kept;
+  });
+  ctx.on(sessionTaken).parallel((kept) async* {
+    if (ctx.read(unlock) is UnlockOpened) {
+      yield (_) => kept;
+    }
   });
   ctx.on(sessionWiped).drop((_) async* {
     final kept = ctx.read(deviceStore);

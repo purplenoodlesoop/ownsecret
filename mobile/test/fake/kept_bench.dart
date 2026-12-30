@@ -4,14 +4,19 @@ import "dart:math";
 import "package:flutter_secure_storage/flutter_secure_storage.dart";
 import "package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart";
 import "package:ownsecret/address/model/email_address.dart";
+import "package:ownsecret/address/model/pair.dart";
 import "package:ownsecret/address/model/server_address.dart";
 import "package:ownsecret/cipher/model/cipher.dart";
 import "package:ownsecret/cipher/model/keys.dart";
+import "package:ownsecret/cipher/model/purpose.dart";
+import "package:ownsecret/client/model/new_device.dart";
+import "package:ownsecret/gen/ownsecret/v1/account.pb.dart";
 import "package:ownsecret/phrase/model/recovery_phrase.dart";
 import "package:ownsecret/session/model/account.dart";
 import "package:ownsecret/session/model/secure_device_store.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/model/store_enforcement.dart";
+import "package:ownsecret/signup/model/new_account.dart";
 
 import "kept.dart";
 
@@ -43,10 +48,31 @@ final class KeptBench {
 
   Future<KeyMaterial> someMaterial({
     int count = KeyMaterial.firstCount,
-  }) async => cipher.mintMaterial(
-    await cipher.accountSecretsOf(RecoveryPhrase.mint(Random(11))),
-    count: count,
-  );
+  }) async =>
+      cipher.mintMaterial(await cipher.accountSecretsOf(phrase), count: count);
+
+  static final phrase = RecoveryPhrase.mint(Random(11));
+
+  Future<NewAccount> aSignUp() async {
+    final secrets = await cipher.accountSecretsOf(phrase);
+    final material = await someMaterial();
+    final device = await cipher.mintDeviceSecrets();
+    return NewAccount(
+      pair: AddressPair(email: account.email, server: account.server),
+      request: CreateAccountRequest(
+        idempotencyKey: "one",
+        email: account.email.text,
+        recoverySealedKeyMaterial: (await cipher.sealTo(
+          secrets.identity.sealingKey,
+          material.encoded,
+          const Purpose.keyMaterial(),
+        )).value,
+        device: device.announcedAs("A device"),
+      ),
+      device: device,
+      material: material,
+    );
+  }
 
   Future<SessionSignedIn> aSession({
     int count = KeyMaterial.firstCount,

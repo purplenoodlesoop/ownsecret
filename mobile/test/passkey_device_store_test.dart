@@ -153,6 +153,36 @@ void main() {
       expect(passkeys.made.value, 1);
     });
 
+    test("holds a sign-up without its answer in the same way, and one passkey "
+        "serves for the next", () async {
+      final (:store, :passkeys, :shelf) = browser();
+      final begun = await bench.aSignUp();
+      await store.ready("ann@example.org");
+      await store.begin(begun);
+      final held = shelf.held.value!;
+      for (final secret in [
+        begun.device.sealingSeed!,
+        begun.device.signingSeed,
+        begun.material.encoded,
+      ]) {
+        expect(held, isNot(contains(base64Encode(secret.value))));
+      }
+      expect(held, isNot(contains(begun.pair.email.text)));
+      expect(await store.read(), Kept.read(Session.signedOut(begun: begun)));
+      expect(passkeys.asked.value, 1);
+
+      await store.giveUp();
+      expect(await store.read(), const Kept.read(Session.signedOut()));
+      await store.ready("ann@example.org");
+      expect(passkeys.made.value, 1);
+
+      await store.begin(begun);
+      final session = await bench.aSession();
+      await store.keep(session);
+      expect(shelf.kept.begun, isNull);
+      expect(await store.read(), Kept.read(session));
+    });
+
     test("is gone after a wipe", () async {
       final (:store, passkeys: _, :shelf) = browser();
       await store.ready("ann@example.org");

@@ -3,6 +3,7 @@ import "dart:async";
 import "package:caffeine/caffeine.dart";
 import "package:grpc/grpc.dart";
 import "package:ownsecret/app/store/foregrounds.dart";
+import "package:ownsecret/app/wakes.dart";
 import "package:ownsecret/client/model/call_failure.dart";
 import "package:ownsecret/client/model/classified.dart";
 import "package:ownsecret/client/model/client.dart";
@@ -25,7 +26,7 @@ final syncSilence = Store<Duration>.accum((_) => Sync.silence);
 final watching = Store<Sync>.accum((ctx) {
   final following = _Following();
   final returns = ctx.read(foregrounds).resumed.listen((_) {
-    following.wake();
+    following.wakes.wake();
     if (ctx.current is SyncIdle) {
       ctx._begin();
     }
@@ -46,7 +47,7 @@ final watching = Store<Sync>.accum((ctx) {
   ctx.on(serverDialled).run((_) => ctx._begin());
   ctx.on(reachObserved).run((seen) {
     if (seen is ReachReachable) {
-      following.wake();
+      following.wakes.wake();
     }
   });
   ctx._begin();
@@ -54,13 +55,11 @@ final watching = Store<Sync>.accum((ctx) {
 });
 
 final class _Following {
-  final _wakes = StreamController<void>.broadcast();
+  final wakes = Wakes();
 
   StreamIterator<WatchResponse>? _changes;
 
-  bool get over => _wakes.isClosed;
-
-  void wake() => _wakes.add(null);
+  bool get over => wakes.over;
 
   StreamIterator<WatchResponse> along(Stream<WatchResponse> stream) =>
       _changes = StreamIterator(stream);
@@ -72,15 +71,7 @@ final class _Following {
 
   Future<void> end() {
     leave();
-    return _wakes.close();
-  }
-
-  Future<void> pause(Duration wait, {required bool isHidden}) async {
-    if (over) {
-      return;
-    }
-    final woken = _wakes.stream.first.then((_) {}, onError: (Object _) {});
-    await (isHidden ? woken : woken.timeout(wait, onTimeout: () {}));
+    return wakes.end();
   }
 }
 
@@ -170,7 +161,7 @@ extension on StoreAcc<Sync> {
     if (following.over || current is SyncIdle) {
       return;
     }
-    await following.pause(wait, isHidden: read(foregrounds).isHidden);
+    await following.wakes.pause(wait, isHidden: read(foregrounds).isHidden);
     yield (now) => now;
     _step(Sync.longer(wait), following);
   }

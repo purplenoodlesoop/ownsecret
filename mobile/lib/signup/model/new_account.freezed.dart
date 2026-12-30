@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$NewAccount {
 
- CreateAccountRequest get request; DeviceSecrets get device; KeyMaterial get material;
+ AddressPair get pair; CreateAccountRequest get request; DeviceSecrets get device; KeyMaterial get material;
 /// Create a copy of NewAccount
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $NewAccountCopyWith<NewAccount> get copyWith => _$NewAccountCopyWithImpl<NewAcco
 @override
 bool operator ==(Object other) {
   final _this = this as NewAccount;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewAccount&&(identical(other.request, _this.request) || other.request == _this.request)&&(identical(other.device, _this.device) || other.device == _this.device)&&(identical(other.material, _this.material) || other.material == _this.material));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NewAccount&&(identical(other.pair, _this.pair) || other.pair == _this.pair)&&(identical(other.request, _this.request) || other.request == _this.request)&&(identical(other.device, _this.device) || other.device == _this.device)&&(identical(other.material, _this.material) || other.material == _this.material));
 }
 
 
 @override
 int get hashCode {
   final _this = this as NewAccount;
-  return Object.hash(runtimeType,_this.request,_this.device,_this.material);
+  return Object.hash(runtimeType,_this.pair,_this.request,_this.device,_this.material);
 }
 
 @override
 String toString() {
   final _this = this as NewAccount;
-  return 'NewAccount(request: ${_this.request}, device: ${_this.device}, material: ${_this.material})';
+  return 'NewAccount(pair: ${_this.pair}, request: ${_this.request}, device: ${_this.device}, material: ${_this.material})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $NewAccountCopyWith<$Res>  {
   factory $NewAccountCopyWith(NewAccount value, $Res Function(NewAccount) _then) = _$NewAccountCopyWithImpl;
 @useResult
 $Res call({
- CreateAccountRequest request, DeviceSecrets device, KeyMaterial material
+ AddressPair pair, CreateAccountRequest request, DeviceSecrets device, KeyMaterial material
 });
 
 
-$DeviceSecretsCopyWith<$Res> get device;$KeyMaterialCopyWith<$Res> get material;
+$AddressPairCopyWith<$Res> get pair;$DeviceSecretsCopyWith<$Res> get device;$KeyMaterialCopyWith<$Res> get material;
 
 }
 /// @nodoc
@@ -68,15 +68,25 @@ class _$NewAccountCopyWithImpl<$Res>
 
 /// Create a copy of NewAccount
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? request = null,Object? device = null,Object? material = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? pair = null,Object? request = null,Object? device = null,Object? material = null,}) {
   return _then(NewAccount(
-request: null == request ? _self.request : request // ignore: cast_nullable_to_non_nullable
+pair: null == pair ? _self.pair : pair // ignore: cast_nullable_to_non_nullable
+as AddressPair,request: null == request ? _self.request : request // ignore: cast_nullable_to_non_nullable
 as CreateAccountRequest,device: null == device ? _self.device : device // ignore: cast_nullable_to_non_nullable
 as DeviceSecrets,material: null == material ? _self.material : material // ignore: cast_nullable_to_non_nullable
 as KeyMaterial,
   ));
 }
 /// Create a copy of NewAccount
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AddressPairCopyWith<$Res> get pair {
+  
+  return $AddressPairCopyWith<$Res>(_self.pair, (value) {
+    return _then(_self.copyWith(pair: value));
+  });
+}/// Create a copy of NewAccount
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
@@ -176,10 +186,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( CreateAccountRequest request,  DeviceSecrets device,  KeyMaterial material)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AddressPair pair,  CreateAccountRequest request,  DeviceSecrets device,  KeyMaterial material)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NewAccount() when $default != null:
-return $default(_that.request,_that.device,_that.material);case _:
+return $default(_that.pair,_that.request,_that.device,_that.material);case _:
   return orElse();
 
 }
@@ -197,10 +207,10 @@ return $default(_that.request,_that.device,_that.material);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( CreateAccountRequest request,  DeviceSecrets device,  KeyMaterial material)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AddressPair pair,  CreateAccountRequest request,  DeviceSecrets device,  KeyMaterial material)  $default,) {final _that = this;
 switch (_that) {
 case _NewAccount():
-return $default(_that.request,_that.device,_that.material);case _:
+return $default(_that.pair,_that.request,_that.device,_that.material);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -217,10 +227,10 @@ return $default(_that.request,_that.device,_that.material);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( CreateAccountRequest request,  DeviceSecrets device,  KeyMaterial material)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AddressPair pair,  CreateAccountRequest request,  DeviceSecrets device,  KeyMaterial material)?  $default,) {final _that = this;
 switch (_that) {
 case _NewAccount() when $default != null:
-return $default(_that.request,_that.device,_that.material);case _:
+return $default(_that.pair,_that.request,_that.device,_that.material);case _:
   return null;
 
 }
@@ -232,9 +242,10 @@ return $default(_that.request,_that.device,_that.material);case _:
 
 
 class _NewAccount implements NewAccount {
-  const _NewAccount({required this.request, required this.device, required this.material});
+  const _NewAccount({required this.pair, required this.request, required this.device, required this.material});
   
 
+@override final  AddressPair pair;
 @override final  CreateAccountRequest request;
 @override final  DeviceSecrets device;
 @override final  KeyMaterial material;
@@ -249,18 +260,18 @@ _$NewAccountCopyWith<_NewAccount> get copyWith => __$NewAccountCopyWithImpl<_New
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewAccount&&(identical(other.request, request) || other.request == request)&&(identical(other.device, device) || other.device == device)&&(identical(other.material, material) || other.material == material));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NewAccount&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.request, request) || other.request == request)&&(identical(other.device, device) || other.device == device)&&(identical(other.material, material) || other.material == material));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,request,device,material);
+    return Object.hash(runtimeType,pair,request,device,material);
 }
 
 @override
 String toString() {
-    return 'NewAccount(request: $request, device: $device, material: $material)';
+    return 'NewAccount(pair: $pair, request: $request, device: $device, material: $material)';
 }
 
 
@@ -271,11 +282,11 @@ abstract mixin class _$NewAccountCopyWith<$Res> implements $NewAccountCopyWith<$
   factory _$NewAccountCopyWith(_NewAccount value, $Res Function(_NewAccount) _then) = __$NewAccountCopyWithImpl;
 @override @useResult
 $Res call({
- CreateAccountRequest request, DeviceSecrets device, KeyMaterial material
+ AddressPair pair, CreateAccountRequest request, DeviceSecrets device, KeyMaterial material
 });
 
 
-@override $DeviceSecretsCopyWith<$Res> get device;@override $KeyMaterialCopyWith<$Res> get material;
+@override $AddressPairCopyWith<$Res> get pair;@override $DeviceSecretsCopyWith<$Res> get device;@override $KeyMaterialCopyWith<$Res> get material;
 
 }
 /// @nodoc
@@ -288,9 +299,10 @@ class __$NewAccountCopyWithImpl<$Res>
 
 /// Create a copy of NewAccount
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? request = null,Object? device = null,Object? material = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? pair = null,Object? request = null,Object? device = null,Object? material = null,}) {
   return _then(_NewAccount(
-request: null == request ? _self.request : request // ignore: cast_nullable_to_non_nullable
+pair: null == pair ? _self.pair : pair // ignore: cast_nullable_to_non_nullable
+as AddressPair,request: null == request ? _self.request : request // ignore: cast_nullable_to_non_nullable
 as CreateAccountRequest,device: null == device ? _self.device : device // ignore: cast_nullable_to_non_nullable
 as DeviceSecrets,material: null == material ? _self.material : material // ignore: cast_nullable_to_non_nullable
 as KeyMaterial,
@@ -298,6 +310,15 @@ as KeyMaterial,
 }
 
 /// Create a copy of NewAccount
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AddressPairCopyWith<$Res> get pair {
+  
+  return $AddressPairCopyWith<$Res>(_self.pair, (value) {
+    return _then(_self.copyWith(pair: value));
+  });
+}/// Create a copy of NewAccount
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')

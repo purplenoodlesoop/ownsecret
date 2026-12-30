@@ -3,11 +3,16 @@ import "package:flutter/services.dart";
 import "package:ownsecret/session/model/kept.dart";
 import "package:ownsecret/session/model/readiness.dart";
 import "package:ownsecret/session/model/session.dart";
+import "package:ownsecret/signup/model/new_account.dart";
 
 abstract interface class DeviceStore {
   Future<Kept> read();
 
   Future<void> keep(SessionSignedIn session);
+
+  Future<void> begin(NewAccount account);
+
+  Future<void> giveUp();
 
   Future<void> wipe();
 

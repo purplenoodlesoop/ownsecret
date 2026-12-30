@@ -12,9 +12,17 @@ final entrance = Store<Entrance>.accum((ctx) {
     ..on(entranceOpened).set((opened) => opened)
     ..on(entranceReturned).set((_) => const Entrance.signingIn())
     ..on(session).parallel((held) async* {
-      if (held is SessionSignedIn) {
-        yield (_) => const Entrance.signingIn();
+      switch (held) {
+        case SessionSignedIn():
+          yield (_) => const Entrance.signingIn();
+        case SessionSignedOut(begun: _?):
+          yield (_) => const Entrance.signingUp();
+        case SessionSignedOut() || SessionUnread():
+          return;
       }
     });
-  return const Entrance.signingIn();
+  return switch (ctx.read(session)) {
+    SessionSignedOut(begun: _?) => const Entrance.signingUp(),
+    _ => const Entrance.signingIn(),
+  };
 });

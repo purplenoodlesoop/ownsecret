@@ -6,7 +6,10 @@ part "call_failure.freezed.dart";
 sealed class CallFailure with _$CallFailure implements Exception {
   const factory CallFailure.unreachable(String reason) = CallUnreachable;
 
-  const factory CallFailure.refused(String reason) = CallRefused;
+  const factory CallFailure.refused(
+    String reason, {
+    @Default(false) bool isLasting,
+  }) = CallRefused;
 
   static const unreachableReason = "Cannot reach the server.";
 

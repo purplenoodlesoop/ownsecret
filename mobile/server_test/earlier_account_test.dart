@@ -39,6 +39,8 @@ import "../test/fake/entries.dart";
 import "../test/fake/exchange_steps.dart";
 import "../test/fake/foregrounds.dart";
 import "../test/fake/harness.dart";
+import "../test/fake/losing_answers.dart";
+import "../test/fake/signing_up.dart";
 import "../test/fake/steps.dart";
 import "../test/fake/transport.dart";
 import "../test/support_move.dart";
@@ -86,14 +88,20 @@ final class Server {
     ),
   );
 
-  Device device(int seed, {DeviceStore? store}) => Device.wired(
+  Device device(
+    int seed, {
+    DeviceStore? store,
+    ClientChannelBase Function(ClientChannelBase channel)? over,
+  }) => Device.wired(
     name: "Device $seed",
     seed: seed,
     store: store,
     cache: null,
     onScreen: false,
     asks: StoreAsking.never,
-    channel: () => dialled(from: seed),
+    channel: () => switch (dialled(from: seed)) {
+      final channel => over?.call(channel) ?? channel,
+    },
     credential: const NoPlatformCredential(),
     also: const {},
     elsewhere: const {},
@@ -312,6 +320,24 @@ void main() {
     expect(second.holding.material, carl.holding.material);
     expect(second.sealedKeyOf("Car").isPresent, isTrue);
   }, timeout: const Timeout(Duration(minutes: 2)));
+
+  test("an account whose answer never came is this device's own once the app "
+      "is opened again", () async {
+    final store = MemoryDeviceStore();
+    final ended = server.device(
+      31,
+      store: store,
+      over: (channel) => LosingAnswers(channel, "CreateAccount", after: 0),
+    );
+    final phrase = await ended.scope.wordsGiven("finn@example.org");
+    await ended.scope.setBack(phrase);
+    await ended.dispose();
+
+    final opened = server.device(32, store: store);
+    await opened.scope.signedIn();
+    await server.device(33).scope.recoveredWith(phrase);
+    await opened.saved("Mail".named(), 74);
+  }, timeout: const Timeout(Duration(minutes: 1)));
 
   test("an earlier version and a deleted entry come back, also after a "
       "device was cut off", () async {

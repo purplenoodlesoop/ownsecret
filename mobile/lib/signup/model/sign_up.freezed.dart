@@ -323,7 +323,7 @@ extension SignUpPatterns on SignUp {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SignUpAsking value)?  asking,TResult Function( SignUpChecking value)?  checking,TResult Function( SignUpReading value)?  reading,TResult Function( SignUpConfirming value)?  confirming,TResult Function( SignUpCreating value)?  creating,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( SignUpAsking value)?  asking,TResult Function( SignUpChecking value)?  checking,TResult Function( SignUpReading value)?  reading,TResult Function( SignUpConfirming value)?  confirming,TResult Function( SignUpCreating value)?  creating,TResult Function( SignUpGoingOn value)?  goingOn,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case SignUpAsking() when asking != null:
@@ -331,7 +331,8 @@ return asking(_that);case SignUpChecking() when checking != null:
 return checking(_that);case SignUpReading() when reading != null:
 return reading(_that);case SignUpConfirming() when confirming != null:
 return confirming(_that);case SignUpCreating() when creating != null:
-return creating(_that);case _:
+return creating(_that);case SignUpGoingOn() when goingOn != null:
+return goingOn(_that);case _:
   return orElse();
 
 }
@@ -349,7 +350,7 @@ return creating(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SignUpAsking value)  asking,required TResult Function( SignUpChecking value)  checking,required TResult Function( SignUpReading value)  reading,required TResult Function( SignUpConfirming value)  confirming,required TResult Function( SignUpCreating value)  creating,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( SignUpAsking value)  asking,required TResult Function( SignUpChecking value)  checking,required TResult Function( SignUpReading value)  reading,required TResult Function( SignUpConfirming value)  confirming,required TResult Function( SignUpCreating value)  creating,required TResult Function( SignUpGoingOn value)  goingOn,}){
 final _that = this;
 switch (_that) {
 case SignUpAsking():
@@ -357,7 +358,8 @@ return asking(_that);case SignUpChecking():
 return checking(_that);case SignUpReading():
 return reading(_that);case SignUpConfirming():
 return confirming(_that);case SignUpCreating():
-return creating(_that);}
+return creating(_that);case SignUpGoingOn():
+return goingOn(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -371,7 +373,7 @@ return creating(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SignUpAsking value)?  asking,TResult? Function( SignUpChecking value)?  checking,TResult? Function( SignUpReading value)?  reading,TResult? Function( SignUpConfirming value)?  confirming,TResult? Function( SignUpCreating value)?  creating,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( SignUpAsking value)?  asking,TResult? Function( SignUpChecking value)?  checking,TResult? Function( SignUpReading value)?  reading,TResult? Function( SignUpConfirming value)?  confirming,TResult? Function( SignUpCreating value)?  creating,TResult? Function( SignUpGoingOn value)?  goingOn,}){
 final _that = this;
 switch (_that) {
 case SignUpAsking() when asking != null:
@@ -379,7 +381,8 @@ return asking(_that);case SignUpChecking() when checking != null:
 return checking(_that);case SignUpReading() when reading != null:
 return reading(_that);case SignUpConfirming() when confirming != null:
 return confirming(_that);case SignUpCreating() when creating != null:
-return creating(_that);case _:
+return creating(_that);case SignUpGoingOn() when goingOn != null:
+return goingOn(_that);case _:
   return null;
 
 }
@@ -396,14 +399,15 @@ return creating(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String email,  String server,  String? error)?  asking,TResult Function( String email,  String server)?  checking,TResult Function( AddressPair pair,  RecoveryPhrase phrase)?  reading,TResult Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words,  NewAccount? asked,  String? error)?  confirming,TResult Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words)?  creating,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String email,  String server,  String? error)?  asking,TResult Function( String email,  String server)?  checking,TResult Function( AddressPair pair,  RecoveryPhrase phrase,  NewAccount? asked)?  reading,TResult Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words,  NewAccount? asked,  Setback? setback)?  confirming,TResult Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words,  NewAccount? asked)?  creating,TResult Function( NewAccount asked,  Setback? setback)?  goingOn,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case SignUpAsking() when asking != null:
 return asking(_that.email,_that.server,_that.error);case SignUpChecking() when checking != null:
 return checking(_that.email,_that.server);case SignUpReading() when reading != null:
-return reading(_that.pair,_that.phrase);case SignUpConfirming() when confirming != null:
-return confirming(_that.pair,_that.phrase,_that.words,_that.asked,_that.error);case SignUpCreating() when creating != null:
-return creating(_that.pair,_that.phrase,_that.words);case _:
+return reading(_that.pair,_that.phrase,_that.asked);case SignUpConfirming() when confirming != null:
+return confirming(_that.pair,_that.phrase,_that.words,_that.asked,_that.setback);case SignUpCreating() when creating != null:
+return creating(_that.pair,_that.phrase,_that.words,_that.asked);case SignUpGoingOn() when goingOn != null:
+return goingOn(_that.asked,_that.setback);case _:
   return orElse();
 
 }
@@ -421,14 +425,15 @@ return creating(_that.pair,_that.phrase,_that.words);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String email,  String server,  String? error)  asking,required TResult Function( String email,  String server)  checking,required TResult Function( AddressPair pair,  RecoveryPhrase phrase)  reading,required TResult Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words,  NewAccount? asked,  String? error)  confirming,required TResult Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words)  creating,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String email,  String server,  String? error)  asking,required TResult Function( String email,  String server)  checking,required TResult Function( AddressPair pair,  RecoveryPhrase phrase,  NewAccount? asked)  reading,required TResult Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words,  NewAccount? asked,  Setback? setback)  confirming,required TResult Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words,  NewAccount? asked)  creating,required TResult Function( NewAccount asked,  Setback? setback)  goingOn,}) {final _that = this;
 switch (_that) {
 case SignUpAsking():
 return asking(_that.email,_that.server,_that.error);case SignUpChecking():
 return checking(_that.email,_that.server);case SignUpReading():
-return reading(_that.pair,_that.phrase);case SignUpConfirming():
-return confirming(_that.pair,_that.phrase,_that.words,_that.asked,_that.error);case SignUpCreating():
-return creating(_that.pair,_that.phrase,_that.words);}
+return reading(_that.pair,_that.phrase,_that.asked);case SignUpConfirming():
+return confirming(_that.pair,_that.phrase,_that.words,_that.asked,_that.setback);case SignUpCreating():
+return creating(_that.pair,_that.phrase,_that.words,_that.asked);case SignUpGoingOn():
+return goingOn(_that.asked,_that.setback);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -442,14 +447,15 @@ return creating(_that.pair,_that.phrase,_that.words);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String email,  String server,  String? error)?  asking,TResult? Function( String email,  String server)?  checking,TResult? Function( AddressPair pair,  RecoveryPhrase phrase)?  reading,TResult? Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words,  NewAccount? asked,  String? error)?  confirming,TResult? Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words)?  creating,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String email,  String server,  String? error)?  asking,TResult? Function( String email,  String server)?  checking,TResult? Function( AddressPair pair,  RecoveryPhrase phrase,  NewAccount? asked)?  reading,TResult? Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words,  NewAccount? asked,  Setback? setback)?  confirming,TResult? Function( AddressPair pair,  RecoveryPhrase phrase,  IList<AskedWord> words,  NewAccount? asked)?  creating,TResult? Function( NewAccount asked,  Setback? setback)?  goingOn,}) {final _that = this;
 switch (_that) {
 case SignUpAsking() when asking != null:
 return asking(_that.email,_that.server,_that.error);case SignUpChecking() when checking != null:
 return checking(_that.email,_that.server);case SignUpReading() when reading != null:
-return reading(_that.pair,_that.phrase);case SignUpConfirming() when confirming != null:
-return confirming(_that.pair,_that.phrase,_that.words,_that.asked,_that.error);case SignUpCreating() when creating != null:
-return creating(_that.pair,_that.phrase,_that.words);case _:
+return reading(_that.pair,_that.phrase,_that.asked);case SignUpConfirming() when confirming != null:
+return confirming(_that.pair,_that.phrase,_that.words,_that.asked,_that.setback);case SignUpCreating() when creating != null:
+return creating(_that.pair,_that.phrase,_that.words,_that.asked);case SignUpGoingOn() when goingOn != null:
+return goingOn(_that.asked,_that.setback);case _:
   return null;
 
 }
@@ -603,11 +609,12 @@ as String,
 
 
 class SignUpReading extends SignUp {
-  const SignUpReading({required this.pair, required this.phrase}): super._();
+  const SignUpReading({required this.pair, required this.phrase, this.asked}): super._();
   
 
  final  AddressPair pair;
  final  RecoveryPhrase phrase;
+ final  NewAccount? asked;
 
 /// Create a copy of SignUp
 /// with the given fields replaced by the non-null parameter values.
@@ -619,18 +626,18 @@ $SignUpReadingCopyWith<SignUpReading> get copyWith => _$SignUpReadingCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignUpReading&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.phrase, phrase) || other.phrase == phrase));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignUpReading&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.phrase, phrase) || other.phrase == phrase)&&(identical(other.asked, asked) || other.asked == asked));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,pair,phrase);
+    return Object.hash(runtimeType,pair,phrase,asked);
 }
 
 @override
 String toString() {
-    return 'SignUp.reading(pair: $pair, phrase: $phrase)';
+    return 'SignUp.reading(pair: $pair, phrase: $phrase, asked: $asked)';
 }
 
 
@@ -641,11 +648,11 @@ abstract mixin class $SignUpReadingCopyWith<$Res> implements $SignUpCopyWith<$Re
   factory $SignUpReadingCopyWith(SignUpReading value, $Res Function(SignUpReading) _then) = _$SignUpReadingCopyWithImpl;
 @useResult
 $Res call({
- AddressPair pair, RecoveryPhrase phrase
+ AddressPair pair, RecoveryPhrase phrase, NewAccount? asked
 });
 
 
-$AddressPairCopyWith<$Res> get pair;$RecoveryPhraseCopyWith<$Res> get phrase;
+$AddressPairCopyWith<$Res> get pair;$RecoveryPhraseCopyWith<$Res> get phrase;$NewAccountCopyWith<$Res>? get asked;
 
 }
 /// @nodoc
@@ -658,105 +665,12 @@ class _$SignUpReadingCopyWithImpl<$Res>
 
 /// Create a copy of SignUp
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? pair = null,Object? phrase = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? pair = null,Object? phrase = null,Object? asked = freezed,}) {
   return _then(SignUpReading(
 pair: null == pair ? _self.pair : pair // ignore: cast_nullable_to_non_nullable
 as AddressPair,phrase: null == phrase ? _self.phrase : phrase // ignore: cast_nullable_to_non_nullable
-as RecoveryPhrase,
-  ));
-}
-
-/// Create a copy of SignUp
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$AddressPairCopyWith<$Res> get pair {
-  
-  return $AddressPairCopyWith<$Res>(_self.pair, (value) {
-    return _then(_self.copyWith(pair: value));
-  });
-}/// Create a copy of SignUp
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$RecoveryPhraseCopyWith<$Res> get phrase {
-  
-  return $RecoveryPhraseCopyWith<$Res>(_self.phrase, (value) {
-    return _then(_self.copyWith(phrase: value));
-  });
-}
-}
-
-/// @nodoc
-
-
-class SignUpConfirming extends SignUp {
-  const SignUpConfirming({required this.pair, required this.phrase, required this.words, this.asked, this.error}): super._();
-  
-
- final  AddressPair pair;
- final  RecoveryPhrase phrase;
- final  IList<AskedWord> words;
- final  NewAccount? asked;
- final  String? error;
-
-/// Create a copy of SignUp
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$SignUpConfirmingCopyWith<SignUpConfirming> get copyWith => _$SignUpConfirmingCopyWithImpl<SignUpConfirming>(this, _$identity);
-
-
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignUpConfirming&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.phrase, phrase) || other.phrase == phrase)&&const DeepCollectionEquality().equals(other.words, words)&&(identical(other.asked, asked) || other.asked == asked)&&(identical(other.error, error) || other.error == error));
-}
-
-
-@override
-int get hashCode {
-    return Object.hash(runtimeType,pair,phrase,const DeepCollectionEquality().hash(words),asked,error);
-}
-
-@override
-String toString() {
-    return 'SignUp.confirming(pair: $pair, phrase: $phrase, words: $words, asked: $asked, error: $error)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $SignUpConfirmingCopyWith<$Res> implements $SignUpCopyWith<$Res> {
-  factory $SignUpConfirmingCopyWith(SignUpConfirming value, $Res Function(SignUpConfirming) _then) = _$SignUpConfirmingCopyWithImpl;
-@useResult
-$Res call({
- AddressPair pair, RecoveryPhrase phrase, IList<AskedWord> words, NewAccount? asked, String? error
-});
-
-
-$AddressPairCopyWith<$Res> get pair;$RecoveryPhraseCopyWith<$Res> get phrase;$NewAccountCopyWith<$Res>? get asked;
-
-}
-/// @nodoc
-class _$SignUpConfirmingCopyWithImpl<$Res>
-    implements $SignUpConfirmingCopyWith<$Res> {
-  _$SignUpConfirmingCopyWithImpl(this._self, this._then);
-
-  final SignUpConfirming _self;
-  final $Res Function(SignUpConfirming) _then;
-
-/// Create a copy of SignUp
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? pair = null,Object? phrase = null,Object? words = null,Object? asked = freezed,Object? error = freezed,}) {
-  return _then(SignUpConfirming(
-pair: null == pair ? _self.pair : pair // ignore: cast_nullable_to_non_nullable
-as AddressPair,phrase: null == phrase ? _self.phrase : phrase // ignore: cast_nullable_to_non_nullable
-as RecoveryPhrase,words: null == words ? _self.words : words // ignore: cast_nullable_to_non_nullable
-as IList<AskedWord>,asked: freezed == asked ? _self.asked : asked // ignore: cast_nullable_to_non_nullable
-as NewAccount?,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
-as String?,
+as RecoveryPhrase,asked: freezed == asked ? _self.asked : asked // ignore: cast_nullable_to_non_nullable
+as NewAccount?,
   ));
 }
 
@@ -796,69 +710,73 @@ $NewAccountCopyWith<$Res>? get asked {
 /// @nodoc
 
 
-class SignUpCreating extends SignUp {
-  const SignUpCreating({required this.pair, required this.phrase, required this.words}): super._();
+class SignUpConfirming extends SignUp {
+  const SignUpConfirming({required this.pair, required this.phrase, required this.words, this.asked, this.setback}): super._();
   
 
  final  AddressPair pair;
  final  RecoveryPhrase phrase;
  final  IList<AskedWord> words;
+ final  NewAccount? asked;
+ final  Setback? setback;
 
 /// Create a copy of SignUp
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$SignUpCreatingCopyWith<SignUpCreating> get copyWith => _$SignUpCreatingCopyWithImpl<SignUpCreating>(this, _$identity);
+$SignUpConfirmingCopyWith<SignUpConfirming> get copyWith => _$SignUpConfirmingCopyWithImpl<SignUpConfirming>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignUpCreating&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.phrase, phrase) || other.phrase == phrase)&&const DeepCollectionEquality().equals(other.words, words));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignUpConfirming&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.phrase, phrase) || other.phrase == phrase)&&const DeepCollectionEquality().equals(other.words, words)&&(identical(other.asked, asked) || other.asked == asked)&&(identical(other.setback, setback) || other.setback == setback));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,pair,phrase,const DeepCollectionEquality().hash(words));
+    return Object.hash(runtimeType,pair,phrase,const DeepCollectionEquality().hash(words),asked,setback);
 }
 
 @override
 String toString() {
-    return 'SignUp.creating(pair: $pair, phrase: $phrase, words: $words)';
+    return 'SignUp.confirming(pair: $pair, phrase: $phrase, words: $words, asked: $asked, setback: $setback)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $SignUpCreatingCopyWith<$Res> implements $SignUpCopyWith<$Res> {
-  factory $SignUpCreatingCopyWith(SignUpCreating value, $Res Function(SignUpCreating) _then) = _$SignUpCreatingCopyWithImpl;
+abstract mixin class $SignUpConfirmingCopyWith<$Res> implements $SignUpCopyWith<$Res> {
+  factory $SignUpConfirmingCopyWith(SignUpConfirming value, $Res Function(SignUpConfirming) _then) = _$SignUpConfirmingCopyWithImpl;
 @useResult
 $Res call({
- AddressPair pair, RecoveryPhrase phrase, IList<AskedWord> words
+ AddressPair pair, RecoveryPhrase phrase, IList<AskedWord> words, NewAccount? asked, Setback? setback
 });
 
 
-$AddressPairCopyWith<$Res> get pair;$RecoveryPhraseCopyWith<$Res> get phrase;
+$AddressPairCopyWith<$Res> get pair;$RecoveryPhraseCopyWith<$Res> get phrase;$NewAccountCopyWith<$Res>? get asked;$SetbackCopyWith<$Res>? get setback;
 
 }
 /// @nodoc
-class _$SignUpCreatingCopyWithImpl<$Res>
-    implements $SignUpCreatingCopyWith<$Res> {
-  _$SignUpCreatingCopyWithImpl(this._self, this._then);
+class _$SignUpConfirmingCopyWithImpl<$Res>
+    implements $SignUpConfirmingCopyWith<$Res> {
+  _$SignUpConfirmingCopyWithImpl(this._self, this._then);
 
-  final SignUpCreating _self;
-  final $Res Function(SignUpCreating) _then;
+  final SignUpConfirming _self;
+  final $Res Function(SignUpConfirming) _then;
 
 /// Create a copy of SignUp
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? pair = null,Object? phrase = null,Object? words = null,}) {
-  return _then(SignUpCreating(
+@pragma('vm:prefer-inline') $Res call({Object? pair = null,Object? phrase = null,Object? words = null,Object? asked = freezed,Object? setback = freezed,}) {
+  return _then(SignUpConfirming(
 pair: null == pair ? _self.pair : pair // ignore: cast_nullable_to_non_nullable
 as AddressPair,phrase: null == phrase ? _self.phrase : phrase // ignore: cast_nullable_to_non_nullable
 as RecoveryPhrase,words: null == words ? _self.words : words // ignore: cast_nullable_to_non_nullable
-as IList<AskedWord>,
+as IList<AskedWord>,asked: freezed == asked ? _self.asked : asked // ignore: cast_nullable_to_non_nullable
+as NewAccount?,setback: freezed == setback ? _self.setback : setback // ignore: cast_nullable_to_non_nullable
+as Setback?,
   ));
 }
 
@@ -879,6 +797,225 @@ $RecoveryPhraseCopyWith<$Res> get phrase {
   
   return $RecoveryPhraseCopyWith<$Res>(_self.phrase, (value) {
     return _then(_self.copyWith(phrase: value));
+  });
+}/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$NewAccountCopyWith<$Res>? get asked {
+    if (_self.asked == null) {
+    return null;
+  }
+
+  return $NewAccountCopyWith<$Res>(_self.asked!, (value) {
+    return _then(_self.copyWith(asked: value));
+  });
+}/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SetbackCopyWith<$Res>? get setback {
+    if (_self.setback == null) {
+    return null;
+  }
+
+  return $SetbackCopyWith<$Res>(_self.setback!, (value) {
+    return _then(_self.copyWith(setback: value));
+  });
+}
+}
+
+/// @nodoc
+
+
+class SignUpCreating extends SignUp {
+  const SignUpCreating({required this.pair, required this.phrase, required this.words, this.asked}): super._();
+  
+
+ final  AddressPair pair;
+ final  RecoveryPhrase phrase;
+ final  IList<AskedWord> words;
+ final  NewAccount? asked;
+
+/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SignUpCreatingCopyWith<SignUpCreating> get copyWith => _$SignUpCreatingCopyWithImpl<SignUpCreating>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignUpCreating&&(identical(other.pair, pair) || other.pair == pair)&&(identical(other.phrase, phrase) || other.phrase == phrase)&&const DeepCollectionEquality().equals(other.words, words)&&(identical(other.asked, asked) || other.asked == asked));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,pair,phrase,const DeepCollectionEquality().hash(words),asked);
+}
+
+@override
+String toString() {
+    return 'SignUp.creating(pair: $pair, phrase: $phrase, words: $words, asked: $asked)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SignUpCreatingCopyWith<$Res> implements $SignUpCopyWith<$Res> {
+  factory $SignUpCreatingCopyWith(SignUpCreating value, $Res Function(SignUpCreating) _then) = _$SignUpCreatingCopyWithImpl;
+@useResult
+$Res call({
+ AddressPair pair, RecoveryPhrase phrase, IList<AskedWord> words, NewAccount? asked
+});
+
+
+$AddressPairCopyWith<$Res> get pair;$RecoveryPhraseCopyWith<$Res> get phrase;$NewAccountCopyWith<$Res>? get asked;
+
+}
+/// @nodoc
+class _$SignUpCreatingCopyWithImpl<$Res>
+    implements $SignUpCreatingCopyWith<$Res> {
+  _$SignUpCreatingCopyWithImpl(this._self, this._then);
+
+  final SignUpCreating _self;
+  final $Res Function(SignUpCreating) _then;
+
+/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? pair = null,Object? phrase = null,Object? words = null,Object? asked = freezed,}) {
+  return _then(SignUpCreating(
+pair: null == pair ? _self.pair : pair // ignore: cast_nullable_to_non_nullable
+as AddressPair,phrase: null == phrase ? _self.phrase : phrase // ignore: cast_nullable_to_non_nullable
+as RecoveryPhrase,words: null == words ? _self.words : words // ignore: cast_nullable_to_non_nullable
+as IList<AskedWord>,asked: freezed == asked ? _self.asked : asked // ignore: cast_nullable_to_non_nullable
+as NewAccount?,
+  ));
+}
+
+/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$AddressPairCopyWith<$Res> get pair {
+  
+  return $AddressPairCopyWith<$Res>(_self.pair, (value) {
+    return _then(_self.copyWith(pair: value));
+  });
+}/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RecoveryPhraseCopyWith<$Res> get phrase {
+  
+  return $RecoveryPhraseCopyWith<$Res>(_self.phrase, (value) {
+    return _then(_self.copyWith(phrase: value));
+  });
+}/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$NewAccountCopyWith<$Res>? get asked {
+    if (_self.asked == null) {
+    return null;
+  }
+
+  return $NewAccountCopyWith<$Res>(_self.asked!, (value) {
+    return _then(_self.copyWith(asked: value));
+  });
+}
+}
+
+/// @nodoc
+
+
+class SignUpGoingOn extends SignUp {
+  const SignUpGoingOn({required this.asked, this.setback}): super._();
+  
+
+ final  NewAccount asked;
+ final  Setback? setback;
+
+/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$SignUpGoingOnCopyWith<SignUpGoingOn> get copyWith => _$SignUpGoingOnCopyWithImpl<SignUpGoingOn>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SignUpGoingOn&&(identical(other.asked, asked) || other.asked == asked)&&(identical(other.setback, setback) || other.setback == setback));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,asked,setback);
+}
+
+@override
+String toString() {
+    return 'SignUp.goingOn(asked: $asked, setback: $setback)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $SignUpGoingOnCopyWith<$Res> implements $SignUpCopyWith<$Res> {
+  factory $SignUpGoingOnCopyWith(SignUpGoingOn value, $Res Function(SignUpGoingOn) _then) = _$SignUpGoingOnCopyWithImpl;
+@useResult
+$Res call({
+ NewAccount asked, Setback? setback
+});
+
+
+$NewAccountCopyWith<$Res> get asked;$SetbackCopyWith<$Res>? get setback;
+
+}
+/// @nodoc
+class _$SignUpGoingOnCopyWithImpl<$Res>
+    implements $SignUpGoingOnCopyWith<$Res> {
+  _$SignUpGoingOnCopyWithImpl(this._self, this._then);
+
+  final SignUpGoingOn _self;
+  final $Res Function(SignUpGoingOn) _then;
+
+/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? asked = null,Object? setback = freezed,}) {
+  return _then(SignUpGoingOn(
+asked: null == asked ? _self.asked : asked // ignore: cast_nullable_to_non_nullable
+as NewAccount,setback: freezed == setback ? _self.setback : setback // ignore: cast_nullable_to_non_nullable
+as Setback?,
+  ));
+}
+
+/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$NewAccountCopyWith<$Res> get asked {
+  
+  return $NewAccountCopyWith<$Res>(_self.asked, (value) {
+    return _then(_self.copyWith(asked: value));
+  });
+}/// Create a copy of SignUp
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$SetbackCopyWith<$Res>? get setback {
+    if (_self.setback == null) {
+    return null;
+  }
+
+  return $SetbackCopyWith<$Res>(_self.setback!, (value) {
+    return _then(_self.copyWith(setback: value));
   });
 }
 }

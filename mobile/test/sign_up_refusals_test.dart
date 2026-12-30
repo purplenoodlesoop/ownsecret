@@ -72,27 +72,5 @@ void main() {
       expect(harness.world.accounts.keys, ["ann@example.org"]);
       await harness.stop();
     });
-
-    test("says so when the address is taken while it is under way", () async {
-      final harness = await Harness.start();
-      final device = harness.device().scope;
-      signUpEmailTyped(device, "ann@example.org");
-      signUpServerTyped(device, Harness.server.text);
-      signUpSubmitted(device);
-      final shown = await device.until<SignUp, SignUpReading>(signUp);
-      signUpPhraseKept(device);
-      await harness
-          .device(name: "Quicker", seed: 2)
-          .scope
-          .signUpWith("ann@example.org");
-      await device.giveTheWordsBack(shown.phrase);
-      final refused = await device.until<SignUp, SignUpAsking>(
-        signUp,
-        where: (held) => held.error != null,
-      );
-      expect(refused.error, contains("does not take that address"));
-      expect(device.read(session), const Session.signedOut());
-      await harness.stop();
-    });
   });
 }

@@ -1,3 +1,5 @@
+import "dart:convert";
+
 import "package:flutter/foundation.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:ownsecret/cipher/model/cipher.dart";
@@ -32,6 +34,68 @@ void main() {
       final store = storeOf();
       await store.keep(await aSession());
       await store.wipe();
+      expect(await store.read(), const Kept.read(Session.signedOut()));
+      expect(platform.keys, isEmpty);
+    });
+  });
+
+  group("a sign-up without its answer", () {
+    for (final held in const [true, false]) {
+      final how = held ? "behind the credential" : "where nothing asks";
+      test("comes back as it was begun, $how, and no word with it", () async {
+        final KeptBench(:platform, :storeOf, :aSignUp) = installed();
+        final store = storeOf(held: held);
+        final begun = await aSignUp();
+        await store.begin(begun);
+        expect(await store.read(), Kept.read(Session.signedOut(begun: begun)));
+        final lying = platform.keys.map(platform.valueAt).join();
+        expect(lying, isNot(contains(KeptBench.phrase.text)));
+        for (final secret in [
+          begun.device.signingSeed,
+          begun.device.sealingSeed!,
+          begun.material.encoded,
+        ]) {
+          expect(lying, contains(base64Encode(secret.value)));
+        }
+      });
+    }
+
+    test("is held by iOS as a session is", () async {
+      final KeptBench(:platform, :storeOf, :aSession, :aSignUp) = installed();
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      await storeOf().begin(await aSignUp());
+      final asked = platform.written["ownsecret.begun"];
+      await storeOf().keep(await aSession());
+      expect(asked, platform.written["ownsecret.kept"]);
+    });
+
+    test("is gone once the account is kept, and once it is given up", () async {
+      final KeptBench(:platform, :storeOf, :aSession, :aSignUp) = installed();
+      final store = storeOf();
+      final kept = await aSession();
+      await store.begin(await aSignUp());
+      await store.keep(kept);
+      expect(platform.keys, ["ownsecret.kept"]);
+      expect(await store.read(), Kept.read(kept));
+      await store.wipe();
+      await store.begin(await aSignUp());
+      await store.giveUp();
+      expect(platform.keys, isEmpty);
+    });
+
+    test("that does not read leaves no account", () async {
+      final KeptBench(:platform, :storeOf, :aSignUp) = installed();
+      final store = storeOf();
+      await store.begin(await aSignUp());
+      final cut =
+          (jsonDecode(platform.valueAt("ownsecret.begun")!)
+                as Map<String, Object?>)
+            ..["request"] = base64Encode(const [0x0a, 0x7f]);
+      platform.hold(
+        key: "ownsecret.begun",
+        value: jsonEncode(cut),
+        options: platform.written["ownsecret.begun"]!,
+      );
       expect(await store.read(), const Kept.read(Session.signedOut()));
       expect(platform.keys, isEmpty);
     });
