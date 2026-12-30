@@ -94,13 +94,19 @@ void main() {
       await phone.scope.signUpWith("ann@example.org");
       await phone.scope.until<Sync, SyncLive>(watching);
 
-      raising.raiseNextStream();
+      final asked = harness.world.watchesAsked;
+      raising.raising.add("Watch");
       harness.world.hangUp();
       harness.world.comeBack();
       await Harness.waitUntil(
         () => raising.raised == 1,
         "the stream never failed the way the test asked it to",
       );
+      await Harness.waitUntil(
+        () => harness.world.watchesAsked > asked,
+        "the device never asked for a stream again",
+      );
+      await phone.scope.until<Sync, SyncLive>(watching);
       await phone.scope.until<Reach, ReachReachable>(reach);
       await harness.stop();
     });
