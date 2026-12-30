@@ -110,7 +110,7 @@ final class OwnSecretClient {
   Future<ServerNameResponse> _answer() async {
     try {
       return await (_said ?? _asked());
-    } on GrpcError catch (_) {
+    } on Object catch (_) {
       return _asked();
     }
   }

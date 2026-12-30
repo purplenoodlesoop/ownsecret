@@ -8,6 +8,8 @@ import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/signin/store/sign_in.dart";
+import "package:ownsecret/sync/model/sync.dart";
+import "package:ownsecret/sync/store/watch.dart";
 
 import "fake/entries.dart";
 import "fake/harness.dart";
@@ -90,9 +92,9 @@ void main() {
       final raising = RaisingChannel(harness.channel);
       final phone = harness.device(over: raising);
       await phone.scope.signUpWith("ann@example.org");
-      await phone.scope.until<Reach, ReachReachable>(reach);
+      await phone.scope.until<Sync, SyncLive>(watching);
 
-      raising.raiseNext();
+      raising.raiseNextStream();
       harness.world.hangUp();
       harness.world.comeBack();
       await Harness.waitUntil(
