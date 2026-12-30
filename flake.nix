@@ -33,6 +33,7 @@
         ./nix/apple.nix
         ./nix/updates.nix
         ./nix/machines.nix
+        ./nix/website.nix
       ];
       nixos = ./nixos/module.nix;
       flake.overlays.default = final: _: {

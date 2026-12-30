@@ -251,6 +251,7 @@ been opened and read it.
 | `mobile/apple/` | the provider of passwords iOS and macOS share, in Swift |
 | `vectors/` | what every language is held to alike, one file per kind, and NIST's cases |
 | `mobile/lattice/` | how the app reaches ML-KEM and ML-DSA on each platform |
+| `website/` | the site and its docs, as static files: `nix build .#website` |
 | `UNEXERCISED.md` | the claims no check here reaches, left to a device |
 
 `nix run .#generate` writes everything that is generated into the tree. The
