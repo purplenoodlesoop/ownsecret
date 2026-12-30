@@ -13,6 +13,7 @@ import "package:ownsecret/fill/store/filling.dart";
 import "package:ownsecret/phrase/store/recognition.dart";
 import "package:ownsecret/renewal/store/renewal_ask.dart";
 import "package:ownsecret/renewal/store/renewing.dart";
+import "package:ownsecret/server/store/settling.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/share/store/shares.dart";
 import "package:ownsecret/signin/store/entrance.dart";
@@ -50,5 +51,6 @@ extension Waking on Scope {
     ..read(invitationDigits)
     ..read(renewalAsk)
     ..read(renewing)
+    ..read(settled)
     ..read(watching);
 }

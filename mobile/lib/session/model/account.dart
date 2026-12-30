@@ -12,12 +12,15 @@ abstract class Account with _$Account {
     required String accountId,
     required String deviceId,
     required EmailAddress email,
-    @JsonKey(includeIfNull: false) ServerAddress? links,
+    @JsonKey(name: "links", includeIfNull: false) ServerAddress? unsettled,
   }) = _Account;
 
   const Account._();
 
-  ServerAddress get linksOpenAt => links ?? server;
+  ServerAddress get linksOpenAt => unsettled ?? server;
+
+  Account settledAt(ServerAddress address) =>
+      copyWith(server: address, unsettled: null);
 
   factory Account.fromJson(Map<String, Object?> json) =>
       _$AccountFromJson(json);

@@ -56,6 +56,11 @@ nix run github:purplenoodlesoop/ownsecret#ownsecret-server -- serve \
 `remove ADDRESS` show and remove accounts; on NixOS that is
 `ownsecret-accounts`.
 
+A server has one address, which every device uses and every link carries. For it
+to work at home as well as away, let the DNS of your own network answer its name
+with the private address and the public DNS answer the same name with the public
+one. That is called split DNS, and one certificate fits both.
+
 ### The database
 
 The server opens its file, checks that every table fits and only then listens,

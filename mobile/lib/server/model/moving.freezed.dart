@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Moving {
 
- String get server; String get links;
+ String get server;
 /// Create a copy of Moving
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $MovingCopyWith<Moving> get copyWith => _$MovingCopyWithImpl<Moving>(this as Mov
 @override
 bool operator ==(Object other) {
   final _this = this as Moving;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Moving&&(identical(other.server, _this.server) || other.server == _this.server)&&(identical(other.links, _this.links) || other.links == _this.links));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Moving&&(identical(other.server, _this.server) || other.server == _this.server));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Moving;
-  return Object.hash(runtimeType,_this.server,_this.links);
+  return Object.hash(runtimeType,_this.server);
 }
 
 @override
 String toString() {
   final _this = this as Moving;
-  return 'Moving(server: ${_this.server}, links: ${_this.links})';
+  return 'Moving(server: ${_this.server})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $MovingCopyWith<$Res>  {
   factory $MovingCopyWith(Moving value, $Res Function(Moving) _then) = _$MovingCopyWithImpl;
 @useResult
 $Res call({
- String server, String links
+ String server
 });
 
 
@@ -68,10 +68,9 @@ class _$MovingCopyWithImpl<$Res>
 
 /// Create a copy of Moving
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? server = null,Object? links = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? server = null,}) {
   return _then(_self.copyWith(
 server: null == server ? _self.server : server // ignore: cast_nullable_to_non_nullable
-as String,links: null == links ? _self.links : links // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }
@@ -157,11 +156,11 @@ return working(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String server,  String links,  String? error,  bool moved)?  typing,TResult Function( String server,  String links)?  working,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String server,  String? error,  bool moved)?  typing,TResult Function( String server)?  working,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case MovingTyping() when typing != null:
-return typing(_that.server,_that.links,_that.error,_that.moved);case MovingWorking() when working != null:
-return working(_that.server,_that.links);case _:
+return typing(_that.server,_that.error,_that.moved);case MovingWorking() when working != null:
+return working(_that.server);case _:
   return orElse();
 
 }
@@ -179,11 +178,11 @@ return working(_that.server,_that.links);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String server,  String links,  String? error,  bool moved)  typing,required TResult Function( String server,  String links)  working,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String server,  String? error,  bool moved)  typing,required TResult Function( String server)  working,}) {final _that = this;
 switch (_that) {
 case MovingTyping():
-return typing(_that.server,_that.links,_that.error,_that.moved);case MovingWorking():
-return working(_that.server,_that.links);}
+return typing(_that.server,_that.error,_that.moved);case MovingWorking():
+return working(_that.server);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -197,11 +196,11 @@ return working(_that.server,_that.links);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String server,  String links,  String? error,  bool moved)?  typing,TResult? Function( String server,  String links)?  working,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String server,  String? error,  bool moved)?  typing,TResult? Function( String server)?  working,}) {final _that = this;
 switch (_that) {
 case MovingTyping() when typing != null:
-return typing(_that.server,_that.links,_that.error,_that.moved);case MovingWorking() when working != null:
-return working(_that.server,_that.links);case _:
+return typing(_that.server,_that.error,_that.moved);case MovingWorking() when working != null:
+return working(_that.server);case _:
   return null;
 
 }
@@ -213,11 +212,10 @@ return working(_that.server,_that.links);case _:
 
 
 class MovingTyping extends Moving {
-  const MovingTyping({required this.server, required this.links, this.error, this.moved = false}): super._();
+  const MovingTyping({required this.server, this.error, this.moved = false}): super._();
   
 
 @override final  String server;
-@override final  String links;
  final  String? error;
 @JsonKey() final  bool moved;
 
@@ -231,18 +229,18 @@ $MovingTypingCopyWith<MovingTyping> get copyWith => _$MovingTypingCopyWithImpl<M
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is MovingTyping&&(identical(other.server, server) || other.server == server)&&(identical(other.links, links) || other.links == links)&&(identical(other.error, error) || other.error == error)&&(identical(other.moved, moved) || other.moved == moved));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is MovingTyping&&(identical(other.server, server) || other.server == server)&&(identical(other.error, error) || other.error == error)&&(identical(other.moved, moved) || other.moved == moved));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,server,links,error,moved);
+    return Object.hash(runtimeType,server,error,moved);
 }
 
 @override
 String toString() {
-    return 'Moving.typing(server: $server, links: $links, error: $error, moved: $moved)';
+    return 'Moving.typing(server: $server, error: $error, moved: $moved)';
 }
 
 
@@ -253,7 +251,7 @@ abstract mixin class $MovingTypingCopyWith<$Res> implements $MovingCopyWith<$Res
   factory $MovingTypingCopyWith(MovingTyping value, $Res Function(MovingTyping) _then) = _$MovingTypingCopyWithImpl;
 @override @useResult
 $Res call({
- String server, String links, String? error, bool moved
+ String server, String? error, bool moved
 });
 
 
@@ -270,10 +268,9 @@ class _$MovingTypingCopyWithImpl<$Res>
 
 /// Create a copy of Moving
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? server = null,Object? links = null,Object? error = freezed,Object? moved = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? server = null,Object? error = freezed,Object? moved = null,}) {
   return _then(MovingTyping(
 server: null == server ? _self.server : server // ignore: cast_nullable_to_non_nullable
-as String,links: null == links ? _self.links : links // ignore: cast_nullable_to_non_nullable
 as String,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as String?,moved: null == moved ? _self.moved : moved // ignore: cast_nullable_to_non_nullable
 as bool,
@@ -287,11 +284,10 @@ as bool,
 
 
 class MovingWorking extends Moving {
-  const MovingWorking({required this.server, required this.links}): super._();
+  const MovingWorking({required this.server}): super._();
   
 
 @override final  String server;
-@override final  String links;
 
 /// Create a copy of Moving
 /// with the given fields replaced by the non-null parameter values.
@@ -303,18 +299,18 @@ $MovingWorkingCopyWith<MovingWorking> get copyWith => _$MovingWorkingCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is MovingWorking&&(identical(other.server, server) || other.server == server)&&(identical(other.links, links) || other.links == links));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is MovingWorking&&(identical(other.server, server) || other.server == server));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,server,links);
+    return Object.hash(runtimeType,server);
 }
 
 @override
 String toString() {
-    return 'Moving.working(server: $server, links: $links)';
+    return 'Moving.working(server: $server)';
 }
 
 
@@ -325,7 +321,7 @@ abstract mixin class $MovingWorkingCopyWith<$Res> implements $MovingCopyWith<$Re
   factory $MovingWorkingCopyWith(MovingWorking value, $Res Function(MovingWorking) _then) = _$MovingWorkingCopyWithImpl;
 @override @useResult
 $Res call({
- String server, String links
+ String server
 });
 
 
@@ -342,10 +338,9 @@ class _$MovingWorkingCopyWithImpl<$Res>
 
 /// Create a copy of Moving
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? server = null,Object? links = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? server = null,}) {
   return _then(MovingWorking(
 server: null == server ? _self.server : server // ignore: cast_nullable_to_non_nullable
-as String,links: null == links ? _self.links : links // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }

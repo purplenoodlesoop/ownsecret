@@ -17,6 +17,7 @@ import "package:ownsecret/entries/widget/notices.dart";
 import "package:ownsecret/fill/widget/waiting_notice.dart";
 import "package:ownsecret/renewal/model/standing.dart";
 import "package:ownsecret/renewal/store/renewing.dart";
+import "package:ownsecret/server/store/settling.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
 import "package:ownsecret/transfer/widget/transfer_notice.dart";
@@ -139,6 +140,13 @@ class _Notices extends StatelessWidget {
         const UpdateNotice(),
         const ChangeNotices(),
         const WaitingNotice(),
+        if (context.state(settled) case final address?)
+          Notice(
+            message:
+                "Your server is now reached at ${address.text}, where your "
+                "links open.",
+            onForgotten: () => settledForgotten(scope),
+          ),
         if (context.state(renewing) == Standing.behind)
           const Notice(message: Standing.behindReason),
         if (context.state(exchange).failure case final String reason)

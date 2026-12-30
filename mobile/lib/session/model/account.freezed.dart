@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Account {
 
- ServerAddress get server; String get accountId; String get deviceId; EmailAddress get email;@JsonKey(includeIfNull: false) ServerAddress? get links;
+ ServerAddress get server; String get accountId; String get deviceId; EmailAddress get email;@JsonKey(name: "links", includeIfNull: false) ServerAddress? get unsettled;
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $AccountCopyWith<Account> get copyWith => _$AccountCopyWithImpl<Account>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Account;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.server, _this.server) || other.server == _this.server)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.deviceId, _this.deviceId) || other.deviceId == _this.deviceId)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.links, _this.links) || other.links == _this.links));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Account&&(identical(other.server, _this.server) || other.server == _this.server)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.deviceId, _this.deviceId) || other.deviceId == _this.deviceId)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.unsettled, _this.unsettled) || other.unsettled == _this.unsettled));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Account;
-  return Object.hash(runtimeType,_this.server,_this.accountId,_this.deviceId,_this.email,_this.links);
+  return Object.hash(runtimeType,_this.server,_this.accountId,_this.deviceId,_this.email,_this.unsettled);
 }
 
 @override
 String toString() {
   final _this = this as Account;
-  return 'Account(server: ${_this.server}, accountId: ${_this.accountId}, deviceId: ${_this.deviceId}, email: ${_this.email}, links: ${_this.links})';
+  return 'Account(server: ${_this.server}, accountId: ${_this.accountId}, deviceId: ${_this.deviceId}, email: ${_this.email}, unsettled: ${_this.unsettled})';
 }
 
 
@@ -54,11 +54,11 @@ abstract mixin class $AccountCopyWith<$Res>  {
   factory $AccountCopyWith(Account value, $Res Function(Account) _then) = _$AccountCopyWithImpl;
 @useResult
 $Res call({
- ServerAddress server, String accountId, String deviceId, EmailAddress email,@JsonKey(includeIfNull: false) ServerAddress? links
+ ServerAddress server, String accountId, String deviceId, EmailAddress email,@JsonKey(name: "links", includeIfNull: false) ServerAddress? unsettled
 });
 
 
-$ServerAddressCopyWith<$Res> get server;$EmailAddressCopyWith<$Res> get email;$ServerAddressCopyWith<$Res>? get links;
+$ServerAddressCopyWith<$Res> get server;$EmailAddressCopyWith<$Res> get email;$ServerAddressCopyWith<$Res>? get unsettled;
 
 }
 /// @nodoc
@@ -71,13 +71,13 @@ class _$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? server = null,Object? accountId = null,Object? deviceId = null,Object? email = null,Object? links = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? server = null,Object? accountId = null,Object? deviceId = null,Object? email = null,Object? unsettled = freezed,}) {
   return _then(Account(
 server: null == server ? _self.server : server // ignore: cast_nullable_to_non_nullable
 as ServerAddress,accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
 as String,deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
-as EmailAddress,links: freezed == links ? _self.links : links // ignore: cast_nullable_to_non_nullable
+as EmailAddress,unsettled: freezed == unsettled ? _self.unsettled : unsettled // ignore: cast_nullable_to_non_nullable
 as ServerAddress?,
   ));
 }
@@ -103,13 +103,13 @@ $EmailAddressCopyWith<$Res> get email {
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$ServerAddressCopyWith<$Res>? get links {
-    if (_self.links == null) {
+$ServerAddressCopyWith<$Res>? get unsettled {
+    if (_self.unsettled == null) {
     return null;
   }
 
-  return $ServerAddressCopyWith<$Res>(_self.links!, (value) {
-    return _then(_self.copyWith(links: value));
+  return $ServerAddressCopyWith<$Res>(_self.unsettled!, (value) {
+    return _then(_self.copyWith(unsettled: value));
   });
 }
 }
@@ -193,10 +193,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ServerAddress server,  String accountId,  String deviceId,  EmailAddress email, @JsonKey(includeIfNull: false)  ServerAddress? links)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( ServerAddress server,  String accountId,  String deviceId,  EmailAddress email, @JsonKey(name: "links", includeIfNull: false)  ServerAddress? unsettled)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.server,_that.accountId,_that.deviceId,_that.email,_that.links);case _:
+return $default(_that.server,_that.accountId,_that.deviceId,_that.email,_that.unsettled);case _:
   return orElse();
 
 }
@@ -214,10 +214,10 @@ return $default(_that.server,_that.accountId,_that.deviceId,_that.email,_that.li
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ServerAddress server,  String accountId,  String deviceId,  EmailAddress email, @JsonKey(includeIfNull: false)  ServerAddress? links)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( ServerAddress server,  String accountId,  String deviceId,  EmailAddress email, @JsonKey(name: "links", includeIfNull: false)  ServerAddress? unsettled)  $default,) {final _that = this;
 switch (_that) {
 case _Account():
-return $default(_that.server,_that.accountId,_that.deviceId,_that.email,_that.links);case _:
+return $default(_that.server,_that.accountId,_that.deviceId,_that.email,_that.unsettled);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -234,10 +234,10 @@ return $default(_that.server,_that.accountId,_that.deviceId,_that.email,_that.li
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ServerAddress server,  String accountId,  String deviceId,  EmailAddress email, @JsonKey(includeIfNull: false)  ServerAddress? links)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( ServerAddress server,  String accountId,  String deviceId,  EmailAddress email, @JsonKey(name: "links", includeIfNull: false)  ServerAddress? unsettled)?  $default,) {final _that = this;
 switch (_that) {
 case _Account() when $default != null:
-return $default(_that.server,_that.accountId,_that.deviceId,_that.email,_that.links);case _:
+return $default(_that.server,_that.accountId,_that.deviceId,_that.email,_that.unsettled);case _:
   return null;
 
 }
@@ -249,14 +249,14 @@ return $default(_that.server,_that.accountId,_that.deviceId,_that.email,_that.li
 @JsonSerializable()
 
 class _Account extends Account {
-  const _Account({required this.server, required this.accountId, required this.deviceId, required this.email, @JsonKey(includeIfNull: false) this.links}): super._();
+  const _Account({required this.server, required this.accountId, required this.deviceId, required this.email, @JsonKey(name: "links", includeIfNull: false) this.unsettled}): super._();
   factory _Account.fromJson(Map<String, dynamic> json) => _$AccountFromJson(json);
 
 @override final  ServerAddress server;
 @override final  String accountId;
 @override final  String deviceId;
 @override final  EmailAddress email;
-@override@JsonKey(includeIfNull: false) final  ServerAddress? links;
+@override@JsonKey(name: "links", includeIfNull: false) final  ServerAddress? unsettled;
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
@@ -271,18 +271,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.server, server) || other.server == server)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.email, email) || other.email == email)&&(identical(other.links, links) || other.links == links));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Account&&(identical(other.server, server) || other.server == server)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.email, email) || other.email == email)&&(identical(other.unsettled, unsettled) || other.unsettled == unsettled));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,server,accountId,deviceId,email,links);
+    return Object.hash(runtimeType,server,accountId,deviceId,email,unsettled);
 }
 
 @override
 String toString() {
-    return 'Account(server: $server, accountId: $accountId, deviceId: $deviceId, email: $email, links: $links)';
+    return 'Account(server: $server, accountId: $accountId, deviceId: $deviceId, email: $email, unsettled: $unsettled)';
 }
 
 
@@ -293,11 +293,11 @@ abstract mixin class _$AccountCopyWith<$Res> implements $AccountCopyWith<$Res> {
   factory _$AccountCopyWith(_Account value, $Res Function(_Account) _then) = __$AccountCopyWithImpl;
 @override @useResult
 $Res call({
- ServerAddress server, String accountId, String deviceId, EmailAddress email,@JsonKey(includeIfNull: false) ServerAddress? links
+ ServerAddress server, String accountId, String deviceId, EmailAddress email,@JsonKey(name: "links", includeIfNull: false) ServerAddress? unsettled
 });
 
 
-@override $ServerAddressCopyWith<$Res> get server;@override $EmailAddressCopyWith<$Res> get email;@override $ServerAddressCopyWith<$Res>? get links;
+@override $ServerAddressCopyWith<$Res> get server;@override $EmailAddressCopyWith<$Res> get email;@override $ServerAddressCopyWith<$Res>? get unsettled;
 
 }
 /// @nodoc
@@ -310,13 +310,13 @@ class __$AccountCopyWithImpl<$Res>
 
 /// Create a copy of Account
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? server = null,Object? accountId = null,Object? deviceId = null,Object? email = null,Object? links = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? server = null,Object? accountId = null,Object? deviceId = null,Object? email = null,Object? unsettled = freezed,}) {
   return _then(_Account(
 server: null == server ? _self.server : server // ignore: cast_nullable_to_non_nullable
 as ServerAddress,accountId: null == accountId ? _self.accountId : accountId // ignore: cast_nullable_to_non_nullable
 as String,deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
 as String,email: null == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
-as EmailAddress,links: freezed == links ? _self.links : links // ignore: cast_nullable_to_non_nullable
+as EmailAddress,unsettled: freezed == unsettled ? _self.unsettled : unsettled // ignore: cast_nullable_to_non_nullable
 as ServerAddress?,
   ));
 }
@@ -343,13 +343,13 @@ $EmailAddressCopyWith<$Res> get email {
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
-$ServerAddressCopyWith<$Res>? get links {
-    if (_self.links == null) {
+$ServerAddressCopyWith<$Res>? get unsettled {
+    if (_self.unsettled == null) {
     return null;
   }
 
-  return $ServerAddressCopyWith<$Res>(_self.links!, (value) {
-    return _then(_self.copyWith(links: value));
+  return $ServerAddressCopyWith<$Res>(_self.unsettled!, (value) {
+    return _then(_self.copyWith(unsettled: value));
   });
 }
 }
