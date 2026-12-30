@@ -16,6 +16,7 @@ import "package:ownsecret/link/widget/link_row.dart";
 import "package:ownsecret/link/widget/make_link.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
+import "package:ownsecret/session/widget/unsaid.dart";
 import "package:ownsecret/share/model/share.dart";
 import "package:ownsecret/share/store/shares.dart";
 import "package:ownsecret/share/widget/invite_field.dart";
@@ -76,7 +77,7 @@ class _Answer extends StatelessWidget {
         if (context.state(accountChanges) case ChangesBlocked(:final reason))
           Notice(message: reason),
         if (context.state(contacts) case ContactsUnread(:final reason))
-          Notice(message: reason, tone: NoticeTone.wrong),
+          Unsaid(reason),
         if (context.state(invite) case InviteFailed(:final reason))
           Notice(
             message: reason,
@@ -98,8 +99,8 @@ class _Held extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (context.state(recipients)) {
-    RecipientsAsking() => const Working(),
-    RecipientsUnknown(:final reason) => Remark(reason),
+    RecipientsAsking() => const Working.reaching(),
+    RecipientsUnknown(:final reason) => Unsaid(reason, child: Remark(reason)),
     RecipientsKnown(:final held, :final links) =>
       held.isEmpty && links.isEmpty
           ? const Remark("This entry is not shared with anyone.")

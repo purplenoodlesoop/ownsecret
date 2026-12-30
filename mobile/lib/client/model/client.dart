@@ -3,10 +3,10 @@ import "package:grpc/grpc_connection_interface.dart" show ClientChannelBase;
 import "package:ownsecret/address/model/server_address.dart";
 import "package:ownsecret/cipher/model/bytes.dart";
 import "package:ownsecret/client/model/classified.dart";
+import "package:ownsecret/client/model/heeding_channel.dart";
 import "package:ownsecret/client/model/proven_calls.dart";
 import "package:ownsecret/client/model/prover.dart";
-import "package:ownsecret/client/model/web_channel.dart"
-    if (dart.library.js_interop) "package:ownsecret/client/model/web_channel_browser.dart";
+import "package:ownsecret/client/model/remembered.dart";
 import "package:ownsecret/gen/ownsecret/v1/account.pbgrpc.dart";
 import "package:ownsecret/gen/ownsecret/v1/device.pbgrpc.dart";
 import "package:ownsecret/gen/ownsecret/v1/entry.pbgrpc.dart";
@@ -18,13 +18,15 @@ import "package:ownsecret/gen/ownsecret/v1/sync.pbgrpc.dart";
 final class OwnSecretClient {
   factory OwnSecretClient({
     required ServerAddress server,
-    ClientChannelBase? channel,
+    required ClientChannelBase channel,
   }) {
-    final dialled = channel ?? _dial(server);
+    final heeding = HeedingChannel(channel);
+    final names = ServerClient(heeding);
     return OwnSecretClient._(
       server: server,
-      channel: dialled,
-      names: ServerClient(dialled),
+      channel: heeding,
+      names: names,
+      said: Remembered(() => _asked(names)),
       proving: const [],
     );
   }
@@ -34,7 +36,7 @@ final class OwnSecretClient {
     required ClientChannelBase channel,
     required this.names,
     required List<ClientInterceptor> proving,
-    this._said,
+    required this._said,
   }) : _channel = channel,
        accounts = AccountsClient(channel, interceptors: proving),
        devices = DevicesClient(channel, interceptors: proving),
@@ -63,13 +65,15 @@ final class OwnSecretClient {
 
   static const presentForm = 2;
 
+  static const lastTry = Duration(seconds: 15);
+
   static const firstBackoff = Duration(milliseconds: 200);
 
   final ServerAddress server;
 
   final ClientChannelBase _channel;
 
-  final Future<ServerNameResponse>? _said;
+  final Remembered<ServerNameResponse> _said;
 
   final ServerClient names;
 
@@ -86,7 +90,7 @@ final class OwnSecretClient {
   final SyncClient sync;
 
   OwnSecretClient provenBy(Prover prover, {void Function()? lost}) {
-    final said = Future(_asked)..ignore();
+    final said = Remembered(() => _asked(names));
     return OwnSecretClient._(
       server: server,
       channel: _channel,
@@ -95,29 +99,20 @@ final class OwnSecretClient {
       proving: [
         ProvenCalls(
           prover,
-          said.then((answer) => Bytes.of(answer.name))..ignore(),
-          () async => Bytes.of((await _asked()).name),
+          () async => Bytes.of((await said()).name),
+          () async => Bytes.of((await _asked(names)).name),
           lost ?? () {},
         ),
       ],
     );
   }
 
-  Future<bool> takesPresentKeys() async =>
-      (await _answer()).form >= presentForm;
+  Future<bool> takesPresentKeys() async => (await _said()).form >= presentForm;
 
-  Future<int> keptDays() async => (await _answer()).keptDays;
+  Future<int> keptDays() async => (await _said()).keptDays;
 
-  Future<ServerNameResponse> _answer() async {
-    try {
-      return await (_said ?? _asked());
-    } on Object catch (_) {
-      return _asked();
-    }
-  }
-
-  Future<ServerNameResponse> _asked() =>
-      names.serverName(ServerNameRequest(), options: unary());
+  static Future<ServerNameResponse> _asked(ServerClient names) =>
+      names.serverName(ServerNameRequest(), options: _unary());
 
   CallOptions unary() => _unary();
 
@@ -133,7 +128,7 @@ final class OwnSecretClient {
   static Future<T> retrying<T>(
     Future<T> Function() call, {
     bool Function(GrpcError error) worth = _worthAnotherTry,
-  }) => _attempt(call, worth, 1, firstBackoff);
+  }) => _attempt(call, worth, 1, firstBackoff, Stopwatch()..start());
 
   static bool _worthAnotherTry(GrpcError error) => error.worthAnotherTry;
 
@@ -142,21 +137,19 @@ final class OwnSecretClient {
     bool Function(GrpcError error) worth,
     int attempt,
     Duration backoff,
+    Stopwatch since,
   ) async {
     try {
       return await call();
     } on GrpcError catch (error) {
-      if (attempt >= callAttempts || !worth(error)) {
+      if (attempt >= callAttempts ||
+          since.elapsed >= lastTry ||
+          !worth(error)) {
         rethrow;
       }
       await Future<void>.delayed(backoff);
-      return _attempt(call, worth, attempt + 1, backoff * 2);
+      return _attempt(call, worth, attempt + 1, backoff * 2, since);
     }
-  }
-
-  static ClientChannelBase _dial(ServerAddress server) {
-    final url = server.url;
-    return WebChannel(host: url.host, port: url.hasPort ? url.port : 443);
   }
 
   static CallOptions _unary() =>

@@ -28,7 +28,7 @@ extension Talking on StateSource {
     try {
       return await call(provenBy == null ? fresh : fresh.provenBy(provenBy));
     } finally {
-      await fresh.close();
+      fresh.cut().ignore();
     }
   }
 
@@ -46,7 +46,7 @@ extension Talking on StateSource {
     try {
       yield* open(provenBy == null ? fresh : fresh.provenBy(provenBy));
     } finally {
-      await fresh.close();
+      fresh.cut().ignore();
     }
   }
 }

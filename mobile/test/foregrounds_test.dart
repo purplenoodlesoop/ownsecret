@@ -1,3 +1,4 @@
+import "package:flutter/foundation.dart";
 import "package:flutter/services.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_test/flutter_test.dart";
@@ -132,6 +133,29 @@ void main() {
 
       await reading.cancel();
       await foregrounds.close();
+    });
+
+    test("a phone puts the app away, and no desktop does", () async {
+      for (final (platform, times) in [
+        (TargetPlatform.android, 1),
+        (TargetPlatform.macOS, 0),
+      ]) {
+        debugDefaultTargetPlatformOverride = platform;
+        await platformSays(AppLifecycleState.resumed);
+        final foregrounds = PlatformForegrounds();
+        final left = <void>[];
+        final reading = foregrounds.left.listen(left.add);
+        await platformSays(AppLifecycleState.inactive);
+        expect(foregrounds.isHidden, isFalse);
+        await platformSays(AppLifecycleState.hidden);
+        await pumpEventQueue();
+        expect(left, hasLength(times));
+        expect(foregrounds.isHidden, isTrue);
+        expect(foregrounds.isResting, times == 1);
+        await reading.cancel();
+        await foregrounds.close();
+      }
+      debugDefaultTargetPlatformOverride = null;
     });
   });
 }

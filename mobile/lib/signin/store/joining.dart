@@ -13,6 +13,7 @@ import "package:ownsecret/cipher/store/cipher.dart";
 import "package:ownsecret/client/model/call_failure.dart";
 import "package:ownsecret/client/model/classified.dart";
 import "package:ownsecret/client/model/client.dart";
+import "package:ownsecret/client/model/given_up.dart";
 import "package:ownsecret/client/model/new_device.dart";
 import "package:ownsecret/client/model/prover.dart";
 import "package:ownsecret/client/store/call.dart";
@@ -123,10 +124,12 @@ extension on StoreAcc<Joining> {
       streamingFrom(
         pair.server,
         KeyProver.of(read(cipher), waiting.device),
-        (client) => client.devices.watchJoin(
-          WatchJoinRequest(joinRequestId: waiting.joinRequestId),
-          options: client.stream(),
-        ),
+        (client) => client.devices
+            .watchJoin(
+              WatchJoinRequest(joinRequestId: waiting.joinRequestId),
+              options: client.stream(),
+            )
+            .endingWithItsListener,
       ),
     );
     try {

@@ -5,11 +5,11 @@ import "package:flutter/material.dart";
 import "package:flutter_caffeine/flutter_caffeine.dart";
 import "package:ownsecret/app/widget/confirm.dart";
 import "package:ownsecret/app/widget/dock.dart";
-import "package:ownsecret/app/widget/reason.dart";
 import "package:ownsecret/devices/model/leaving.dart";
 import "package:ownsecret/devices/store/leaving.dart";
 import "package:ownsecret/session/model/reach.dart";
 import "package:ownsecret/session/store/session.dart";
+import "package:ownsecret/session/widget/unsaid.dart";
 
 class LeavingControls extends StatelessWidget {
   const LeavingControls({super.key});
@@ -52,9 +52,8 @@ class LeavingControls extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (changes case ChangesBlocked(:final reason)) Reason(reason),
         if (context.state(leaving) case LeavingFailed(:final reason))
-          Reason(reason),
+          Unsaid(reason),
         QuietButton(
           onPressed: allowed ? () => unawaited(_delete(context)) : null,
           label: "Delete this account",

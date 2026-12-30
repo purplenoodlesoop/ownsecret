@@ -9,6 +9,7 @@ import "package:ownsecret/contacts/model/refusal.dart";
 import "package:ownsecret/entries/model/vault.dart";
 import "package:ownsecret/session/model/session.dart";
 import "package:ownsecret/session/store/session.dart";
+import "package:ownsecret/sync/store/watch.dart";
 
 final contactsAsked = Event<void>();
 
@@ -58,6 +59,7 @@ final contacts = Store<ContactsHeld>.accum((ctx) {
       );
   ctx.on(vault).run((_) => contactsAsked(ctx));
   ctx.on(session).run((_) => contactsAsked(ctx));
+  ctx.on(syncOpened).run((_) => contactsAsked(ctx));
   contactsAsked(ctx);
   return const ContactsHeld.unknown();
 });

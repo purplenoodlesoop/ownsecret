@@ -6,8 +6,9 @@ import "package:flutter/foundation.dart";
 import "package:grpc/grpc.dart";
 import "package:grpc/grpc_connection_interface.dart";
 import "package:http2/transport.dart";
-import "package:ownsecret/client/model/web_channel.dart";
+import "package:ownsecret/client/model/steady_channel.dart";
 
+import "foregrounds.dart";
 import "transport/wire.dart";
 
 final class Edge {
@@ -34,10 +35,11 @@ final class Edge {
 
   final ValueNotifier<bool> _isOutside = ValueNotifier(false);
 
-  WebChannel get channel => WebChannel(
+  SteadyChannel get channel => SteadyChannel(
     host: _listening.address.address,
     port: _listening.port,
-    options: plainly,
+    foregrounds: TestForegrounds(),
+    credentials: plainly.credentials,
   );
 
   ClientChannel get nativeChannel => ClientChannel(
