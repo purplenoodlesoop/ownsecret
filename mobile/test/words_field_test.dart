@@ -180,10 +180,13 @@ void main() {
       ..viewInsets = const FakeViewPadding(bottom: 260);
     addTearDown(tester.view.reset);
     await tester.asked();
-    await tester.types("legal winner thank year wave sausage worth");
-    await tester.types("hose");
     expect(
-      tester.getRect(find.text("horse")).bottom,
+      tester.getRect(find.text("Paste")).bottom,
+      lessThan(tester.getRect(find.text("Go")).top),
+    );
+    await tester.types(phrase.replaceFirst("thank", "thnak"));
+    expect(
+      tester.getRect(find.text("tank")).bottom,
       lessThan(tester.getRect(find.text("Go")).top),
     );
   });

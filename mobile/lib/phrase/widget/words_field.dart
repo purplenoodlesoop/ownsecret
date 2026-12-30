@@ -42,7 +42,7 @@ class WordsField extends StatefulWidget {
   State<WordsField> createState() => _WordsFieldState();
 }
 
-class _WordsFieldState extends State<WordsField> {
+class _WordsFieldState extends State<WordsField> with WidgetsBindingObserver {
   final _typing = FocusNode();
 
   final _last = FocusNode();
@@ -71,7 +71,18 @@ class _WordsFieldState extends State<WordsField> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _typing.addListener(_seen);
     if (widget.outcome != null) {
+      _shown();
+    }
+  }
+
+  @override
+  void didChangeMetrics() => _seen();
+
+  void _seen() {
+    if (_typing.hasFocus) {
       _shown();
     }
   }
@@ -86,6 +97,7 @@ class _WordsFieldState extends State<WordsField> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _held.value.editor.dispose();
     _held.dispose();
     _typing.dispose();
@@ -127,20 +139,26 @@ class _WordsFieldState extends State<WordsField> {
 
   void _shown() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_card.currentContext?.findRenderObject() case final RenderBox card
-          when mounted && card.hasSize) {
-        card.showOnScreen(
-          rect: Rect.fromLTRB(
-            0,
-            0,
-            card.size.width,
-            card.size.height + CardPage.underDock(context),
-          ),
-          duration: Motion.touch.lengthIn(context),
-          curve: Motion.curve,
-        );
-      }
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => _broughtUp())
+        ..scheduleFrame();
     });
+  }
+
+  void _broughtUp() {
+    if (_card.currentContext?.findRenderObject() case final RenderBox card
+        when mounted && card.hasSize) {
+      card.showOnScreen(
+        rect: Rect.fromLTRB(
+          0,
+          0,
+          card.size.width,
+          card.size.height + CardPage.underDock(context),
+        ),
+        duration: Motion.touch.lengthIn(context),
+        curve: Motion.curve,
+      );
+    }
   }
 
   void _heard(String text) {
@@ -394,7 +412,7 @@ class _Letters extends StatelessWidget {
           autofillHints: null,
           textInputAction: TextInputAction.next,
           contextMenuBuilder: (_, state) => WordMenu(state),
-          scrollPadding: FieldLook.scrollPadding(context),
+          scrollPadding: EdgeInsets.zero,
           style: Theme.of(context).textTheme.headlineLarge
               ?.copyWith(color: ink),
           cursorColor: ink,
