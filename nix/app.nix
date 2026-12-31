@@ -41,6 +41,9 @@ in
       "assets/public-suffixes.txt" = parts.public-suffixes;
       "native/lattice" = parts.lattice-sources;
       "packages/molt" = parts.molt-package;
+      "android/molt-listen" = pkgs.writeText "molt-listen" (
+        if updates.push == "" then "" else "${updates.push}/listen"
+      );
       # Android has no SQLite for apps to load, so the app brings one.
       "native/sqlite" = pkgs.fetchzip {
         url = "https://sqlite.org/2026/sqlite-amalgamation-3530300.zip";

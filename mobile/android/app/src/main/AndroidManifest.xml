@@ -71,6 +71,7 @@
         <meta-data
             android:name="molt.key"
             android:value="1ede863312ea6a8f957e45827725ea685b58f4fbe0089a6d476bf558b311d0e9" />
+        <meta-data android:name="molt.listen" android:value="${moltListen}" />
     </application>
     <queries>
         <intent>

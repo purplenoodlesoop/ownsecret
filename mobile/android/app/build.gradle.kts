@@ -14,6 +14,7 @@ android {
     }
 
     defaultConfig {
+        manifestPlaceholders["moltListen"] = rootProject.file("molt-listen").takeIf { it.exists() }?.readText()?.trim().orEmpty()
         applicationId = "com.example.ownsecret"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
