@@ -29,6 +29,9 @@ final updateAsked = Store<bool>.accum((ctx) {
   return false;
 });
 
+void receiveUpdate() =>
+    installUnseen({updateFeed.overrideWith(Store<Feed>.accum((_) => _feed))});
+
 final updates = <StoreOverride>{
   updateFeed.overrideWith(Store<Feed>.accum((_) => _feed)),
   updateFree.overrideWith(undisturbed),
